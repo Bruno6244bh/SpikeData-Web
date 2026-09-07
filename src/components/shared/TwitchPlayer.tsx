@@ -1,0 +1,285 @@
+import { useState, useEffect, useRef } from "react";
+import { ExternalLink, AlertTriangle, ArrowRight } from "lucide-react";
+import LiveDot from "@/components/ui/LiveDot";
+import { useLanguage } from "@/context/LanguageContext";
+import {
+  VCT_CHANNELS_LIST,
+  useTwitchLiveChannels,
+} from "@/api/hooks/useTwitchLiveChannels";
+
+declare global {
+  interface Window {
+    Twitch?: {
+      Player: any;
+      Embed: any;
+    };
+  }
+}
+
+export default function TwitchPlayer() {
+  const { t } = useLanguage();
+  const { data: liveStatus } = useTwitchLiveChannels();
+
+  const [twitchChannel, setTwitchChannel] = useState<string>("valorant_americas");
+  const [hasManuallySelected, setHasManuallySelected] = useState<boolean>(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<any>(null);
+
+  // Twitch embeds require FQDN or localhost/127.0.0.1.
+  // Raw LAN IP addresses (e.g. 172.18.x.x, 192.168.x.x) are rejected by Twitch's security policies.
+  const currentHostname = typeof window !== "undefined" ? window.location.hostname : "localhost";
+  const currentPort = typeof window !== "undefined" ? window.location.port : "";
+  const isRawIp = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(currentHostname);
+  const isUnsupportedIp = isRawIp && currentHostname !== "127.0.0.1";
+
+  // Auto-select first online channel when live data loads or updates (if user hasn't manually chosen)
+  useEffect(() => {
+    if (!liveStatus || hasManuallySelected) return;
+
+    // Find the first channel that is currently live
+    const liveChannelConfig = VCT_CHANNELS_LIST.find((c) => liveStatus[c.id]?.isLive);
+
+    if (liveChannelConfig && liveChannelConfig.id !== twitchChannel) {
+      setTwitchChannel(liveChannelConfig.id);
+    }
+  }, [liveStatus, hasManuallySelected, twitchChannel]);
+
+  const activeStreamInfo = liveStatus?.[twitchChannel];
+  const isCurrentChannelLive = activeStreamInfo?.isLive ?? false;
+
+  // Initialize or update Twitch Player via the Official JavaScript Interactive SDK
+  useEffect(() => {
+    if (isUnsupportedIp) return;
+
+    let checkInterval: ReturnType<typeof setInterval> | null = null;
+
+    function initOrUpdatePlayer() {
+      if (!window.Twitch?.Player || !containerRef.current) return;
+
+      // If player instance exists, switch channel and auto play
+      if (playerRef.current) {
+        try {
+          playerRef.current.setChannel(twitchChannel);
+          playerRef.current.setMuted(true);
+          playerRef.current.play();
+        } catch (e) {
+          console.warn("Could not update player channel:", e);
+        }
+        return;
+      }
+
+      containerRef.current.innerHTML = "";
+
+      const validParents = Array.from(
+        new Set([currentHostname || "localhost", "localhost", "127.0.0.1"])
+      ).filter(
+        (h) => h === "localhost" || h === "127.0.0.1" || !/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)
+      );
+
+      try {
+        const player = new window.Twitch.Player(containerRef.current, {
+          channel: twitchChannel,
+          parent: validParents,
+          autoplay: true,
+          muted: true,
+          width: "100%",
+          height: "100%",
+          controls: true,
+        });
+
+        player.addEventListener(window.Twitch.Player.READY, () => {
+          player.setMuted(true);
+          player.play();
+        });
+
+        playerRef.current = player;
+      } catch (err) {
+        console.warn("Twitch Player SDK init failed:", err);
+      }
+    }
+
+    if (window.Twitch?.Player) {
+      initOrUpdatePlayer();
+    } else {
+      checkInterval = setInterval(() => {
+        if (window.Twitch?.Player) {
+          if (checkInterval) clearInterval(checkInterval);
+          initOrUpdatePlayer();
+        }
+      }, 100);
+    }
+
+    return () => {
+      if (checkInterval) clearInterval(checkInterval);
+      if (playerRef.current) {
+        try {
+          playerRef.current.destroy?.();
+        } catch {
+          // ignore
+        }
+        playerRef.current = null;
+      }
+    };
+  }, [twitchChannel, isUnsupportedIp, currentHostname]);
+
+  const handleSelectChannel = (chId: string) => {
+    setHasManuallySelected(true);
+    setTwitchChannel(chId);
+  };
+
+  return (
+    <div className="bg-card border border-border-red overflow-hidden w-full">
+      {/* Stream header */}
+      <div className="px-4 py-2.5 border-b border-border-red flex items-center justify-between gap-2 bg-primary/4">
+        {/* Status Indicator & Active Channel */}
+        <div className="flex items-center gap-2 min-w-0 flex-shrink truncate">
+          {isCurrentChannelLive ? (
+            <div className="flex items-center gap-1.5 bg-emerald-500/15 border border-emerald-500/40 px-2 py-0.5 rounded flex-shrink-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
+              <span className="font-display text-[12px] font-bold tracking-[0.1em] text-emerald-400">
+                {t.twitch.live}
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 bg-primary/10 border border-primary/30 px-2 py-0.5 rounded flex-shrink-0">
+              <LiveDot size={7} />
+              <span className="font-display text-[12px] font-bold tracking-[0.1em] text-primary">
+                {t.twitch.stream}
+              </span>
+            </div>
+          )}
+          <span className="font-mono text-[11px] text-fg-dim font-medium truncate inline-flex items-center gap-1.5">
+            twitch.tv/<span className="text-white font-semibold">{twitchChannel}</span>
+            <a
+              href={`https://twitch.tv/${twitchChannel}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-muted-fg hover:text-primary transition-colors inline-flex items-center ml-0.5"
+              title={`${t.twitch.openOnTwitch} (twitch.tv/${twitchChannel})`}
+            >
+              <ExternalLink size={11} />
+            </a>
+          </span>
+        </div>
+
+        {/* Quick channel buttons */}
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          {VCT_CHANNELS_LIST.map((item) => {
+            const isLive = liveStatus?.[item.id]?.isLive ?? false;
+            const isSelected = twitchChannel.toLowerCase() === item.id.toLowerCase();
+
+            if (isLive) {
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => handleSelectChannel(item.id)}
+                  className={`font-mono text-[10px] px-2.5 py-1 cursor-pointer border rounded-xs transition-all duration-200 flex items-center gap-1.5 ${
+                    isSelected
+                      ? "border-emerald-400 bg-emerald-500 text-black font-bold shadow-[0_0_12px_rgba(16,185,129,0.6)]"
+                      : "border-emerald-500/70 bg-emerald-500/15 text-emerald-400 font-semibold hover:bg-emerald-500/25 hover:border-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.2)]"
+                  }`}
+                  style={{ letterSpacing: "0.03em" }}
+                  title={`twitch.tv/${item.id} (Online)`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isSelected ? "bg-black animate-pulse" : "bg-emerald-400 animate-pulse"
+                    }`}
+                  />
+                  {item.label}
+                </button>
+              );
+            }
+
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleSelectChannel(item.id)}
+                className={`font-mono text-[10px] px-2.5 py-1 cursor-pointer border rounded-xs transition-all duration-200 ${
+                  isSelected
+                    ? "border-primary bg-primary text-white font-bold shadow-[0_0_10px_rgba(255,70,85,0.5)]"
+                    : "border-primary/40 bg-primary/5 text-fg-dim hover:text-white hover:border-primary hover:bg-primary/20"
+                }`}
+                style={{ letterSpacing: "0.03em" }}
+                title={`twitch.tv/${item.id} (Offline)`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Embed container or IP fallback view */}
+      <div className="relative bg-[#0a0b0e] w-full" style={{ paddingBottom: "56.25%" }}>
+        {isUnsupportedIp ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#0d0e12] border-y border-border-red/40 select-none">
+            <div className="w-12 h-12 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center mb-3">
+              <AlertTriangle className="w-6 h-6 text-primary" />
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/30 text-primary font-mono text-[10px] font-bold tracking-wider uppercase mb-2">
+              {t.twitch.ipBlockedBadge}
+            </div>
+            <h3 className="font-display font-bold text-white text-base sm:text-lg mb-1.5">
+              {t.twitch.ipBlockedTitle}
+            </h3>
+            <p className="text-fg-dim text-xs sm:text-sm max-w-lg mb-4 leading-relaxed">
+              {t.twitch.ipBlockedDesc} (<code className="text-primary font-mono font-semibold bg-primary/10 px-1.5 py-0.5 rounded">{currentHostname}</code>).
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-2.5 mb-3.5">
+              <button
+                onClick={() => {
+                  const portPart = currentPort ? `:${currentPort}` : "";
+                  window.location.href = `http://localhost${portPart}${window.location.pathname}${window.location.search}`;
+                }}
+                className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-white font-display text-xs font-bold tracking-wider rounded-xs transition-all shadow-[0_0_15px_rgba(255,70,85,0.4)] cursor-pointer"
+              >
+                <ArrowRight className="w-3.5 h-3.5" />
+                {t.twitch.ipBlockedAction}{currentPort ? `:${currentPort}` : ""}
+              </button>
+
+              <a
+                href={`https://twitch.tv/${twitchChannel}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 px-3.5 py-2 bg-card hover:bg-card-hover border border-border-default hover:border-primary/50 text-fg-default font-mono text-xs font-medium rounded-xs transition-all cursor-pointer"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-primary" />
+                {t.twitch.openOnTwitch}
+              </a>
+            </div>
+
+            <p className="text-muted-fg font-mono text-[11px] max-w-md">
+              💡 {t.twitch.ipBlockedTip}
+            </p>
+          </div>
+        ) : (
+          <div
+            ref={containerRef}
+            className="absolute inset-0 w-full h-full [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:border-none"
+          />
+        )}
+      </div>
+
+      {/* Stream footer */}
+      <div className="px-4 py-2.5 border-t border-white/5 flex flex-wrap items-center gap-3">
+        <div className="font-display text-[12px] font-semibold text-fg-dim flex items-center gap-2">
+          {activeStreamInfo?.title ? (
+            <span className="truncate max-w-[500px]" title={activeStreamInfo.title}>
+              {activeStreamInfo.title}
+            </span>
+          ) : (
+            <span>{t.twitch.officialBroadcast} · {twitchChannel}</span>
+          )}
+          {activeStreamInfo?.viewersCount ? (
+            <span className="font-mono text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 rounded">
+              {activeStreamInfo.viewersCount.toLocaleString()} {t.twitch.viewers}
+            </span>
+          ) : null}
+        </div>
+        <div className="ml-auto font-mono text-[9px] text-muted-fg">{t.twitch.poweredBy}</div>
+      </div>
+    </div>
+  );
+}

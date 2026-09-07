@@ -1,0 +1,118 @@
+import { usePlayerOfTheWeek } from "@/api/hooks/useStats";
+import Skeleton from "@/components/ui/Skeleton";
+import { useLanguage } from "@/context/LanguageContext";
+
+export default function PlayerOfTheWeek() {
+  const { t } = useLanguage();
+  const { data, isLoading } = usePlayerOfTheWeek();
+
+  if (isLoading) {
+    return (
+      <div className="clip-card bg-card border border-border-red overflow-hidden">
+        <Skeleton className="h-40" />
+        <div className="grid grid-cols-3 border-t border-border-red">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="py-3 text-center">
+              <Skeleton className="h-3 w-8 mx-auto mb-1" />
+              <Skeleton className="h-5 w-12 mx-auto" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (!data || !data.player) {
+    return (
+      <div className="clip-card bg-card border border-border-red p-4">
+        <div className="font-display text-[10px] tracking-[0.14em] uppercase text-muted-fg mb-2.5">
+          Player da Semana · Semanal
+        </div>
+        <div className="text-xs text-muted-fg font-mono">Sem dados de jogador nesta semana</div>
+      </div>
+    );
+  }
+
+  const p = data.player;
+  const playerName = p.ign || p.name || t.playerOfWeek.defaultPlayer;
+  const team = data.team;
+  const stats = data.stats;
+  const acs = stats?.avg_acs ? Math.round(stats.avg_acs) : 0;
+  const kd = stats?.avg_kd ? Number(stats.avg_kd) : 0;
+  const hs = stats?.avg_hs_percent ? Number(stats.avg_hs_percent) : 0;
+
+  // Build multikills string
+  const mkParts: string[] = [];
+  if (stats?.multi_kills_2k) mkParts.push(`${stats.multi_kills_2k} 2K`);
+  if (stats?.multi_kills_3k) mkParts.push(`${stats.multi_kills_3k} 3K`);
+  if (stats?.multi_kills_4k) mkParts.push(`${stats.multi_kills_4k} 4K`);
+  if (stats?.multi_kills_5k) mkParts.push(`${stats.multi_kills_5k} 5K`);
+
+  const multikillsStr = mkParts.length > 0 ? mkParts.join(" · ") : `0 ${t.playerOfWeek.multiKills}`;
+
+  return (
+    <div className="clip-card bg-card border border-border-red overflow-hidden relative">
+      {/* Background photo */}
+      <div className="relative h-40 overflow-hidden">
+        {p.photo_url ? (
+          <img
+            src={p.photo_url}
+            alt={playerName}
+            className="w-full h-full object-cover object-top brightness-[0.35] saturate-50"
+          />
+        ) : (
+          <div className="w-full h-full bg-card-alt flex items-center justify-center">
+            <span className="font-display text-4xl font-extrabold text-muted-fg">{playerName.charAt(0)}</span>
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-card" />
+
+        {/* Award badge */}
+        <div className="absolute top-3 left-3">
+          <div className="clip-badge bg-warn px-2.5 py-0.5 font-display text-[10px] font-extrabold text-black tracking-[0.14em]">
+            {t.playerOfWeek.badge}
+          </div>
+        </div>
+
+        {/* ACS Destaque */}
+        <div className="absolute top-2.5 right-3.5 text-center">
+          <div className="font-display text-[32px] font-extrabold text-warn leading-none">{acs}</div>
+          <div className="font-mono text-[8px] text-warn/70 tracking-[0.1em]">{t.playerOfWeek.avgAcs}</div>
+        </div>
+
+        {/* Name overlay */}
+        <div className="absolute bottom-3.5 left-3.5">
+          <div className="font-display text-[26px] font-extrabold text-white leading-none tracking-[0.02em]">{playerName}</div>
+          <div className="font-mono text-[10px] text-primary mt-0.5 tracking-[0.08em]">
+            {team ? team.name : p.country ?? "—"}
+          </div>
+        </div>
+      </div>
+
+      {/* Stats grid */}
+      <div className="grid grid-cols-3 border-t border-border-red">
+        {([
+          ["K/D", kd.toFixed(2), "#00d4aa"],
+          ["ACS", String(acs), "#fff"],
+          ["HS%", `${hs.toFixed(1)}%`, "#f5a623"],
+        ] as [string, string, string][]).map(([label, value, color], idx) => (
+          <div key={label} className={`py-3 text-center ${idx < 2 ? "border-r border-white/5" : ""}`}>
+            <div className="font-mono text-[9px] text-muted-fg tracking-[0.1em] uppercase">{label}</div>
+            <div className="font-display text-[20px] font-extrabold mt-0.5" style={{ color }}>{value}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Stats footer */}
+      <div className="px-4 py-2.5 border-t border-white/4">
+        <div className="flex items-center gap-2.5 mb-1.5">
+          <span className="font-display text-[13px] font-bold text-accent">{stats?.maps_won ?? 0} {t.playerOfWeek.mapWins}</span>
+        </div>
+        <div className="font-mono text-[9px] text-muted-fg leading-relaxed">
+          {stats?.clutches ?? 0} {t.playerOfWeek.clutches} · {multikillsStr}
+        </div>
+      </div>
+    </div>
+  );
+}
+

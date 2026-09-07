@@ -1,0 +1,147 @@
+import { getApiAssetUrl } from "@/api/types";
+
+// CDN Fallback map by agent name / code
+export const CDN_AGENT_PORTRAITS: Record<string, string> = {
+  jett: "https://media.valorant-api.com/agents/20a1d874-4b05-4a8d-69ce-9074036f344d/fullportrait.png",
+  raze: "https://media.valorant-api.com/agents/f929e77f-4497-466a-8223-219177c19b99/fullportrait.png",
+  reyna: "https://media.valorant-api.com/agents/a3bfb853-43b2-7238-a4f1-ad90e9e46efc/fullportrait.png",
+  phoenix: "https://media.valorant-api.com/agents/eb93336a-449b-9c1b-0a54-a891f7921d69/fullportrait.png",
+  yoru: "https://media.valorant-api.com/agents/7f949027-4232-b5ee-7ce8-12996e147ddc/fullportrait.png",
+  neon: "https://media.valorant-api.com/agents/bb2a4828-46eb-8cd0-6727-8ac577451226/fullportrait.png",
+  iso: "https://media.valorant-api.com/agents/0e38b542-4189-7b44-6b9f-f686f07f5441/fullportrait.png",
+  waylay: "https://media.valorant-api.com/agents/0e38b542-4189-7b44-6b9f-f686f07f5441/fullportrait.png",
+  sova: "https://media.valorant-api.com/agents/320b2a48-4d9b-a7d2-2840-77a80b1c0a00/fullportrait.png",
+  breach: "https://media.valorant-api.com/agents/5f82f770-41da-4705-a30e-a6847d03455b/fullportrait.png",
+  skye: "https://media.valorant-api.com/agents/6f2a04ca-43e0-be17-7f36-b0908d7cfc4d/fullportrait.png",
+  kayo: "https://media.valorant-api.com/agents/60154196-4809-d73c-3b77-3390700c043e/fullportrait.png",
+  kay_o: "https://media.valorant-api.com/agents/60154196-4809-d73c-3b77-3390700c043e/fullportrait.png",
+  fade: "https://media.valorant-api.com/agents/56401a09-4cf5-331a-7704-adc312d132e6/fullportrait.png",
+  gekko: "https://media.valorant-api.com/agents/e2f594e9-4171-0684-a441-94921600868f/fullportrait.png",
+  tejo: "https://media.valorant-api.com/agents/e2f594e9-4171-0684-a441-94921600868f/fullportrait.png",
+  omen: "https://media.valorant-api.com/agents/8e253930-4c05-31dd-1b6c-968525494517/fullportrait.png",
+  brimstone: "https://media.valorant-api.com/agents/9f0d8ba9-4140-b941-57d3-a7ad57569b1f/fullportrait.png",
+  viper: "https://media.valorant-api.com/agents/70773516-4972-571c-e840-008d2b77db01/fullportrait.png",
+  astra: "https://media.valorant-api.com/agents/41fb69c1-4370-76ac-033b-c692f9f8b666/fullportrait.png",
+  harbor: "https://media.valorant-api.com/agents/22a516e0-432b-a17d-fcb8-4f8414035ac9/fullportrait.png",
+  clove: "https://media.valorant-api.com/agents/1dbf2edd-4729-2984-3615-b197789d1cd6/fullportrait.png",
+  sage: "https://media.valorant-api.com/agents/46851105-4700-437f-4b4d-779281f55f24/fullportrait.png",
+  cypher: "https://media.valorant-api.com/agents/11794413-440f-ff40-5b68-9d01b0665ca8/fullportrait.png",
+  killjoy: "https://media.valorant-api.com/agents/1e58d927-48f8-ab5d-d64f-61beb3e24740/fullportrait.png",
+  chamber: "https://media.valorant-api.com/agents/2b2a42b0-4a27-0466-9a7a-8b8b60389332/fullportrait.png",
+  deadlock: "https://media.valorant-api.com/agents/cc8b02ea-440e-7bcb-7d36-85856320013d/fullportrait.png",
+  vyse: "https://media.valorant-api.com/agents/b0849610-410a-3642-45e0-b684a0d9b4b0/fullportrait.png",
+  veto: "https://media.valorant-api.com/agents/b0849610-410a-3642-45e0-b684a0d9b4b0/fullportrait.png",
+  miks: "https://media.valorant-api.com/agents/1dbf2edd-4729-2984-3615-b197789d1cd6/fullportrait.png",
+};
+
+export const CDN_AGENT_ICONS: Record<string, string> = {
+  jett: "https://media.valorant-api.com/agents/20a1d874-4b05-4a8d-69ce-9074036f344d/displayicon.png",
+  raze: "https://media.valorant-api.com/agents/f929e77f-4497-466a-8223-219177c19b99/displayicon.png",
+  reyna: "https://media.valorant-api.com/agents/a3bfb853-43b2-7238-a4f1-ad90e9e46efc/displayicon.png",
+  phoenix: "https://media.valorant-api.com/agents/eb93336a-449b-9c1b-0a54-a891f7921d69/displayicon.png",
+  yoru: "https://media.valorant-api.com/agents/7f949027-4232-b5ee-7ce8-12996e147ddc/displayicon.png",
+  neon: "https://media.valorant-api.com/agents/bb2a4828-46eb-8cd0-6727-8ac577451226/displayicon.png",
+  iso: "https://media.valorant-api.com/agents/0e38b542-4189-7b44-6b9f-f686f07f5441/displayicon.png",
+  waylay: "https://media.valorant-api.com/agents/0e38b542-4189-7b44-6b9f-f686f07f5441/displayicon.png",
+  sova: "https://media.valorant-api.com/agents/320b2a48-4d9b-a7d2-2840-77a80b1c0a00/displayicon.png",
+  breach: "https://media.valorant-api.com/agents/5f82f770-41da-4705-a30e-a6847d03455b/displayicon.png",
+  skye: "https://media.valorant-api.com/agents/6f2a04ca-43e0-be17-7f36-b0908d7cfc4d/displayicon.png",
+  kayo: "https://media.valorant-api.com/agents/60154196-4809-d73c-3b77-3390700c043e/displayicon.png",
+  kay_o: "https://media.valorant-api.com/agents/60154196-4809-d73c-3b77-3390700c043e/displayicon.png",
+  fade: "https://media.valorant-api.com/agents/56401a09-4cf5-331a-7704-adc312d132e6/displayicon.png",
+  gekko: "https://media.valorant-api.com/agents/e2f594e9-4171-0684-a441-94921600868f/displayicon.png",
+  tejo: "https://media.valorant-api.com/agents/e2f594e9-4171-0684-a441-94921600868f/displayicon.png",
+  omen: "https://media.valorant-api.com/agents/8e253930-4c05-31dd-1b6c-968525494517/displayicon.png",
+  brimstone: "https://media.valorant-api.com/agents/9f0d8ba9-4140-b941-57d3-a7ad57569b1f/displayicon.png",
+  viper: "https://media.valorant-api.com/agents/70773516-4972-571c-e840-008d2b77db01/displayicon.png",
+  astra: "https://media.valorant-api.com/agents/41fb69c1-4370-76ac-033b-c692f9f8b666/displayicon.png",
+  harbor: "https://media.valorant-api.com/agents/22a516e0-432b-a17d-fcb8-4f8414035ac9/displayicon.png",
+  clove: "https://media.valorant-api.com/agents/1dbf2edd-4729-2984-3615-b197789d1cd6/displayicon.png",
+  sage: "https://media.valorant-api.com/agents/46851105-4700-437f-4b4d-779281f55f24/displayicon.png",
+  cypher: "https://media.valorant-api.com/agents/11794413-440f-ff40-5b68-9d01b0665ca8/displayicon.png",
+  killjoy: "https://media.valorant-api.com/agents/1e58d927-48f8-ab5d-d64f-61beb3e24740/displayicon.png",
+  chamber: "https://media.valorant-api.com/agents/2b2a42b0-4a27-0466-9a7a-8b8b60389332/displayicon.png",
+  deadlock: "https://media.valorant-api.com/agents/cc8b02ea-440e-7bcb-7d36-85856320013d/displayicon.png",
+  vyse: "https://media.valorant-api.com/agents/b0849610-410a-3642-45e0-b684a0d9b4b0/displayicon.png",
+  veto: "https://media.valorant-api.com/agents/b0849610-410a-3642-45e0-b684a0d9b4b0/displayicon.png",
+  miks: "https://media.valorant-api.com/agents/1dbf2edd-4729-2984-3615-b197789d1cd6/displayicon.png",
+};
+
+export const CDN_MAP_SPLASHES: Record<string, string> = {
+  ascent: "https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/splash.png",
+  bind: "https://media.valorant-api.com/maps/2c9d1144-4c6f-9c4e-ea29-2692441d46f4/splash.png",
+  haven: "https://media.valorant-api.com/maps/2bee065d-4c49-8804-768a-179264b8c016/splash.png",
+  split: "https://media.valorant-api.com/maps/d20b1241-4062-ae97-0b09-739680cd06d4/splash.png",
+  icebox: "https://media.valorant-api.com/maps/e2ad5c54-4114-a870-9641-8ea21279579a/splash.png",
+  lotus: "https://media.valorant-api.com/maps/2fe4ed3a-450a-948b-6d6b-e59540f80d99/splash.png",
+  sunset: "https://media.valorant-api.com/maps/92584fbe-4ac6-0b84-b058-d21b4b019684/splash.png",
+  breeze: "https://media.valorant-api.com/maps/2fb9a4fd-47b8-4e7d-a969-74b4046ebd53/splash.png",
+  pearl: "https://media.valorant-api.com/maps/fd2673d9-4f73-d396-1336-328292957770/splash.png",
+  fracture: "https://media.valorant-api.com/maps/b52094f7-49ae-719d-9257-76912a19d159/splash.png",
+  abyss: "https://media.valorant-api.com/maps/22401580-4d74-1425-a400-b3ad9434031a/splash.png",
+};
+
+function extractCleanKey(input: string | null | undefined): string {
+  if (!input) return "";
+  const parts = input.split("/");
+  const filename = parts[parts.length - 1];
+  const nameWithoutExt = filename.split(".")[0];
+  return nameWithoutExt.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+export function getAgentIconUrl(nameOrPath: string | null | undefined): string {
+  const key = extractCleanKey(nameOrPath);
+  if (CDN_AGENT_ICONS[key]) {
+    return CDN_AGENT_ICONS[key];
+  }
+  if (nameOrPath && (nameOrPath.startsWith("http://") || nameOrPath.startsWith("https://"))) {
+    return nameOrPath;
+  }
+  if (nameOrPath && (nameOrPath.includes("/") || nameOrPath.includes("."))) {
+    return getApiAssetUrl(nameOrPath);
+  }
+  return CDN_AGENT_ICONS.omen;
+}
+
+export function getAgentPortraitUrl(nameOrPath: string | null | undefined): string {
+  const key = extractCleanKey(nameOrPath);
+  if (CDN_AGENT_PORTRAITS[key]) {
+    return CDN_AGENT_PORTRAITS[key];
+  }
+  if (nameOrPath && (nameOrPath.startsWith("http://") || nameOrPath.startsWith("https://"))) {
+    return nameOrPath;
+  }
+  if (nameOrPath && (nameOrPath.includes("/") || nameOrPath.includes("."))) {
+    return getApiAssetUrl(nameOrPath);
+  }
+  return CDN_AGENT_PORTRAITS.omen;
+}
+
+export function getAgentCdnFallbackIcon(name: string): string {
+  const key = extractCleanKey(name);
+  return CDN_AGENT_ICONS[key] || CDN_AGENT_ICONS.omen;
+}
+
+export function getAgentCdnFallbackPortrait(name: string): string {
+  const key = extractCleanKey(name);
+  return CDN_AGENT_PORTRAITS[key] || CDN_AGENT_PORTRAITS.omen;
+}
+
+export function getMapImageUrl(nameOrPathOrCode: string | null | undefined): string {
+  const key = extractCleanKey(nameOrPathOrCode);
+  if (CDN_MAP_SPLASHES[key]) {
+    return CDN_MAP_SPLASHES[key];
+  }
+  if (nameOrPathOrCode && (nameOrPathOrCode.startsWith("http://") || nameOrPathOrCode.startsWith("https://"))) {
+    return nameOrPathOrCode;
+  }
+  if (nameOrPathOrCode && (nameOrPathOrCode.includes("/") || nameOrPathOrCode.includes("."))) {
+    return getApiAssetUrl(nameOrPathOrCode);
+  }
+  return CDN_MAP_SPLASHES.split;
+}
+
+export function getMapCdnFallbackSplash(nameOrCode: string): string {
+  const key = extractCleanKey(nameOrCode);
+  return CDN_MAP_SPLASHES[key] || CDN_MAP_SPLASHES.split;
+}
