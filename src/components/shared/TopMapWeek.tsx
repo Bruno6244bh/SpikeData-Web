@@ -33,38 +33,42 @@ export default function TopMapWeek() {
   const matchWord = mapData.times_played === 1 ? t.topMapWeek.match : t.topMapWeek.matches;
 
   return (
-    <div className="bg-card border border-border p-4">
-      <div className="font-display text-[10px] tracking-[0.14em] uppercase text-muted-fg mb-2.5">
-        {t.topMapWeek.title}
-      </div>
-      <div className="flex items-center gap-3.5">
-        <div className="w-11 h-11 bg-accent-dim border border-accent/20 flex items-center justify-center flex-shrink-0 overflow-hidden relative rounded-xs">
-          <img
-            src={initialMapImage}
-            alt={vmap.name}
-            className="w-full h-full object-cover"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = getMapCdnFallbackSplash(vmap.code || vmap.name);
-            }}
-          />
+    <div className="relative overflow-hidden bg-card border border-border p-4">
+      {/* Background Map Image */}
+      <img
+        src={initialMapImage}
+        alt={vmap.name}
+        className="absolute inset-0 w-full h-full object-cover object-center opacity-25 pointer-events-none select-none"
+        onError={(e) => {
+          (e.target as HTMLImageElement).src = getMapCdnFallbackSplash(vmap.code || vmap.name);
+        }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-card/80 via-transparent to-card/40 pointer-events-none" />
+
+      {/* Content */}
+      <div className="relative z-10">
+        <div className="font-display text-[10px] tracking-[0.14em] uppercase text-muted-fg mb-2.5">
+          {t.topMapWeek.title}
         </div>
-        <div className="flex-1">
-          <div className="font-display text-[22px] font-extrabold text-white leading-none">{vmap.name}</div>
-          <div className="font-mono text-[9px] text-muted-fg mt-0.5">
-            {mapData.times_played} {matchWord}
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="font-display text-[22px] font-extrabold text-white leading-none">{vmap.name}</div>
+            <div className="font-mono text-[9px] text-muted-fg mt-1">
+              {mapData.times_played} {matchWord}
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="font-display text-[24px] font-extrabold text-white leading-none">{mapData.pick_rate.toFixed(1)}%</div>
+            <div className="font-mono text-[9px] text-muted-fg mt-1">{t.topMapWeek.pickRate}</div>
           </div>
         </div>
-        <div className="text-right">
-          <div className="font-display text-[24px] font-extrabold text-white leading-none">{mapData.pick_rate.toFixed(1)}%</div>
-          <div className="font-mono text-[9px] text-muted-fg mt-0.5">{t.topMapWeek.pickRate}</div>
+        <div className="stat-bar-track mt-3">
+          <div className="bg-accent h-full rounded-sm" style={{ width: `${Math.min(100, mapData.pick_rate)}%` }} />
         </div>
-      </div>
-      <div className="stat-bar-track mt-3">
-        <div className="bg-accent h-full rounded-sm" style={{ width: `${Math.min(100, mapData.pick_rate)}%` }} />
-      </div>
-      <div className="flex justify-between mt-1.5">
-        <div className="font-mono text-[9px] text-muted-fg">{t.topMapWeek.totalMaps} {data?.total_maps ?? 0}</div>
-        <div className="font-mono text-[9px] text-accent">Pick Rate: {mapData.pick_rate.toFixed(1)}%</div>
+        <div className="flex justify-between mt-1.5">
+          <div className="font-mono text-[9px] text-muted-fg">{t.topMapWeek.totalMaps} {data?.total_maps ?? 0}</div>
+          <div className="font-mono text-[9px] text-accent">Pick Rate: {mapData.pick_rate.toFixed(1)}%</div>
+        </div>
       </div>
     </div>
   );

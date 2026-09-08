@@ -292,7 +292,20 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
                   >
                     <td className="py-2.5 px-3 font-bold text-muted-fg">{idx + 1}</td>
                     <td className="py-2.5 px-3 font-display font-extrabold text-[15px] text-white uppercase flex items-center gap-2">
-                      <img src={agent.iconUrl} alt={agent.name} className="w-6 h-6 object-contain" />
+                      <img
+                        src={agent.iconUrl}
+                        alt={agent.name}
+                        className="w-6 h-6 object-contain"
+                        onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                          const fallback = getAgentCdnFallbackIcon(agent.name);
+                          if (target.src !== fallback) {
+                            target.src = fallback;
+                          } else {
+                            target.onerror = null;
+                          }
+                        }}
+                      />
                       <span>{agent.name}</span>
                     </td>
                     <td className="py-2.5 px-3">

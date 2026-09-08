@@ -81,67 +81,101 @@ export const CDN_MAP_SPLASHES: Record<string, string> = {
   abyss: "https://media.valorant-api.com/maps/22401580-4d74-1425-a400-b3ad9434031a/splash.png",
 };
 
-function extractCleanKey(input: string | null | undefined): string {
+export function extractCleanKey(input: string | null | undefined): string {
   if (!input) return "";
-  const parts = input.split("/");
-  const filename = parts[parts.length - 1];
-  const nameWithoutExt = filename.split(".")[0];
-  return nameWithoutExt.toLowerCase().replace(/[^a-z0-9]/g, "");
+  let text = input.trim();
+  // Se for caminho de arquivo (ex: "media/agents/kay_o.png" ou "/media/agents/kay_o.png")
+  if (
+    text.includes("media/") ||
+    text.endsWith(".png") ||
+    text.endsWith(".jpg") ||
+    text.endsWith(".webp") ||
+    text.endsWith(".svg")
+  ) {
+    const parts = text.split("/");
+    text = parts[parts.length - 1];
+  } else {
+    // Normaliza nomes com barra como "KAY/O" para "kay_o"
+    text = text.replace(/\//g, "_");
+  }
+  const nameWithoutExt = text.split(".")[0];
+  const cleaned = nameWithoutExt.toLowerCase().replace(/[^a-z0-9_]/g, "");
+  if (cleaned === "kayo" || cleaned === "kay_o") {
+    return "kay_o";
+  }
+  return cleaned;
 }
 
+/**
+ * Retorna a URL do ícone do agente a partir do nosso bucket do Supabase
+ * consumido via endpoint da nossa API através do Proxy / Rewrite (/media/agents/{slug}.png).
+ */
 export function getAgentIconUrl(nameOrPath: string | null | undefined): string {
-  const key = extractCleanKey(nameOrPath);
-  if (CDN_AGENT_ICONS[key]) {
-    return CDN_AGENT_ICONS[key];
-  }
-  if (nameOrPath && (nameOrPath.startsWith("http://") || nameOrPath.startsWith("https://"))) {
+  if (!nameOrPath) return getApiAssetUrl("media/agents/omen.png");
+  if (nameOrPath.startsWith("http://") || nameOrPath.startsWith("https://")) {
     return nameOrPath;
   }
-  if (nameOrPath && (nameOrPath.includes("/") || nameOrPath.includes("."))) {
-    return getApiAssetUrl(nameOrPath);
-  }
-  return CDN_AGENT_ICONS.omen;
+  const key = extractCleanKey(nameOrPath);
+  return getApiAssetUrl(`media/agents/${key || "omen"}.png`);
 }
 
+/**
+ * Retorna a URL da imagem de retrato (portrait) do agente a partir do nosso bucket do Supabase
+ * consumido via endpoint da nossa API através do Proxy / Rewrite (/media/agents/{slug}.png).
+ */
 export function getAgentPortraitUrl(nameOrPath: string | null | undefined): string {
-  const key = extractCleanKey(nameOrPath);
-  if (CDN_AGENT_PORTRAITS[key]) {
-    return CDN_AGENT_PORTRAITS[key];
-  }
-  if (nameOrPath && (nameOrPath.startsWith("http://") || nameOrPath.startsWith("https://"))) {
+  if (!nameOrPath) return getApiAssetUrl("media/agents/omen.png");
+  if (nameOrPath.startsWith("http://") || nameOrPath.startsWith("https://")) {
     return nameOrPath;
   }
-  if (nameOrPath && (nameOrPath.includes("/") || nameOrPath.includes("."))) {
-    return getApiAssetUrl(nameOrPath);
-  }
-  return CDN_AGENT_PORTRAITS.omen;
+  const key = extractCleanKey(nameOrPath);
+  return getApiAssetUrl(`media/agents/${key || "omen"}.png`);
 }
 
+/**
+ * Retorna o ícone de fallback da CDN pública externa caso a API / bucket esteja temporariamente indisponível.
+ */
 export function getAgentCdnFallbackIcon(name: string): string {
   const key = extractCleanKey(name);
   return CDN_AGENT_ICONS[key] || CDN_AGENT_ICONS.omen;
 }
 
+/**
+ * Retorna a imagem de retrato de fallback da CDN pública externa caso a API / bucket esteja temporariamente indisponível.
+ */
 export function getAgentCdnFallbackPortrait(name: string): string {
   const key = extractCleanKey(name);
   return CDN_AGENT_PORTRAITS[key] || CDN_AGENT_PORTRAITS.omen;
 }
 
+/**
+ * Retorna a imagem do mapa via endpoint da nossa API / bucket do Supabase (/media/maps/{slug}.png).
+ */
 export function getMapImageUrl(nameOrPathOrCode: string | null | undefined): string {
-  const key = extractCleanKey(nameOrPathOrCode);
-  if (CDN_MAP_SPLASHES[key]) {
-    return CDN_MAP_SPLASHES[key];
-  }
-  if (nameOrPathOrCode && (nameOrPathOrCode.startsWith("http://") || nameOrPathOrCode.startsWith("https://"))) {
+  if (!nameOrPathOrCode) return getApiAssetUrl("media/maps/split.png");
+  if (nameOrPathOrCode.startsWith("http://") || nameOrPathOrCode.startsWith("https://")) {
     return nameOrPathOrCode;
   }
-  if (nameOrPathOrCode && (nameOrPathOrCode.includes("/") || nameOrPathOrCode.includes("."))) {
-    return getApiAssetUrl(nameOrPathOrCode);
-  }
-  return CDN_MAP_SPLASHES.split;
+  const key = extractCleanKey(nameOrPathOrCode);
+  return getApiAssetUrl(`media/maps/${key || "split"}.png`);
 }
 
+/**
+ * Retorna o splash do mapa de fallback da CDN pública externa caso a API / bucket esteja indisponível.
+ */
 export function getMapCdnFallbackSplash(nameOrCode: string): string {
   const key = extractCleanKey(nameOrCode);
   return CDN_MAP_SPLASHES[key] || CDN_MAP_SPLASHES.split;
 }
+
+/**
+ * Retorna a URL do logo do time (priorizando URL externa ou path do bucket).
+ */
+export function getTeamLogoUrl(logoUrlOrPath: string | null | undefined): string {
+  if (!logoUrlOrPath) return "";
+  if (logoUrlOrPath.startsWith("http://") || logoUrlOrPath.startsWith("https://")) {
+    return logoUrlOrPath;
+  }
+  return getApiAssetUrl(logoUrlOrPath);
+}
+

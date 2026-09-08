@@ -12,6 +12,8 @@ export interface TeamInfo {
   name: string;
   tag: string | null;
   vlr_id: string | null;
+  logo_url?: string | null;
+  logo_path?: string | null;
 }
 
 export interface TeamResponse {

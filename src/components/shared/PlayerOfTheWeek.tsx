@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { usePlayerOfTheWeek } from "@/api/hooks/useStats";
 import Skeleton from "@/components/ui/Skeleton";
 import { useLanguage } from "@/context/LanguageContext";
+import { getTeamLogoUrl } from "@/lib/assets";
 
 export default function PlayerOfTheWeek() {
   const { t } = useLanguage();
   const { data, isLoading } = usePlayerOfTheWeek();
+  const [logoError, setLogoError] = useState(false);
 
   if (isLoading) {
     return (
@@ -36,6 +39,7 @@ export default function PlayerOfTheWeek() {
   const p = data.player;
   const playerName = p.ign || p.name || t.playerOfWeek.defaultPlayer;
   const team = data.team;
+  const teamLogo = getTeamLogoUrl(team?.logo_url || team?.logo_path);
   const stats = data.stats;
   const acs = stats?.avg_acs ? Math.round(stats.avg_acs) : 0;
   const kd = stats?.avg_kd ? Number(stats.avg_kd) : 0;
@@ -81,12 +85,33 @@ export default function PlayerOfTheWeek() {
         </div>
 
         {/* Name overlay */}
-        <div className="absolute bottom-3.5 left-3.5">
-          <div className="font-display text-[26px] font-extrabold text-white leading-none tracking-[0.02em]">{playerName}</div>
-          <div className="font-mono text-[10px] text-primary mt-0.5 tracking-[0.08em]">
+        <div className="absolute bottom-3.5 left-3.5 max-w-[210px]">
+          <div className="font-display text-[26px] font-extrabold text-white leading-none tracking-[0.02em] truncate">{playerName}</div>
+          <div className="font-mono text-[10px] text-primary mt-0.5 tracking-[0.08em] truncate">
             {team ? team.name : p.country ?? "—"}
           </div>
         </div>
+
+        {/* Org Logo */}
+        {team && (
+          <div
+            className="absolute bottom-3 right-3.5 w-12 h-12 rounded-full bg-black/40 border border-white/10 backdrop-blur-xs flex items-center justify-center p-2 shadow-lg overflow-hidden"
+            title={team.name}
+          >
+            {teamLogo && !logoError ? (
+              <img
+                src={teamLogo}
+                alt={team.name}
+                className="w-full h-full object-contain filter drop-shadow"
+                onError={() => setLogoError(true)}
+              />
+            ) : (
+              <span className="font-display font-extrabold text-[12px] text-white/80 tracking-wider">
+                {team.tag || team.name.slice(0, 3).toUpperCase()}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Stats grid */}

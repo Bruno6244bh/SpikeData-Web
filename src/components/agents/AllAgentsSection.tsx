@@ -130,6 +130,8 @@ export default function AllAgentsSection({ agentsStats, selectedRole: _selectedR
                     const fallback = getAgentCdnFallbackPortrait(agent.name);
                     if (target.src !== fallback) {
                       target.src = fallback;
+                    } else {
+                      target.onerror = null;
                     }
                   }}
                 />

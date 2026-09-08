@@ -1,5 +1,11 @@
-import { getApiAssetUrl } from "./types";
-import { CDN_AGENT_PORTRAITS, CDN_AGENT_ICONS, CDN_MAP_SPLASHES, getAgentCdnFallbackPortrait, getAgentCdnFallbackIcon, getMapCdnFallbackSplash } from "@/lib/assets";
+import {
+  CDN_AGENT_PORTRAITS,
+  CDN_AGENT_ICONS,
+  CDN_MAP_SPLASHES,
+  getAgentPortraitUrl,
+  getAgentIconUrl,
+  getMapImageUrl,
+} from "@/lib/assets";
 
 export type AgentRole = "Duelist" | "Initiator" | "Controller" | "Sentinel";
 
@@ -72,7 +78,7 @@ export interface MapDetails {
   imageUrl: string;
 }
 
-export const VALORANT_AGENTS: AgentDetails[] = [
+const RAW_VALORANT_AGENTS: AgentDetails[] = [
   // Duelistas
   {
     apiId: 1,
@@ -490,7 +496,13 @@ export const VALORANT_AGENTS: AgentDetails[] = [
   },
 ];
 
-export const MAPS_LIST: MapDetails[] = [
+export const VALORANT_AGENTS: AgentDetails[] = RAW_VALORANT_AGENTS.map((agent) => ({
+  ...agent,
+  portraitUrl: getAgentPortraitUrl(agent.assetPath || agent.id),
+  iconUrl: getAgentIconUrl(agent.assetPath || agent.id),
+}));
+
+const RAW_MAPS_LIST: MapDetails[] = [
   { apiId: 0, id: "all", name: "Todos os Mapas", code: "all", assetPath: "", imageUrl: "" },
   { apiId: 1, id: "abyss", name: "Abyss", code: "abyss", assetPath: "media/maps/abyss.png", imageUrl: CDN_MAP_SPLASHES.abyss },
   { apiId: 2, id: "ascent", name: "Ascent", code: "ascent", assetPath: "media/maps/ascent.png", imageUrl: CDN_MAP_SPLASHES.ascent },
@@ -513,6 +525,11 @@ export const MAPS_LIST: MapDetails[] = [
   { apiId: 68, id: "basic_training", name: "Basic Training", code: "basic_training", assetPath: "media/maps/basic_training.png", imageUrl: CDN_MAP_SPLASHES.ascent },
   { apiId: 69, id: "the_range", name: "The Range", code: "the_range", assetPath: "media/maps/the_range.png", imageUrl: CDN_MAP_SPLASHES.ascent },
 ];
+
+export const MAPS_LIST: MapDetails[] = RAW_MAPS_LIST.map((m) => ({
+  ...m,
+  imageUrl: m.assetPath ? getMapImageUrl(m.assetPath) : "",
+}));
 
 export const TOURNAMENTS_LIST = [
   { id: "all", name: "Todos os Campeonatos" },

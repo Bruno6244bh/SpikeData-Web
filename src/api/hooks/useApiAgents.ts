@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
 import type { AgentResponse, MapResponse, PaginatedResponse } from "@/api/types";
-import { getApiAssetUrl } from "@/api/types";
 import { VALORANT_AGENTS, MAPS_LIST } from "@/api/mockAgentsData";
 
 export function useApiAgents(params?: { role?: string; is_active?: boolean; page?: number; page_size?: number }) {
