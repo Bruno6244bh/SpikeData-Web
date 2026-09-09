@@ -43,6 +43,9 @@ export interface WeeklyPlayerStats {
   avg_kd: number | null;
   avg_acs: number | null;
   avg_hs_percent: number | null;
+  avg_rating?: number | null;
+  avg_rating_3?: number | null;
+  regularized_rating_3?: number | null;
   maps_won: number;
   clutches: number;
   clutches_1v1?: number;
@@ -240,6 +243,9 @@ export interface WeeklyPlayerStats {
   avg_kd: number | null;
   avg_acs: number | null;
   avg_hs_percent: number | null;
+  avg_rating?: number | null;
+  avg_rating_3?: number | null;
+  regularized_rating_3?: number | null;
   maps_won: number;
   clutches: number;
   clutches_1v1?: number;

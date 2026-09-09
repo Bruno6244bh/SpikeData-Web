@@ -597,7 +597,8 @@ export function getCalculatedAgentStats(
   selectedRole: string,
   selectedMap: string,
   selectedTournament: string,
-  selectedRegion: string
+  selectedRegion: string,
+  selectedTimeRange: string = "1m"
 ): AgentStatMetrics[] {
   return VALORANT_AGENTS.filter((agent) => {
     if (selectedRole !== "all" && agent.role !== selectedRole) {
@@ -607,7 +608,7 @@ export function getCalculatedAgentStats(
   }).map((agent) => {
     const base = BASE_AGENT_STATS[agent.id] || { pickRate: 25.0, winRate: 50.0, kd: 1.0, acs: 200, topPlayer: "ProPlayer" };
     
-    // Deterministic map/tournament modifier seed
+    // Deterministic map modifier seed
     let mod = 1.0;
     if (selectedMap !== "all") {
       const charCodeSum = selectedMap.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
@@ -620,9 +621,39 @@ export function getCalculatedAgentStats(
       regMod = 0.9 + ((selectedRegion.length * agent.name.length) % 30) / 100;
     }
 
-    const calculatedPickRate = Math.min(96, Math.max(4, Number((base.pickRate * mod * regMod).toFixed(1))));
-    const calculatedWinRate = Math.min(68, Math.max(38, Number((base.winRate + (mod - 1) * 6).toFixed(1))));
-    const totalMatches = Math.round(180 * (calculatedPickRate / 40));
+    let tourMod = 1.0;
+    if (selectedTournament !== "all") {
+      const tourSum = selectedTournament.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
+      const agentSum = agent.id.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
+      tourMod = 0.85 + (((tourSum * agentSum) % 35) / 100);
+    }
+
+    let timeMod = 1.0;
+    if (selectedTimeRange === "3m") {
+      const agentSum = agent.id.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
+      timeMod = 0.92 + ((agentSum % 18) / 100);
+    } else if (selectedTimeRange === "2025") {
+      if (["neon", "tejo", "vyse", "clove", "omen"].includes(agent.id)) {
+        timeMod = 1.15;
+      } else if (["reyna", "phoenix", "astra"].includes(agent.id)) {
+        timeMod = 0.82;
+      } else {
+        timeMod = 0.95;
+      }
+    } else if (selectedTimeRange === "2024") {
+      if (["viper", "omen", "jett", "cypher", "killjoy", "raze"].includes(agent.id)) {
+        timeMod = 1.08;
+      } else {
+        timeMod = 0.94;
+      }
+    } else if (selectedTimeRange === "all") {
+      timeMod = 1.02;
+    }
+
+    const calculatedPickRate = Math.min(96, Math.max(4, Number((base.pickRate * mod * regMod * tourMod * timeMod).toFixed(1))));
+    const calculatedWinRate = Math.min(68, Math.max(38, Number((base.winRate + (mod - 1) * 6 + (tourMod - 1) * 4).toFixed(1))));
+    const baseMatches = selectedTimeRange === "2024" || selectedTimeRange === "all" ? 650 : selectedTimeRange === "3m" ? 380 : 180;
+    const totalMatches = Math.round(baseMatches * (calculatedPickRate / 40));
 
     return {
       apiId: agent.apiId,

@@ -10,13 +10,7 @@ import {
   YAxis,
   Tooltip as RechartsTooltip,
   Cell,
-  RadarChart,
-  Radar,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
 } from "recharts";
-import { BarChart3, PieChart as PieChartIcon, ListFilter } from "lucide-react";
 
 interface MostPickedChartSectionProps {
   agentStats: AgentStatMetrics[];
@@ -24,7 +18,6 @@ interface MostPickedChartSectionProps {
 
 export default function MostPickedChartSection({ agentStats }: MostPickedChartSectionProps) {
   const { t } = useLanguage();
-  const [viewMode, setViewMode] = useState<"bar" | "radar" | "table">("bar");
   const [_hoveredAgent, setHoveredAgent] = useState<AgentStatMetrics | null>(null);
 
   const sortedByPick = [...agentStats].sort((a, b) => b.pickRate - a.pickRate);
@@ -111,39 +104,6 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
             </p>
           </div>
         </div>
-
-        {/* View mode toggle tabs */}
-        <div className="flex items-center bg-card border border-border p-1 gap-1">
-          <button
-            onClick={() => setViewMode("bar")}
-            className={`clip-btn px-3 py-1.5 font-display text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
-              viewMode === "bar" ? "bg-primary text-white" : "text-muted-fg hover:text-white"
-            }`}
-          >
-            <BarChart3 className="w-3.5 h-3.5" />
-            <span>{t.agents.btnBar}</span>
-          </button>
-
-          <button
-            onClick={() => setViewMode("radar")}
-            className={`clip-btn px-3 py-1.5 font-display text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
-              viewMode === "radar" ? "bg-primary text-white" : "text-muted-fg hover:text-white"
-            }`}
-          >
-            <PieChartIcon className="w-3.5 h-3.5" />
-            <span>{t.agents.btnRadar}</span>
-          </button>
-
-          <button
-            onClick={() => setViewMode("table")}
-            className={`clip-btn px-3 py-1.5 font-display text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
-              viewMode === "table" ? "bg-primary text-white" : "text-muted-fg hover:text-white"
-            }`}
-          >
-            <ListFilter className="w-3.5 h-3.5" />
-            <span>{t.agents.btnTable}</span>
-          </button>
-        </div>
       </div>
 
       {/* Top 3 Podium Cards */}
@@ -207,7 +167,7 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
 
       {/* Main Visual Representation Chart Area */}
       <div className="clip-card bg-card border border-border p-5 relative min-h-[380px] flex flex-col justify-between">
-        {viewMode === "bar" && (
+        {top10.length > 0 ? (
           <div className="w-full h-[320px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={top10} margin={{ top: 20, right: 20, left: -20, bottom: 20 }}>
@@ -238,93 +198,9 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
               </BarChart>
             </ResponsiveContainer>
           </div>
-        )}
-
-        {viewMode === "radar" && (
-          <div className="w-full h-[320px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart data={top10.slice(0, 7)}>
-                <PolarGrid stroke="rgba(255,255,255,0.1)" />
-                <PolarAngleAxis dataKey="name" stroke="#e2e5ef" fontSize={12} />
-                <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#7a839a" fontSize={10} />
-                <Radar
-                  name="Pick Rate %"
-                  dataKey="pickRate"
-                  stroke="#ff4655"
-                  fill="#ff4655"
-                  fillOpacity={0.4}
-                />
-                <Radar
-                  name="Win Rate %"
-                  dataKey="winRate"
-                  stroke="#00d4aa"
-                  fill="#00d4aa"
-                  fillOpacity={0.3}
-                />
-                <RechartsTooltip content={<CustomChartTooltip />} />
-              </RadarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-
-        {viewMode === "table" && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left font-mono text-[12px]">
-              <thead>
-                <tr className="border-b border-border text-muted-fg text-[10px] uppercase tracking-wider">
-                  <th className="py-2.5 px-3">{t.agents.thRank}</th>
-                  <th className="py-2.5 px-3">{t.agents.thAgent}</th>
-                  <th className="py-2.5 px-3">{t.agents.thRole}</th>
-                  <th className="py-2.5 px-3">{t.agents.thPick}</th>
-                  <th className="py-2.5 px-3">{t.agents.thWin}</th>
-                  <th className="py-2.5 px-3">{t.agents.thKd}</th>
-                  <th className="py-2.5 px-3">{t.agents.thAcs}</th>
-                  <th className="py-2.5 px-3 text-right">{t.agents.thTopPlayer}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedByPick.map((agent, idx) => (
-                  <tr
-                    key={agent.agentId}
-                    onMouseEnter={() => setHoveredAgent(agent)}
-                    onMouseLeave={() => setHoveredAgent(null)}
-                    className="border-b border-border/40 hover:bg-primary/5 transition-colors row-hover cursor-pointer"
-                  >
-                    <td className="py-2.5 px-3 font-bold text-muted-fg">{idx + 1}</td>
-                    <td className="py-2.5 px-3 font-display font-extrabold text-[15px] text-white uppercase flex items-center gap-2">
-                      <img
-                        src={agent.iconUrl}
-                        alt={agent.name}
-                        className="w-6 h-6 object-contain"
-                        onError={(e) => {
-                          const target = e.target as HTMLImageElement;
-                          const fallback = getAgentCdnFallbackIcon(agent.name);
-                          if (target.src !== fallback) {
-                            target.src = fallback;
-                          } else {
-                            target.onerror = null;
-                          }
-                        }}
-                      />
-                      <span>{agent.name}</span>
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <span
-                        className="px-2 py-0.5 clip-badge text-[9px] font-bold text-white uppercase"
-                        style={{ backgroundColor: getRoleColor(agent.role) }}
-                      >
-                        {(t.roles as any)[agent.role] || agent.role}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-accent font-bold">{agent.pickRate}%</td>
-                    <td className="py-2.5 px-3 text-white font-bold">{agent.winRate}%</td>
-                    <td className="py-2.5 px-3 text-warn font-bold">{agent.kdRatio}</td>
-                    <td className="py-2.5 px-3 text-fg">{agent.acs}</td>
-                    <td className="py-2.5 px-3 text-right text-primary font-bold">{agent.topPlayer}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        ) : (
+          <div className="w-full h-[320px] flex items-center justify-center font-mono text-muted-fg text-[13px]">
+            {t.agents.noAgentsFound}
           </div>
         )}
 

@@ -3,6 +3,7 @@ import { usePlayerOfTheWeek } from "@/api/hooks/useStats";
 import Skeleton from "@/components/ui/Skeleton";
 import { useLanguage } from "@/context/LanguageContext";
 import { getTeamLogoUrl } from "@/lib/assets";
+import { formatRating } from "@/lib/formatters";
 
 export default function PlayerOfTheWeek() {
   const { t } = useLanguage();
@@ -41,6 +42,8 @@ export default function PlayerOfTheWeek() {
   const team = data.team;
   const teamLogo = getTeamLogoUrl(team?.logo_url || team?.logo_path);
   const stats = data.stats;
+  const ratingValue = stats?.avg_rating_3 ?? stats?.avg_rating ?? stats?.regularized_rating_3;
+  const formattedRating = formatRating(ratingValue);
   const acs = stats?.avg_acs ? Math.round(stats.avg_acs) : 0;
   const kd = stats?.avg_kd ? Number(stats.avg_kd) : 0;
   const hs = stats?.avg_hs_percent ? Number(stats.avg_hs_percent) : 0;
@@ -78,10 +81,10 @@ export default function PlayerOfTheWeek() {
           </div>
         </div>
 
-        {/* ACS Destaque */}
+        {/* Rating Destaque */}
         <div className="absolute top-2.5 right-3.5 text-center">
-          <div className="font-display text-[32px] font-extrabold text-warn leading-none">{acs}</div>
-          <div className="font-mono text-[8px] text-warn/70 tracking-[0.1em]">{t.playerOfWeek.avgAcs}</div>
+          <div className="font-display text-[28px] sm:text-[32px] font-extrabold text-warn leading-none">{formattedRating}</div>
+          <div className="font-mono text-[8px] text-warn/70 tracking-[0.1em]">{t.playerOfWeek.rating}</div>
         </div>
 
         {/* Name overlay */}

@@ -13,3 +13,14 @@ export function formatDate(date: string): string {
     year: "numeric",
   });
 }
+
+export function formatRating(val?: number | null): string {
+  if (val == null || isNaN(Number(val))) return "—";
+  const num = Number(val);
+  if (num % 1 === 0) return num.toString();
+  return num.toLocaleString("pt-BR", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+}
+

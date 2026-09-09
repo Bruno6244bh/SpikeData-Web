@@ -12,6 +12,7 @@ export interface FilterState {
   tournament: string;
   region: string;
   search: string;
+  timeRange: string;
 }
 
 export function useAgentsStats() {
@@ -21,10 +22,17 @@ export function useAgentsStats() {
     tournament: "all",
     region: "all",
     search: "",
+    timeRange: "1m",
   });
 
   const agentStats = useMemo<AgentStatMetrics[]>(() => {
-    const list = getCalculatedAgentStats(filters.role, filters.map, filters.tournament, filters.region);
+    const list = getCalculatedAgentStats(
+      filters.role,
+      filters.map,
+      filters.tournament,
+      filters.region,
+      filters.timeRange
+    );
     if (!filters.search.trim()) return list;
     const q = filters.search.toLowerCase();
     return list.filter((a) => a.name.toLowerCase().includes(q) || a.rolePt.toLowerCase().includes(q));
@@ -57,6 +65,7 @@ export function useAgentsStats() {
     setMapFilter: (map: string) => setFilters((prev) => ({ ...prev, map })),
     setTournamentFilter: (tournament: string) => setFilters((prev) => ({ ...prev, tournament })),
     setRegionFilter: (region: string) => setFilters((prev) => ({ ...prev, region })),
+    setTimeRangeFilter: (timeRange: string) => setFilters((prev) => ({ ...prev, timeRange })),
     setSearchQuery: (search: string) => setFilters((prev) => ({ ...prev, search })),
     resetFilters: () =>
       setFilters({
@@ -65,6 +74,7 @@ export function useAgentsStats() {
         tournament: "all",
         region: "all",
         search: "",
+        timeRange: "1m",
       }),
   };
 }

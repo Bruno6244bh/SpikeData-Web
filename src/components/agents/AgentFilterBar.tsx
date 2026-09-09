@@ -10,6 +10,7 @@ interface AgentFilterBarProps {
   onMapChange: (map: string) => void;
   onTournamentChange: (tournament: string) => void;
   onRegionChange: (region: string) => void;
+  onTimeRangeChange: (timeRange: string) => void;
   onSearchChange: (search: string) => void;
   onReset: () => void;
 }
@@ -20,6 +21,7 @@ export default function AgentFilterBar({
   onMapChange,
   onTournamentChange,
   onRegionChange,
+  onTimeRangeChange,
   onSearchChange,
   onReset,
 }: AgentFilterBarProps) {
@@ -60,6 +62,7 @@ export default function AgentFilterBar({
     filters.map !== "all" ||
     filters.tournament !== "all" ||
     filters.region !== "all" ||
+    filters.timeRange !== "1m" ||
     filters.search !== "";
 
   return (
@@ -103,7 +106,7 @@ export default function AgentFilterBar({
       <div className="h-px bg-gradient-to-r from-transparent via-border-red to-transparent opacity-40" />
 
       {/* Bottom row: Dropdowns & Search */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 items-center">
         {/* Search */}
         <div className="relative">
           <Search className="w-3.5 h-3.5 text-muted-fg absolute left-3 top-1/2 -translate-y-1/2" />
@@ -116,19 +119,31 @@ export default function AgentFilterBar({
           />
         </div>
 
-        {/* Region */}
+        {/* Period / Year */}
         <div className="flex flex-col gap-1">
-          <label className="font-mono text-[10px] text-muted-fg tracking-[0.1em] uppercase">{t.agents.region}</label>
+          <label className="font-mono text-[10px] text-muted-fg tracking-[0.1em] uppercase">
+            {t.agents.period}
+          </label>
           <select
-            value={filters.region}
-            onChange={(e) => onRegionChange(e.target.value)}
+            value={filters.timeRange}
+            onChange={(e) => onTimeRangeChange(e.target.value)}
             className="bg-card-alt border border-border text-fg text-[12px] font-body px-3 py-1.5 focus:outline-none focus:border-primary cursor-pointer transition-colors"
           >
-            {REGIONS_LIST.map((reg) => (
-              <option key={reg.id} value={reg.id} className="bg-card text-white">
-                {(t.regions as any)[reg.id] || reg.name}
-              </option>
-            ))}
+            <option value="1m" className="bg-card text-white">
+              {t.agents.period1m}
+            </option>
+            <option value="3m" className="bg-card text-white">
+              {t.agents.period3m}
+            </option>
+            <option value="2025" className="bg-card text-white">
+              {t.agents.period2025}
+            </option>
+            <option value="2024" className="bg-card text-white">
+              {t.agents.period2024}
+            </option>
+            <option value="all" className="bg-card text-white">
+              {t.agents.periodAll}
+            </option>
           </select>
         </div>
 
@@ -143,6 +158,22 @@ export default function AgentFilterBar({
             {TOURNAMENTS_LIST.map((tItem) => (
               <option key={tItem.id} value={tItem.id} className="bg-card text-white">
                 {(t.tournaments as any)[tItem.id] || tItem.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Region */}
+        <div className="flex flex-col gap-1">
+          <label className="font-mono text-[10px] text-muted-fg tracking-[0.1em] uppercase">{t.agents.region}</label>
+          <select
+            value={filters.region}
+            onChange={(e) => onRegionChange(e.target.value)}
+            className="bg-card-alt border border-border text-fg text-[12px] font-body px-3 py-1.5 focus:outline-none focus:border-primary cursor-pointer transition-colors"
+          >
+            {REGIONS_LIST.map((reg) => (
+              <option key={reg.id} value={reg.id} className="bg-card text-white">
+                {(t.regions as any)[reg.id] || reg.name}
               </option>
             ))}
           </select>

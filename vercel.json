@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://api.spikedata.com.br/api/:path*"
+      "destination": "https://valorant-api.lugiac.dedyn.io/api/:path*"
     },
     {
       "source": "/media/:path*",
-      "destination": "https://api.spikedata.com.br/media/:path*"
+      "destination": "https://valorant-api.lugiac.dedyn.io/media/:path*"
     },
     {
       "source": "/(.*)",
