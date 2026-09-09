@@ -9,6 +9,7 @@ import {
   MAPS_LIST,
   ROLE_OPTIONS,
   VALORANT_AGENTS,
+  TOTAL_CATALOGED_COMPS_COUNT,
 } from "../mockAgentsData";
 import type { TeamComposition, AgentDetails } from "../mockAgentsData";
 import { useDataSource } from "@/context/DataSourceContext";
@@ -222,9 +223,14 @@ export function useCompsStats() {
     };
   }, [isLiveDb, apiData, compositions]);
 
+  const totalCompsCount = isLiveDb && apiData?.summary?.total_comps
+    ? apiData.summary.total_comps
+    : TOTAL_CATALOGED_COMPS_COUNT;
+
   return {
     filters,
     compositions,
+    totalCompsCount,
     statsSummary,
     tournaments: TOURNAMENTS_LIST,
     regions: REGIONS_LIST,

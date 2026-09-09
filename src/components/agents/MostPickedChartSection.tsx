@@ -10,6 +10,7 @@ import {
   YAxis,
   Tooltip as RechartsTooltip,
   Cell,
+  LabelList,
 } from "recharts";
 
 interface MostPickedChartSectionProps {
@@ -89,23 +90,45 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
     );
   };
 
+  const renderAgentFaceLabel = (props: any) => {
+    const { x, y, width, index } = props;
+    const agent = top10[index];
+    if (!agent || typeof x !== "number" || typeof y !== "number" || typeof width !== "number") {
+      return null;
+    }
+
+    const size = 26;
+    const posX = x + width / 2 - size / 2;
+    const posY = y - size - 8;
+
+    return (
+      <foreignObject
+        key={`face-${agent.agentId || agent.name}-${index}`}
+        x={posX}
+        y={posY}
+        width={size}
+        height={size}
+        className="overflow-visible pointer-events-none"
+      >
+        <div
+          className="w-[26px] h-[26px] rounded-full overflow-hidden border-2 bg-card-alt flex items-center justify-center shadow-lg"
+          style={{ borderColor: getRoleColor(agent.role) }}
+        >
+          <img
+            src={agent.iconUrl}
+            alt={agent.name}
+            className="w-full h-full object-cover"
+            onError={(e) => {
+              (e.target as HTMLImageElement).src = getAgentCdnFallbackIcon(agent.name);
+            }}
+          />
+        </div>
+      </foreignObject>
+    );
+  };
+
   return (
     <section className="flex flex-col gap-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-red pb-3">
-        <div className="flex items-center gap-3">
-          <div className="w-2.5 h-6 bg-accent" />
-          <div>
-            <h2 className="font-display text-[22px] font-extrabold tracking-[0.06em] text-white uppercase leading-none">
-              {t.agents.chartTitle}
-            </h2>
-            <p className="font-mono text-[11px] text-muted-fg mt-1">
-              {t.agents.chartSubtitle}
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Top 3 Podium Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {top3.map((agent, index) => {
@@ -170,7 +193,7 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
         {top10.length > 0 ? (
           <div className="w-full h-[320px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={top10} margin={{ top: 20, right: 20, left: -20, bottom: 20 }}>
+              <BarChart data={top10} margin={{ top: 38, right: 20, left: -20, bottom: 20 }}>
                 <XAxis
                   dataKey="name"
                   stroke="#7a839a"
@@ -184,9 +207,11 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
                   unit="%"
                   tickLine={false}
                   axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
+                  domain={[0, (dataMax: number) => Math.min(100, Math.max(80, Math.ceil((dataMax + 12) / 10) * 10))]}
                 />
                 <RechartsTooltip content={<CustomChartTooltip />} />
                 <Bar dataKey="pickRate" radius={[4, 4, 0, 0]}>
+                  <LabelList content={renderAgentFaceLabel} />
                   {top10.map((entry, index) => (
                     <Cell
                       key={`cell-${index}`}

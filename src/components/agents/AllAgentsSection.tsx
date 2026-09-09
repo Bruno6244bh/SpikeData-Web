@@ -195,8 +195,8 @@ export default function AllAgentsSection({ agentsStats, selectedRole: _selectedR
                     </div>
 
                     <div className="bg-card-alt p-2 border border-border">
-                      <div className="text-[9px] text-muted-fg">{t.agents.featuredPro}</div>
-                      <div className="text-primary font-bold">{agent.topPlayer}</div>
+                      <div className="text-[9px] text-muted-fg">{t.agents.mostPlayedMap}</div>
+                      <div className="text-primary font-bold">{agent.mostPlayedMap}</div>
                     </div>
 
                     <div className="bg-card-alt p-2 border border-border">

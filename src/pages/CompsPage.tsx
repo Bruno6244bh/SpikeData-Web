@@ -4,7 +4,6 @@ import { useLanguage } from "@/context/LanguageContext";
 import CompFilterBar from "@/components/comps/CompFilterBar";
 import CompCard from "@/components/comps/CompCard";
 import CompDetailModal from "@/components/comps/CompDetailModal";
-import CompStatsSummary from "@/components/comps/CompStatsSummary";
 import type { TeamComposition } from "@/api/mockAgentsData";
 import { SearchX } from "lucide-react";
 
@@ -13,7 +12,7 @@ export default function CompsPage() {
   const {
     filters,
     compositions,
-    statsSummary,
+    totalCompsCount,
     setTournamentFilter,
     setRegionFilter,
     setMapFilter,
@@ -27,14 +26,12 @@ export default function CompsPage() {
   const [selectedComp, setSelectedComp] = useState<TeamComposition | null>(null);
 
   return (
-    <div className="flex flex-col gap-8 pb-12 fade-in">
-
-      {/* KPI Stats Summary */}
-      <CompStatsSummary statsSummary={statsSummary} />
-
-      {/* Filter Bar with Region, Tournament, Map, Search, Sort */}
+    <div className="flex flex-col gap-6 pb-12 fade-in">
+      {/* Filter Bar with Region, Tournament, Map, Search, Sort & Cataloged Comps */}
       <CompFilterBar
         filters={filters}
+        totalCompsCount={totalCompsCount}
+        filteredCompsCount={compositions.length}
         onTournamentChange={setTournamentFilter}
         onRegionChange={setRegionFilter}
         onMapChange={setMapFilter}
@@ -45,15 +42,8 @@ export default function CompsPage() {
         onReset={resetFilters}
       />
 
-      {/* Comps List Header */}
-      <div className="flex items-center justify-between border-b border-purple-500/30 pb-3">
-        <div className="flex items-center gap-3">
-          <div className="w-2.5 h-6 bg-purple-500" />
-          <h2 className="font-display text-[20px] md:text-[22px] font-extrabold tracking-[0.06em] text-white uppercase leading-none">
-            {t.comps.listTitle}
-          </h2>
-        </div>
-
+      {/* Comps List Header Info */}
+      <div className="flex items-center justify-end border-b border-purple-500/20 pb-2">
         <span className="font-mono text-[11px] text-muted-fg">
           {t.comps.listSubtitle}
         </span>

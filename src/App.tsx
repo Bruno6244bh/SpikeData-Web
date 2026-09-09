@@ -9,6 +9,7 @@ import ScheduleStrip from "@/components/shared/ScheduleStrip";
 import OverviewPage from "@/pages/OverviewPage";
 import AgentsPage from "@/pages/AgentsPage";
 import CompsPage from "@/pages/CompsPage";
+import MapsPage from "@/pages/MapsPage";
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
             <Route path="/" element={<OverviewPage />} />
             <Route path="/agents" element={<AgentsPage />} />
             <Route path="/comps" element={<CompsPage />} />
+            <Route path="/maps" element={<MapsPage />} />
           </Routes>
         </PageContainer>
 

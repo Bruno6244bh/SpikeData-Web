@@ -46,6 +46,7 @@ export interface AgentStatMetrics {
   atkWinRate: number;
   defWinRate: number;
   topPlayer: string;
+  mostPlayedMap: string;
 }
 
 export interface TeamComposition {
@@ -594,12 +595,93 @@ export const TOURNAMENTS_LIST: TournamentItem[] = [
 
 export const REGIONS_LIST = [
   { id: "all", name: "Todas as Regiões" },
-  { id: "global", name: "Global (Masters & Champions)" },
   { id: "americas", name: "Américas" },
   { id: "emea", name: "EMEA" },
   { id: "pacific", name: "Pacífico" },
   { id: "china", name: "China" },
 ];
+
+export const TEAM_REGION_MAP: Record<string, "americas" | "emea" | "pacific" | "china"> = {
+  // Americas
+  "sentinels": "americas",
+  "leviatán": "americas",
+  "leviatan": "americas",
+  "g2 esports": "americas",
+  "g2": "americas",
+  "krü esports": "americas",
+  "kru esports": "americas",
+  "kru": "americas",
+  "100 thieves": "americas",
+  "cloud9": "americas",
+  "nrg": "americas",
+  "loud": "americas",
+  "mibr": "americas",
+  "furia": "americas",
+  "evil geniuses": "americas",
+  "2game esports": "americas",
+
+  // EMEA
+  "fnatic": "emea",
+  "th": "emea",
+  "team heretics": "emea",
+  "heretics": "emea",
+  "team vitality": "emea",
+  "vitality": "emea",
+  "karmine corp": "emea",
+  "fut esports": "emea",
+  "fut": "emea",
+  "natus vincere": "emea",
+  "navi": "emea",
+  "team liquid": "emea",
+  "liquid": "emea",
+  "bbl esports": "emea",
+  "koi": "emea",
+  "gentle mates": "emea",
+  "giantx": "emea",
+  "apeks": "emea",
+
+  // Pacific
+  "paper rex": "pacific",
+  "prx": "pacific",
+  "drx": "pacific",
+  "gen.g": "pacific",
+  "geng": "pacific",
+  "talon esports": "pacific",
+  "talon": "pacific",
+  "zeta division": "pacific",
+  "zeta": "pacific",
+  "t1": "pacific",
+  "rex regum qeon": "pacific",
+  "rrq": "pacific",
+  "global esports": "pacific",
+  "team secret": "pacific",
+  "secret": "pacific",
+  "sin prisa gaming": "pacific",
+  "boom esports": "pacific",
+  "detonation focusme": "pacific",
+  "dfm": "pacific",
+
+  // China
+  "edward gaming": "china",
+  "edg": "china",
+  "wolves esports": "china",
+  "wolves": "china",
+  "funplus phoenix": "china",
+  "fpx": "china",
+  "bilibili gaming": "china",
+  "blg": "china",
+  "jd gaming": "china",
+  "jdg": "china",
+  "titan esports club": "china",
+  "trace esports": "china",
+  "dragon ranger gaming": "china",
+  "nova esports": "china",
+  "tyloo": "china",
+  "xlg esports": "china",
+};
+
+export const TOTAL_CATALOGED_COMPS_COUNT = 16;
+
 
 export const ROLE_OPTIONS = [
   { id: "all", label: "Todas as Funções", color: "#ff4655" },
@@ -610,36 +692,36 @@ export const ROLE_OPTIONS = [
 ];
 
 // Helper base stat generator per agent for realistic competitive metrics
-const BASE_AGENT_STATS: Record<string, { pickRate: number; winRate: number; kd: number; acs: number; topPlayer: string }> = {
-  jett: { pickRate: 58.4, winRate: 51.2, kd: 1.18, acs: 242.5, topPlayer: "aspas" },
-  raze: { pickRate: 52.1, winRate: 52.8, kd: 1.14, acs: 238.1, topPlayer: "zmjjkk" },
-  reyna: { pickRate: 14.2, winRate: 47.5, kd: 1.15, acs: 218.4, topPlayer: "Primmie" },
-  phoenix: { pickRate: 11.5, winRate: 46.8, kd: 1.03, acs: 204.1, topPlayer: "Victor" },
-  yoru: { pickRate: 22.8, winRate: 54.1, kd: 1.11, acs: 224.0, topPlayer: "something" },
-  neon: { pickRate: 36.5, winRate: 53.2, kd: 1.16, acs: 236.9, topPlayer: "Wo1fiez" },
-  iso: { pickRate: 18.3, winRate: 48.2, kd: 1.07, acs: 210.5, topPlayer: "heat" },
-  waylay: { pickRate: 25.4, winRate: 52.0, kd: 1.10, acs: 225.0, topPlayer: "buZz" },
-  sova: { pickRate: 49.3, winRate: 50.9, kd: 1.05, acs: 198.4, topPlayer: "Leo" },
-  breach: { pickRate: 29.1, winRate: 50.1, kd: 0.97, acs: 178.6, topPlayer: "stax" },
-  skye: { pickRate: 27.8, winRate: 49.3, kd: 1.01, acs: 186.0, topPlayer: "dapr" },
-  kay_o: { pickRate: 31.4, winRate: 48.9, kd: 0.99, acs: 184.2, topPlayer: "stew" },
-  fade: { pickRate: 38.6, winRate: 49.8, kd: 1.02, acs: 189.4, topPlayer: "crashies" },
-  gekko: { pickRate: 42.0, winRate: 52.5, kd: 1.04, acs: 191.7, topPlayer: "Cauanzin" },
-  tejo: { pickRate: 21.3, winRate: 51.4, kd: 1.03, acs: 195.0, topPlayer: "Chronicle" },
-  omen: { pickRate: 64.2, winRate: 51.8, kd: 1.04, acs: 192.0, topPlayer: "t3xture" },
-  brimstone: { pickRate: 16.2, winRate: 52.3, kd: 1.01, acs: 188.9, topPlayer: "Zander" },
-  viper: { pickRate: 46.8, winRate: 53.4, kd: 1.08, acs: 201.2, topPlayer: "Chronicle" },
-  astra: { pickRate: 19.4, winRate: 51.0, kd: 0.98, acs: 180.4, topPlayer: "SugarZero" },
-  harbor: { pickRate: 15.8, winRate: 49.0, kd: 0.96, acs: 174.2, topPlayer: "mindfreak" },
-  clove: { pickRate: 28.4, winRate: 53.9, kd: 1.13, acs: 215.3, topPlayer: "jawgemo" },
-  sage: { pickRate: 17.5, winRate: 49.6, kd: 0.98, acs: 182.0, topPlayer: "k1Ng" },
-  cypher: { pickRate: 44.5, winRate: 52.1, kd: 1.12, acs: 205.8, topPlayer: "SUUYGETSU" },
-  killjoy: { pickRate: 41.2, winRate: 50.4, kd: 1.06, acs: 196.3, topPlayer: "Meteor" },
-  chamber: { pickRate: 21.0, winRate: 50.8, kd: 1.19, acs: 221.4, topPlayer: "yay" },
-  deadlock: { pickRate: 13.5, winRate: 51.5, kd: 1.04, acs: 193.1, topPlayer: "Valyn" },
-  vyse: { pickRate: 26.7, winRate: 52.9, kd: 1.09, acs: 202.8, topPlayer: "Less" },
-  veto: { pickRate: 19.8, winRate: 53.1, kd: 1.07, acs: 199.5, topPlayer: "boaster" },
-  miks: { pickRate: 23.0, winRate: 54.0, kd: 1.12, acs: 212.0, topPlayer: "f0rsakeN" },
+const BASE_AGENT_STATS: Record<string, { pickRate: number; winRate: number; kd: number; acs: number; topPlayer: string; mostPlayedMap: string }> = {
+  jett: { pickRate: 58.4, winRate: 51.2, kd: 1.18, acs: 242.5, topPlayer: "aspas", mostPlayedMap: "Ascent" },
+  raze: { pickRate: 52.1, winRate: 52.8, kd: 1.14, acs: 238.1, topPlayer: "zmjjkk", mostPlayedMap: "Bind" },
+  reyna: { pickRate: 14.2, winRate: 47.5, kd: 1.15, acs: 218.4, topPlayer: "Primmie", mostPlayedMap: "Sunset" },
+  phoenix: { pickRate: 11.5, winRate: 46.8, kd: 1.03, acs: 204.1, topPlayer: "Victor", mostPlayedMap: "Haven" },
+  yoru: { pickRate: 22.8, winRate: 54.1, kd: 1.11, acs: 224.0, topPlayer: "something", mostPlayedMap: "Bind" },
+  neon: { pickRate: 36.5, winRate: 53.2, kd: 1.16, acs: 236.9, topPlayer: "Wo1fiez", mostPlayedMap: "Abyss" },
+  iso: { pickRate: 18.3, winRate: 48.2, kd: 1.07, acs: 210.5, topPlayer: "heat", mostPlayedMap: "Haven" },
+  waylay: { pickRate: 25.4, winRate: 52.0, kd: 1.10, acs: 225.0, topPlayer: "buZz", mostPlayedMap: "Abyss" },
+  sova: { pickRate: 49.3, winRate: 50.9, kd: 1.05, acs: 198.4, topPlayer: "Leo", mostPlayedMap: "Ascent" },
+  breach: { pickRate: 29.1, winRate: 50.1, kd: 0.97, acs: 178.6, topPlayer: "stax", mostPlayedMap: "Fracture" },
+  skye: { pickRate: 27.8, winRate: 49.3, kd: 1.01, acs: 186.0, topPlayer: "dapr", mostPlayedMap: "Bind" },
+  kay_o: { pickRate: 31.4, winRate: 48.9, kd: 0.99, acs: 184.2, topPlayer: "stew", mostPlayedMap: "Ascent" },
+  fade: { pickRate: 38.6, winRate: 49.8, kd: 1.02, acs: 189.4, topPlayer: "crashies", mostPlayedMap: "Lotus" },
+  gekko: { pickRate: 42.0, winRate: 52.5, kd: 1.04, acs: 191.7, topPlayer: "Cauanzin", mostPlayedMap: "Bind" },
+  tejo: { pickRate: 21.3, winRate: 51.4, kd: 1.03, acs: 195.0, topPlayer: "Chronicle", mostPlayedMap: "Abyss" },
+  omen: { pickRate: 64.2, winRate: 51.8, kd: 1.04, acs: 192.0, topPlayer: "t3xture", mostPlayedMap: "Ascent" },
+  brimstone: { pickRate: 16.2, winRate: 52.3, kd: 1.01, acs: 188.9, topPlayer: "Zander", mostPlayedMap: "Bind" },
+  viper: { pickRate: 46.8, winRate: 53.4, kd: 1.08, acs: 201.2, topPlayer: "Chronicle", mostPlayedMap: "Breeze" },
+  astra: { pickRate: 19.4, winRate: 51.0, kd: 0.98, acs: 180.4, topPlayer: "SugarZero", mostPlayedMap: "Split" },
+  harbor: { pickRate: 15.8, winRate: 49.0, kd: 0.96, acs: 174.2, topPlayer: "mindfreak", mostPlayedMap: "Pearl" },
+  clove: { pickRate: 28.4, winRate: 53.9, kd: 1.13, acs: 215.3, topPlayer: "jawgemo", mostPlayedMap: "Sunset" },
+  sage: { pickRate: 17.5, winRate: 49.6, kd: 0.98, acs: 182.0, topPlayer: "k1Ng", mostPlayedMap: "Icebox" },
+  cypher: { pickRate: 44.5, winRate: 52.1, kd: 1.12, acs: 205.8, topPlayer: "SUUYGETSU", mostPlayedMap: "Sunset" },
+  killjoy: { pickRate: 41.2, winRate: 50.4, kd: 1.06, acs: 196.3, topPlayer: "Meteor", mostPlayedMap: "Icebox" },
+  chamber: { pickRate: 21.0, winRate: 50.8, kd: 1.19, acs: 221.4, topPlayer: "yay", mostPlayedMap: "Lotus" },
+  deadlock: { pickRate: 13.5, winRate: 51.5, kd: 1.04, acs: 193.1, topPlayer: "Valyn", mostPlayedMap: "Bind" },
+  vyse: { pickRate: 26.7, winRate: 52.9, kd: 1.09, acs: 202.8, topPlayer: "Less", mostPlayedMap: "Abyss" },
+  veto: { pickRate: 19.8, winRate: 53.1, kd: 1.07, acs: 199.5, topPlayer: "boaster", mostPlayedMap: "Haven" },
+  miks: { pickRate: 23.0, winRate: 54.0, kd: 1.12, acs: 212.0, topPlayer: "f0rsakeN", mostPlayedMap: "Bind" },
 };
 
 export function getCalculatedAgentStats(
@@ -655,7 +737,7 @@ export function getCalculatedAgentStats(
     }
     return true;
   }).map((agent) => {
-    const base = BASE_AGENT_STATS[agent.id] || { pickRate: 25.0, winRate: 50.0, kd: 1.0, acs: 200, topPlayer: "ProPlayer" };
+    const base = BASE_AGENT_STATS[agent.id] || { pickRate: 25.0, winRate: 50.0, kd: 1.0, acs: 200, topPlayer: "ProPlayer", mostPlayedMap: "Ascent" };
     
     // Deterministic map modifier seed
     let mod = 1.0;
@@ -726,6 +808,7 @@ export function getCalculatedAgentStats(
       atkWinRate: Math.min(62, Math.max(38, Number((calculatedWinRate + (agent.role === "Duelist" ? 3.5 : -2)).toFixed(1)))),
       defWinRate: Math.min(64, Math.max(39, Number((calculatedWinRate + (agent.role === "Sentinel" ? 4.2 : -1)).toFixed(1)))),
       topPlayer: base.topPlayer,
+      mostPlayedMap: selectedMap !== "all" ? (MAPS_LIST.find((m) => m.id === selectedMap)?.name || base.mostPlayedMap) : base.mostPlayedMap,
     };
   }).sort((a, b) => b.pickRate - a.pickRate);
 }
@@ -860,8 +943,8 @@ export function getTopTeamCompositions(
       baseWin: 52.4,
       bestMap: "Haven",
       topTeams: ["DRX", "Leviatán", "Sentinels"],
-      region: "global",
-      regionLabel: "Global",
+      region: "americas",
+      regionLabel: "Américas",
       tournamentId: "masters_madrid",
       tournamentName: "VCT Masters Madrid",
       archetype: "Solo Duelist Classic",
@@ -1025,8 +1108,8 @@ export function getTopTeamCompositions(
       baseWin: 52.8,
       bestMap: "Abyss",
       topTeams: ["Fnatic", "Team Vitality", "G2 Esports"],
-      region: "global",
-      regionLabel: "Global",
+      region: "emea",
+      regionLabel: "EMEA",
       tournamentId: "champions2024",
       tournamentName: "VCT Champions 2024",
       archetype: "Cosmic Division Mid Control",
@@ -1076,9 +1159,16 @@ export function getTopTeamCompositions(
         }
       }
 
-      // Filter by Region
+      // Filter by Region (filters comps by pro teams of each region or comp region)
       if (region !== "all") {
-        if (comp.region !== "global" && comp.region.toLowerCase() !== region.toLowerCase()) {
+        const targetReg = region.toLowerCase();
+        const hasTeamInRegion = comp.topTeams.some((team) => {
+          const tReg = TEAM_REGION_MAP[team.toLowerCase().trim()];
+          return tReg === targetReg;
+        });
+        const matchesCompRegion = comp.region.toLowerCase() === targetReg;
+
+        if (!hasTeamInRegion && !matchesCompRegion) {
           return false;
         }
       }
@@ -1166,6 +1256,17 @@ export function getTopTeamCompositions(
       const roundsWon = Math.round(matchesPlayed * 21 * (calculatedWinRate / 100));
       const roundsLost = Math.round(matchesPlayed * 21 * ((100 - calculatedWinRate) / 100));
 
+      let displayTeams = comp.topTeams;
+      if (region !== "all") {
+        const targetReg = region.toLowerCase();
+        const regionTeams = comp.topTeams.filter(
+          (t) => TEAM_REGION_MAP[t.toLowerCase().trim()] === targetReg
+        );
+        if (regionTeams.length > 0) {
+          displayTeams = regionTeams;
+        }
+      }
+
       return {
         id: comp.id,
         name: comp.name,
@@ -1178,9 +1279,16 @@ export function getTopTeamCompositions(
         atkWinRate: Number((calculatedWinRate + 2.1).toFixed(1)),
         defWinRate: Number((calculatedWinRate - 1.4).toFixed(1)),
         bestMap: comp.bestMap,
-        topTeams: comp.topTeams,
-        region: comp.region,
-        regionLabel: comp.regionLabel,
+        topTeams: displayTeams,
+        region: region !== "all" ? region : comp.region,
+        regionLabel:
+          region !== "all"
+            ? region === "americas"
+              ? "Américas"
+              : region === "pacific"
+              ? "Pacífico"
+              : region.toUpperCase()
+            : comp.regionLabel,
         tournamentId: comp.tournamentId,
         tournamentName: comp.tournamentName,
         archetype: comp.archetype,

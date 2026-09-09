@@ -91,6 +91,17 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
       pt: "Dados simulados em memória (aguardando endpoint de agregação individual da API)",
     },
   },
+  mapsStats: {
+    id: "mapsStats",
+    name: { en: "Map Pick & Ban Metrics", pt: "Estatísticas de Mapas (Picks & Bans)" },
+    module: { en: "Maps Page", pt: "Página de Mapas" },
+    status: "mock",
+    endpoint: "/api/v1/stats/maps",
+    details: {
+      en: "Competitive pick, ban & decider rates per map and team in VCT",
+      pt: "Taxa de picks, bans e deciders competitivos por mapa e equipe no VCT",
+    },
+  },
   catalog: {
     id: "catalog",
     name: { en: "Agents & Maps Roster", pt: "Catálogo de Agentes & Mapas" },
