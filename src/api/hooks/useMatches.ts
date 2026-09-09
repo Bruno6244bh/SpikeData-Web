@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
 import type { PaginatedResponse, MatchResponse } from "@/api/types";
 import { MOCK_MATCHES } from "@/api/mockData";
+import { useDataSource } from "@/context/DataSourceContext";
 
 export interface UseMatchesParams {
   status?: "completed" | "upcoming" | "ongoing" | string;
@@ -14,9 +16,10 @@ export interface UseMatchesParams {
 }
 
 export function useMatches(params: UseMatchesParams = {}) {
+  const { setSourceStatus } = useDataSource();
   const { status, days_ago, region, tournament, tournament_id, page = 1, page_size = 20 } = params;
 
-  return useQuery<PaginatedResponse<MatchResponse>>({
+  const query = useQuery<PaginatedResponse<MatchResponse>>({
     queryKey: ["matches", status, days_ago, region, tournament, tournament_id, page, page_size],
     queryFn: async () => {
       try {
@@ -39,9 +42,32 @@ export function useMatches(params: UseMatchesParams = {}) {
           ...MOCK_MATCHES,
           items,
           total: items.length,
-        };
+          _isMock: true,
+        } as any;
       }
     },
   });
-}
 
+  useEffect(() => {
+    if (query.data) {
+      const isMock = (query.data as any)._isMock === true;
+      if (!isMock && !query.isError) {
+        setSourceStatus("matches", "live", {
+          details: {
+            en: "Matches pulled live from Supabase database",
+            pt: "Partidas consultadas em tempo real do banco Supabase",
+          },
+        });
+      } else {
+        setSourceStatus("matches", "mock", {
+          details: {
+            en: "API error or offline - using fallback mock matches",
+            pt: "Erro na API ou offline - usando partidas mock locais",
+          },
+        });
+      }
+    }
+  }, [query.data, query.isError, setSourceStatus]);
+
+  return query;
+}

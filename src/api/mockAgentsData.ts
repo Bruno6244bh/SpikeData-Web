@@ -517,13 +517,6 @@ const RAW_MAPS_LIST: MapDetails[] = [
   { apiId: 11, id: "fracture", name: "Fracture", code: "fracture", assetPath: "media/maps/fracture.png", imageUrl: CDN_MAP_SPLASHES.fracture },
   { apiId: 41, id: "corrode", name: "Corrode", code: "corrode", assetPath: "media/maps/corrode.png", imageUrl: CDN_MAP_SPLASHES.ascent },
   { apiId: 43, id: "summit", name: "Summit", code: "summit", assetPath: "media/maps/summit.png", imageUrl: CDN_MAP_SPLASHES.ascent },
-  { apiId: 63, id: "district", name: "District", code: "district", assetPath: "media/maps/district.png", imageUrl: CDN_MAP_SPLASHES.ascent },
-  { apiId: 64, id: "kasbah", name: "Kasbah", code: "kasbah", assetPath: "media/maps/kasbah.png", imageUrl: CDN_MAP_SPLASHES.ascent },
-  { apiId: 65, id: "drift", name: "Drift", code: "drift", assetPath: "media/maps/drift.png", imageUrl: CDN_MAP_SPLASHES.ascent },
-  { apiId: 66, id: "glitch", name: "Glitch", code: "glitch", assetPath: "media/maps/glitch.png", imageUrl: CDN_MAP_SPLASHES.ascent },
-  { apiId: 67, id: "piazza", name: "Piazza", code: "piazza", assetPath: "media/maps/piazza.png", imageUrl: CDN_MAP_SPLASHES.ascent },
-  { apiId: 68, id: "basic_training", name: "Basic Training", code: "basic_training", assetPath: "media/maps/basic_training.png", imageUrl: CDN_MAP_SPLASHES.ascent },
-  { apiId: 69, id: "the_range", name: "The Range", code: "the_range", assetPath: "media/maps/the_range.png", imageUrl: CDN_MAP_SPLASHES.ascent },
 ];
 
 export const MAPS_LIST: MapDetails[] = RAW_MAPS_LIST.map((m) => ({
@@ -531,16 +524,72 @@ export const MAPS_LIST: MapDetails[] = RAW_MAPS_LIST.map((m) => ({
   imageUrl: m.assetPath ? getMapImageUrl(m.assetPath) : "",
 }));
 
-export const TOURNAMENTS_LIST = [
-  { id: "all", name: "Todos os Campeonatos" },
-  { id: "champions2024", name: "VCT Champions 2024" },
-  { id: "masters_shanghai", name: "VCT Masters Shanghai" },
-  { id: "masters_madrid", name: "VCT Masters Madrid" },
-  { id: "americas_stage2", name: "VCT Americas Stage 2" },
-  { id: "emea_stage2", name: "VCT EMEA Stage 2" },
-  { id: "pacific_stage2", name: "VCT Pacific Stage 2" },
-  { id: "china_stage2", name: "VCT China Stage 2" },
-  { id: "kickoff2025", name: "VCT 2025 Kickoff" },
+export interface TournamentItem {
+  id: string;
+  name: string;
+  year: string;
+}
+
+export const TOURNAMENTS_LIST: TournamentItem[] = [
+  { id: "all", name: "Todos os Campeonatos", year: "all" },
+
+  // 2023
+  { id: "lock_in_2023", name: "VCT 2023: LOCK//IN São Paulo", year: "2023" },
+  { id: "masters_tokyo_2023", name: "VCT 2023: Masters Tokyo", year: "2023" },
+  { id: "champions_2023", name: "VALORANT Champions 2023", year: "2023" },
+  { id: "americas_2023", name: "VCT 2023: Americas League", year: "2023" },
+  { id: "emea_2023", name: "VCT 2023: EMEA League", year: "2023" },
+  { id: "pacific_2023", name: "VCT 2023: Pacific League", year: "2023" },
+
+  // 2024
+  { id: "128", name: "VCT 2024: Masters Madrid", year: "2024" },
+  { id: "133", name: "VCT 2024: Masters Shanghai", year: "2024" },
+  { id: "138", name: "VALORANT Champions 2024", year: "2024" },
+  { id: "124", name: "VCT 2024: Americas Kickoff", year: "2024" },
+  { id: "129", name: "VCT 2024: Americas Stage 1", year: "2024" },
+  { id: "134", name: "VCT 2024: Americas Stage 2", year: "2024" },
+  { id: "125", name: "VCT 2024: EMEA Kickoff", year: "2024" },
+  { id: "130", name: "VCT 2024: EMEA Stage 1", year: "2024" },
+  { id: "135", name: "VCT 2024: EMEA Stage 2", year: "2024" },
+  { id: "126", name: "VCT 2024: Pacific Kickoff", year: "2024" },
+  { id: "131", name: "VCT 2024: Pacific Stage 1", year: "2024" },
+  { id: "136", name: "VCT 2024: Pacific Stage 2", year: "2024" },
+  { id: "127", name: "VCT 2024: China Kickoff", year: "2024" },
+  { id: "132", name: "VCT 2024: China Stage 1", year: "2024" },
+  { id: "137", name: "VCT 2024: China Stage 2", year: "2024" },
+
+  // 2025
+  { id: "147", name: "VCT 2025: Masters Bangkok", year: "2025" },
+  { id: "152", name: "VCT 2025: Masters Toronto", year: "2025" },
+  { id: "157", name: "VALORANT Champions 2025", year: "2025" },
+  { id: "143", name: "VCT 2025: Americas Kickoff", year: "2025" },
+  { id: "148", name: "VCT 2025: Americas Stage 1", year: "2025" },
+  { id: "153", name: "VCT 2025: Americas Stage 2", year: "2025" },
+  { id: "144", name: "VCT 2025: EMEA Kickoff", year: "2025" },
+  { id: "149", name: "VCT 2025: EMEA Stage 1", year: "2025" },
+  { id: "154", name: "VCT 2025: EMEA Stage 2", year: "2025" },
+  { id: "145", name: "VCT 2025: Pacific Kickoff", year: "2025" },
+  { id: "150", name: "VCT 2025: Pacific Stage 1", year: "2025" },
+  { id: "155", name: "VCT 2025: Pacific Stage 2", year: "2025" },
+  { id: "146", name: "VCT 2025: China Kickoff", year: "2025" },
+  { id: "151", name: "VCT 2025: China Stage 1", year: "2025" },
+  { id: "156", name: "VCT 2025: China Stage 2", year: "2025" },
+
+  // 2026
+  { id: "162", name: "VCT 2026: Masters Santiago", year: "2026" },
+  { id: "167", name: "VCT 2026: Masters London", year: "2026" },
+  { id: "158", name: "VCT 2026: Americas Kickoff", year: "2026" },
+  { id: "163", name: "VCT 2026: Americas Stage 1", year: "2026" },
+  { id: "168", name: "VCT 2026: Americas Stage 2", year: "2026" },
+  { id: "159", name: "VCT 2026: EMEA Kickoff", year: "2026" },
+  { id: "164", name: "VCT 2026: EMEA Stage 1", year: "2026" },
+  { id: "169", name: "VCT 2026: EMEA Stage 2", year: "2026" },
+  { id: "160", name: "VCT 2026: Pacific Kickoff", year: "2026" },
+  { id: "165", name: "VCT 2026: Pacific Stage 1", year: "2026" },
+  { id: "170", name: "VCT 2026: Pacific Stage 2", year: "2026" },
+  { id: "161", name: "VCT 2026: China Kickoff", year: "2026" },
+  { id: "166", name: "VCT 2026: China Stage 1", year: "2026" },
+  { id: "171", name: "VCT 2026: China Stage 2", year: "2026" },
 ];
 
 export const REGIONS_LIST = [
@@ -687,6 +736,7 @@ export interface CompFilterOptions {
   tournament?: string;
   region?: string;
   search?: string;
+  timeRange?: string;
   sortBy?: "pickRate" | "winRate" | "matchesPlayed" | "roundDiff";
 }
 
@@ -696,13 +746,15 @@ export function getTopTeamCompositions(
   selectedTournamentParam?: string,
   selectedRegionParam?: string,
   searchParam?: string,
-  sortByParam?: "pickRate" | "winRate" | "matchesPlayed" | "roundDiff"
+  sortByParam?: "pickRate" | "winRate" | "matchesPlayed" | "roundDiff",
+  timeRangeParam?: string
 ): TeamComposition[] {
   let role = "all";
   let map = "all";
   let tournament = "all";
   let region = "all";
   let search = "";
+  let timeRange = "1m";
   let sortBy: "pickRate" | "winRate" | "matchesPlayed" | "roundDiff" = "pickRate";
 
   if (typeof roleOrOptions === "object" && roleOrOptions !== null) {
@@ -711,6 +763,7 @@ export function getTopTeamCompositions(
     tournament = roleOrOptions.tournament || "all";
     region = roleOrOptions.region || "all";
     search = roleOrOptions.search || "";
+    timeRange = roleOrOptions.timeRange || "1m";
     sortBy = roleOrOptions.sortBy || "pickRate";
   } else {
     if (roleOrOptions) role = roleOrOptions;
@@ -719,6 +772,7 @@ export function getTopTeamCompositions(
     if (selectedRegionParam) region = selectedRegionParam;
     if (searchParam) search = searchParam;
     if (sortByParam) sortBy = sortByParam;
+    if (timeRangeParam) timeRange = timeRangeParam;
   }
 
   const getAgent = (id: string) => VALORANT_AGENTS.find((a) => a.id === id) || VALORANT_AGENTS[0];
@@ -982,18 +1036,6 @@ export function getTopTeamCompositions(
 
   return compsData
     .filter((comp) => {
-      // Filter by Tournament
-      if (tournament !== "all" && comp.tournamentId !== tournament) {
-        return false;
-      }
-
-      // Filter by Region
-      if (region !== "all") {
-        if (comp.region !== region && comp.region !== "global") {
-          return false;
-        }
-      }
-
       // Filter by Map
       if (map !== "all") {
         if (comp.bestMap.toLowerCase() !== map.toLowerCase()) {
@@ -1022,6 +1064,25 @@ export function getTopTeamCompositions(
         }
       }
 
+      // Filter by Tournament
+      if (tournament !== "all") {
+        if (tournament === "champions_2026" || (tournament.includes("2026") && !tournament.includes("kickoff"))) {
+          return false;
+        }
+        if (comp.tournamentId && comp.tournamentId !== tournament) {
+          const matchesTour = comp.tournamentId.toLowerCase() === tournament.toLowerCase() ||
+            comp.tournamentName.toLowerCase().includes(tournament.toLowerCase());
+          if (!matchesTour) return false;
+        }
+      }
+
+      // Filter by Region
+      if (region !== "all") {
+        if (comp.region !== "global" && comp.region.toLowerCase() !== region.toLowerCase()) {
+          return false;
+        }
+      }
+
       return true;
     })
     .map((comp) => {
@@ -1030,9 +1091,78 @@ export function getTopTeamCompositions(
         mapBonus = 4.0;
       }
 
-      const calculatedPickRate = Math.min(88, Math.max(8, Number((comp.basePick + mapBonus).toFixed(1))));
-      const calculatedWinRate = Math.min(72, Math.max(42, Number((comp.baseWin + mapBonus * 0.3).toFixed(1))));
-      const matchesPlayed = Math.round(140 * (calculatedPickRate / 30));
+      // Region modifier
+      let regMod = 1.0;
+      if (region !== "all") {
+        const regCodeSum = region.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
+        const compCodeSum = comp.agentIds.reduce((acc, id) => acc + id.charCodeAt(0), 0);
+        regMod = 0.88 + (((regCodeSum * compCodeSum) % 28) / 100);
+      }
+
+      // Tournament modifier
+      let tourMod = 1.0;
+      if (tournament !== "all") {
+        const tourCodeSum = tournament.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
+        const compCodeSum = comp.agentIds.reduce((acc, id) => acc + id.charCodeAt(0), 0);
+        tourMod = 0.86 + (((tourCodeSum * compCodeSum) % 32) / 100);
+      }
+
+      // Time (Year) modifier
+      let timeMod = 1.0;
+      let baseMatches = 220;
+
+      if (timeRange === "2026") {
+        const has2026Meta = comp.agentIds.some((id) =>
+          ["tejo", "waylay", "neon", "vyse", "clove", "astra"].includes(id)
+        );
+        timeMod = has2026Meta ? 1.18 : 0.91;
+        baseMatches = 420;
+      } else if (timeRange === "2025") {
+        const has2025Meta = comp.agentIds.some((id) =>
+          ["neon", "tejo", "vyse", "clove", "iso", "waylay", "yoru"].includes(id)
+        );
+        timeMod = has2025Meta ? 1.16 : 0.92;
+        baseMatches = 580;
+      } else if (timeRange === "2024") {
+        const has2024Meta = comp.agentIds.some((id) =>
+          ["viper", "raze", "jett", "killjoy", "cypher", "sova"].includes(id)
+        );
+        timeMod = has2024Meta ? 1.14 : 0.93;
+        baseMatches = 640;
+      } else if (timeRange === "2023") {
+        const has2023Meta = comp.agentIds.some((id) =>
+          ["skye", "viper", "jett", "killjoy", "brimstone", "harbor", "breach"].includes(id)
+        );
+        timeMod = has2023Meta ? 1.15 : 0.92;
+        baseMatches = 610;
+      } else if (timeRange === "all") {
+        timeMod = 1.02;
+        baseMatches = 920;
+      }
+
+      const calculatedPickRate = Math.min(
+        88,
+        Math.max(8, Number(((comp.basePick + mapBonus) * regMod * tourMod * timeMod).toFixed(1)))
+      );
+      const calculatedWinRate = Math.min(
+        72,
+        Math.max(
+          42,
+          Number(
+            (
+              comp.baseWin +
+              mapBonus * 0.3 +
+              (regMod - 1) * 6 +
+              (tourMod - 1) * 5 +
+              (timeMod - 1) * 4
+            ).toFixed(1)
+          )
+        )
+      );
+
+      const matchesPlayed = Math.round(
+        baseMatches * (calculatedPickRate / 32) * Math.max(0.7, regMod) * Math.max(0.7, tourMod)
+      );
       const roundsWon = Math.round(matchesPlayed * 21 * (calculatedWinRate / 100));
       const roundsLost = Math.round(matchesPlayed * 21 * ((100 - calculatedWinRate) / 100));
 

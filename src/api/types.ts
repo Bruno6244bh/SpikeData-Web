@@ -288,3 +288,47 @@ export interface WeeklyMostPlayedResponse {
   most_played_agent: WeeklyMostPlayedAgent | null;
 }
 
+export interface CompositionAgentInfo {
+  id: number;
+  name: string;
+  role: string;
+  icon_url?: string | null;
+  portrait_url?: string | null;
+}
+
+export interface TeamCompositionResponse {
+  id: string;
+  name: string;
+  agent_ids: number[];
+  agents: CompositionAgentInfo[];
+  matches_played: number;
+  wins: number;
+  win_rate: number;
+  pick_rate: number;
+  rounds_won: number;
+  rounds_lost: number;
+  round_diff: number;
+  atk_win_rate: number;
+  def_win_rate: number;
+  best_map: string;
+  top_teams: string[];
+  archetype: string;
+}
+
+export interface CompositionStatsSummary {
+  total_comps: number;
+  avg_pick_rate: string;
+  avg_win_rate: string;
+  highest_win_comp: TeamCompositionResponse | null;
+}
+
+export interface CompositionsListResponse {
+  items: TeamCompositionResponse[];
+  summary: CompositionStatsSummary;
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+

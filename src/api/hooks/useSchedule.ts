@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
 import type { MatchResponse } from "@/api/types";
 import { MOCK_MATCHES } from "@/api/mockData";
+import { useDataSource } from "@/context/DataSourceContext";
 
 export interface UseScheduleParams {
   days?: number;
@@ -9,9 +11,10 @@ export interface UseScheduleParams {
 }
 
 export function useSchedule(params: UseScheduleParams = {}) {
+  const { setSourceStatus } = useDataSource();
   const { days = 30, tournament_id } = params;
 
-  return useQuery<MatchResponse[]>({
+  const query = useQuery<MatchResponse[]>({
     queryKey: ["schedule", days, tournament_id],
     queryFn: async () => {
       try {
@@ -25,7 +28,6 @@ export function useSchedule(params: UseScheduleParams = {}) {
           allParams.tournament_id = tournament_id;
         }
 
-        // Buscar agenda futura/ao vivo e partidas completadas em paralelo para garantir histórico completo de hoje
         const [scheduleRes, completedRes, allRes] = await Promise.allSettled([
           api.get("/api/v1/matches/schedule", { params: scheduleParams }).catch(() => api.get("/api/v1/schedule", { params: scheduleParams })),
           api.get("/api/v1/matches", { params: completedParams }),
@@ -64,11 +66,38 @@ export function useSchedule(params: UseScheduleParams = {}) {
           return Array.from(matchMap.values());
         }
 
-        return [...MOCK_MATCHES.items];
+        const fallback = [...MOCK_MATCHES.items];
+        (fallback as any)._isMock = true;
+        return fallback;
       } catch (err) {
         console.warn("[SpikeData API] Fail fetching schedule, using fallback mock data:", err);
-        return [...MOCK_MATCHES.items];
+        const fallback = [...MOCK_MATCHES.items];
+        (fallback as any)._isMock = true;
+        return fallback;
       }
     },
   });
+
+  useEffect(() => {
+    if (query.data) {
+      const isMock = (query.data as any)._isMock === true;
+      if (!isMock && !query.isError) {
+        setSourceStatus("schedule", "live", {
+          details: {
+            en: "Live matches and upcoming schedule from Supabase",
+            pt: "Partidas ao vivo e agenda oficial consultadas do Supabase",
+          },
+        });
+      } else {
+        setSourceStatus("schedule", "mock", {
+          details: {
+            en: "API error or offline - using fallback mock schedule",
+            pt: "Erro na API ou offline - usando agenda mock local",
+          },
+        });
+      }
+    }
+  }, [query.data, query.isError, setSourceStatus]);
+
+  return query;
 }

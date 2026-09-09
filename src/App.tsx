@@ -1,5 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { DataSourceProvider } from "@/context/DataSourceContext";
 import Navbar from "@/components/layout/Navbar";
 import HeroBar from "@/components/layout/HeroBar";
 import Footer from "@/components/layout/Footer";
@@ -12,7 +13,8 @@ import CompsPage from "@/pages/CompsPage";
 export default function App() {
   return (
     <LanguageProvider>
-      <div className="grid-bg min-h-screen bg-background">
+      <DataSourceProvider>
+        <div className="grid-bg min-h-screen bg-background">
         <Navbar />
         <HeroBar />
         <ScheduleStrip />
@@ -26,7 +28,8 @@ export default function App() {
         </PageContainer>
 
         <Footer />
-      </div>
+        </div>
+      </DataSourceProvider>
     </LanguageProvider>
   );
 }

@@ -1,12 +1,18 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import api from "@/api/client";
+import type { CompositionsListResponse } from "@/api/types";
 import {
   getTopTeamCompositions,
   TOURNAMENTS_LIST,
   REGIONS_LIST,
   MAPS_LIST,
   ROLE_OPTIONS,
+  VALORANT_AGENTS,
 } from "../mockAgentsData";
-import type { TeamComposition } from "../mockAgentsData";
+import type { TeamComposition, AgentDetails } from "../mockAgentsData";
+import { useDataSource } from "@/context/DataSourceContext";
+import { getAgentCdnFallbackIcon, getAgentCdnFallbackPortrait } from "@/lib/assets";
 
 export interface CompFiltersState {
   tournament: string;
@@ -14,31 +20,190 @@ export interface CompFiltersState {
   map: string;
   role: string;
   search: string;
+  timeRange: string;
   sortBy: "pickRate" | "winRate" | "matchesPlayed" | "roundDiff";
 }
 
+const AGENTS_LOOKUP = new Map(
+  VALORANT_AGENTS.map((a) => [a.name.toLowerCase(), a])
+);
+
+function getRoleColor(role: string): string {
+  switch (role.toLowerCase()) {
+    case "duelist":
+      return "#ff7300";
+    case "initiator":
+      return "#38bdf8";
+    case "controller":
+      return "#a855f7";
+    case "sentinel":
+      return "#facc15";
+    default:
+      return "#ff4655";
+  }
+}
+
+function getRolePt(role: string): string {
+  switch (role.toLowerCase()) {
+    case "duelist":
+      return "Duelista";
+    case "initiator":
+      return "Iniciador";
+    case "controller":
+      return "Controlador";
+    case "sentinel":
+      return "Sentinela";
+    default:
+      return role;
+  }
+}
+
 export function useCompsStats() {
+  const { setSourceStatus } = useDataSource();
+
   const [filters, setFilters] = useState<CompFiltersState>({
     tournament: "all",
     region: "all",
     map: "all",
     role: "all",
     search: "",
+    timeRange: "",
     sortBy: "pickRate",
   });
 
+  const queryParams: Record<string, string | number> = {
+    page: 1,
+    page_size: 50,
+    sort_by: filters.sortBy,
+  };
+
+  if (filters.timeRange && filters.timeRange !== "all") {
+    queryParams.year = Number(filters.timeRange);
+  }
+  if (filters.tournament && filters.tournament !== "all") {
+    if (!isNaN(Number(filters.tournament))) {
+      queryParams.tournament_id = Number(filters.tournament);
+    } else {
+      queryParams.tournament = filters.tournament;
+    }
+  }
+  if (filters.region && filters.region !== "all") {
+    queryParams.region = filters.region;
+  }
+  if (filters.map && filters.map !== "all") {
+    queryParams.map = filters.map;
+  }
+  if (filters.role && filters.role !== "all") {
+    queryParams.role = filters.role;
+  }
+  if (filters.search && filters.search.trim()) {
+    queryParams.search = filters.search.trim();
+  }
+
+  const { data: apiData, isLoading, isError } = useQuery<CompositionsListResponse>({
+    queryKey: ["team-compositions", queryParams],
+    queryFn: async () => {
+      const { data } = await api.get<CompositionsListResponse>("/api/v1/stats/compositions", {
+        params: queryParams,
+      });
+      return data;
+    },
+    staleTime: 60000,
+    retry: 1,
+  });
+
+  const isLiveDb = !!apiData && !isError;
+
+  useEffect(() => {
+    if (isLiveDb) {
+      setSourceStatus("comps", "live", {
+        details: {
+          en: "Queried live from Supabase PostgreSQL database",
+          pt: "Consultado em tempo real do banco de dados Supabase PostgreSQL",
+        },
+      });
+    } else if (isError) {
+      setSourceStatus("comps", "mock", {
+        details: {
+          en: "API endpoint unavailable (404/offline) - using local simulated comps",
+          pt: "Endpoint da API indisponível (404/offline) - usando comps simuladas locais",
+        },
+      });
+    }
+  }, [isLiveDb, isError, setSourceStatus]);
+
   const compositions = useMemo<TeamComposition[]>(() => {
+    if (isLiveDb && apiData) {
+      return apiData.items.map((c) => {
+        const mappedAgents: AgentDetails[] = c.agents.map((a) => {
+          const known = AGENTS_LOOKUP.get(a.name.toLowerCase());
+          return {
+            apiId: a.id,
+            id: a.name.toLowerCase().replace(/[^a-z0-9]/g, ""),
+            name: a.name,
+            role: a.role.charAt(0).toUpperCase() + a.role.slice(1).toLowerCase(),
+            rolePt: getRolePt(a.role),
+            assetPath: a.icon_url || known?.assetPath || getAgentCdnFallbackIcon(a.name),
+            iconUrl: a.icon_url || known?.iconUrl || getAgentCdnFallbackIcon(a.name),
+            portraitUrl: a.portrait_url || known?.portraitUrl || getAgentCdnFallbackPortrait(a.name),
+            color: getRoleColor(a.role),
+          } as unknown as AgentDetails;
+        });
+
+        return {
+          id: c.id,
+          name: c.name,
+          agents: mappedAgents,
+          pickRate: c.pick_rate,
+          winRate: c.win_rate,
+          matchesPlayed: c.matches_played,
+          roundsWon: c.rounds_won,
+          roundDiff: c.round_diff,
+          atkWinRate: c.atk_win_rate,
+          defWinRate: c.def_win_rate,
+          bestMap: c.best_map || "Ascent",
+          topTeams: c.top_teams || [],
+          region: filters.region,
+          regionLabel: filters.region === "all" ? "Global" : filters.region.toUpperCase(),
+          tournamentId: filters.tournament,
+          tournamentName: filters.tournament === "all" ? "Todos os Torneios" : filters.tournament,
+          archetype: c.archetype,
+          synergyNotes: "Composição registrada oficialmente no banco de dados do VCT.",
+        };
+      });
+    }
+
+    // If 2026 or champions_2026 requested, return empty array as no matches exist yet
+    if (filters.timeRange === "2026" || filters.tournament === "champions_2026") {
+      return [];
+    }
+
+    // Mock fallback
     return getTopTeamCompositions({
       tournament: filters.tournament,
       region: filters.region,
       map: filters.map,
       role: filters.role,
       search: filters.search,
+      timeRange: filters.timeRange,
       sortBy: filters.sortBy,
     });
-  }, [filters]);
+  }, [isLiveDb, apiData, filters]);
 
   const statsSummary = useMemo(() => {
+    if (isLiveDb && apiData?.summary) {
+      const highestComp = compositions.find(
+        (c) => c.id === apiData.summary.highest_win_comp?.id
+      ) || (compositions.length > 0 ? [...compositions].sort((a, b) => b.winRate - a.winRate)[0] : null);
+
+      return {
+        totalComps: apiData.summary.total_comps,
+        avgPickRate: apiData.summary.avg_pick_rate,
+        avgWinRate: apiData.summary.avg_win_rate,
+        highestWinComp: highestComp,
+      };
+    }
+
     const total = compositions.length;
     const avgPickRate =
       total > 0 ? (compositions.reduce((acc, c) => acc + c.pickRate, 0) / total).toFixed(1) : "0";
@@ -55,7 +220,7 @@ export function useCompsStats() {
       avgWinRate,
       highestWinComp,
     };
-  }, [compositions]);
+  }, [isLiveDb, apiData, compositions]);
 
   return {
     filters,
@@ -65,10 +230,14 @@ export function useCompsStats() {
     regions: REGIONS_LIST,
     maps: MAPS_LIST,
     roles: ROLE_OPTIONS,
+    isLoading,
+    isError,
+    isLiveDb,
     setTournamentFilter: (tournament: string) => setFilters((prev) => ({ ...prev, tournament })),
     setRegionFilter: (region: string) => setFilters((prev) => ({ ...prev, region })),
     setMapFilter: (map: string) => setFilters((prev) => ({ ...prev, map })),
     setRoleFilter: (role: string) => setFilters((prev) => ({ ...prev, role })),
+    setTimeRangeFilter: (timeRange: string) => setFilters((prev) => ({ ...prev, timeRange })),
     setSearchQuery: (search: string) => setFilters((prev) => ({ ...prev, search })),
     setSortBy: (sortBy: "pickRate" | "winRate" | "matchesPlayed" | "roundDiff") => setFilters((prev) => ({ ...prev, sortBy })),
     resetFilters: () =>
@@ -78,6 +247,7 @@ export function useCompsStats() {
         map: "all",
         role: "all",
         search: "",
+        timeRange: "",
         sortBy: "pickRate",
       }),
   };

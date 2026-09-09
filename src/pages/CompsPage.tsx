@@ -6,7 +6,7 @@ import CompCard from "@/components/comps/CompCard";
 import CompDetailModal from "@/components/comps/CompDetailModal";
 import CompStatsSummary from "@/components/comps/CompStatsSummary";
 import type { TeamComposition } from "@/api/mockAgentsData";
-import { Users, Sparkles, Layers, SearchX } from "lucide-react";
+import { SearchX } from "lucide-react";
 
 export default function CompsPage() {
   const { t } = useLanguage();
@@ -18,6 +18,7 @@ export default function CompsPage() {
     setRegionFilter,
     setMapFilter,
     setRoleFilter,
+    setTimeRangeFilter,
     setSearchQuery,
     setSortBy,
     resetFilters,
@@ -27,43 +28,6 @@ export default function CompsPage() {
 
   return (
     <div className="flex flex-col gap-8 pb-12 fade-in">
-      {/* Hero Header Banner */}
-      <div className="clip-card bg-gradient-to-r from-card via-card-alt to-card border border-purple-500/60 p-6 md:p-8 relative overflow-hidden shadow-2xl">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute left-1/3 bottom-0 w-64 h-64 bg-accent/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="px-2.5 py-0.5 clip-badge bg-purple-600 text-white font-mono text-[10px] font-bold tracking-[0.14em] uppercase">
-                {t.comps.intelBadge}
-              </span>
-              <span className="font-mono text-[11px] text-purple-300">
-                {t.comps.subtitle}
-              </span>
-            </div>
-
-            <h1 className="font-display text-[34px] md:text-[44px] font-black tracking-[0.04em] text-white uppercase leading-none">
-              {t.comps.title}
-            </h1>
-            <p className="font-body text-[14px] text-fg-dim max-w-2xl mt-2">
-              {t.comps.desc}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 bg-background/80 border border-purple-500/40 p-4 clip-badge flex-shrink-0">
-            <Layers className="w-6 h-6 text-purple-400" />
-            <div className="flex flex-col">
-              <span className="font-display text-[24px] font-black text-white leading-none">
-                {compositions.length}
-              </span>
-              <span className="font-mono text-[9px] text-muted-fg uppercase tracking-widest mt-0.5">
-                {t.comps.compsDisplayed}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* KPI Stats Summary */}
       <CompStatsSummary statsSummary={statsSummary} />
@@ -75,6 +39,7 @@ export default function CompsPage() {
         onRegionChange={setRegionFilter}
         onMapChange={setMapFilter}
         onRoleChange={setRoleFilter}
+        onTimeRangeChange={setTimeRangeFilter}
         onSearchChange={setSearchQuery}
         onSortByChange={setSortBy}
         onReset={resetFilters}

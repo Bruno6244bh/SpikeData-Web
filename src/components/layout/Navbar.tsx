@@ -1,11 +1,9 @@
 import { NavLink } from "react-router-dom";
-import LiveDot from "@/components/ui/LiveDot";
-import { useApiStatus } from "@/api/hooks/useApiStatus";
 import { useLanguage } from "@/context/LanguageContext";
 import LanguageSwitch from "./LanguageSwitch";
+import LiveDataBadge from "./LiveDataBadge";
 
 export default function Navbar() {
-  const { data: isLive } = useApiStatus();
   const { t } = useLanguage();
 
   const tabs = [
@@ -50,22 +48,9 @@ export default function Navbar() {
           ))}
         </div>
 
-        {/* Right side controls: Live Badge & USA/Brazil Flag Language Switch */}
+        {/* Right side controls: Live Badge with hover popover & Flag Language Switch */}
         <div className="flex items-center gap-3 flex-shrink-0">
-          {/* Live / Test Mode badge */}
-          {isLive ? (
-            <div className="flex items-center gap-1.5 bg-primary-dim border border-border-red px-3 py-1.5 flex-shrink-0">
-              <LiveDot size={6} />
-              <span className="font-mono text-[10px] text-primary tracking-[0.12em]">{t.nav.liveData}</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5 bg-white/5 border border-white/20 px-3 py-1.5 flex-shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-              <span className="font-mono text-[10px] text-gray-400 tracking-[0.12em]">{t.nav.testMode}</span>
-            </div>
-          )}
-
-          {/* Flag switch */}
+          <LiveDataBadge />
           <LanguageSwitch />
         </div>
       </div>

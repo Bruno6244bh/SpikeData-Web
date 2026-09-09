@@ -36,7 +36,15 @@ export function useApiMaps(params?: { is_active?: boolean; page?: number; page_s
     queryFn: async () => {
       try {
         const { data } = await api.get("/api/v1/maps", { params });
-        return data;
+        const competitiveCodes = new Set(MAPS_LIST.map((m) => m.code.toLowerCase()));
+        const filteredItems = (data.items || []).filter((m: MapResponse) =>
+          competitiveCodes.has((m.code || m.name || "").toLowerCase())
+        );
+        return {
+          ...data,
+          items: filteredItems,
+          total: filteredItems.length,
+        };
       } catch (err) {
         console.warn("[SpikeData API] Fail fetching maps from API, using fallback catalog:", err);
         const mapItems = MAPS_LIST.filter((m) => m.id !== "all");

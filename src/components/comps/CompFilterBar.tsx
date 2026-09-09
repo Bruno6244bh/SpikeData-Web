@@ -1,8 +1,9 @@
 import React from "react";
 import type { CompFiltersState } from "@/api/hooks/useCompsStats";
 import { MAPS_LIST, TOURNAMENTS_LIST, REGIONS_LIST, ROLE_OPTIONS } from "@/api/mockAgentsData";
+import { useApiTournaments } from "@/api/hooks/useApiTournaments";
 import { useLanguage } from "@/context/LanguageContext";
-import { Filter, Search, RotateCcw, Trophy, Globe, MapPin, ArrowUpDown, Shield, Target, Compass, Cloud, Sparkles } from "lucide-react";
+import { Filter, Search, RotateCcw, Trophy, Globe, MapPin, ArrowUpDown, Calendar } from "lucide-react";
 
 interface CompFilterBarProps {
   filters: CompFiltersState;
@@ -10,6 +11,7 @@ interface CompFilterBarProps {
   onRegionChange: (region: string) => void;
   onMapChange: (map: string) => void;
   onRoleChange: (role: string) => void;
+  onTimeRangeChange: (timeRange: string) => void;
   onSearchChange: (search: string) => void;
   onSortByChange: (sortBy: "pickRate" | "winRate" | "matchesPlayed" | "roundDiff") => void;
   onReset: () => void;
@@ -21,17 +23,41 @@ export default function CompFilterBar({
   onRegionChange,
   onMapChange,
   onRoleChange,
+  onTimeRangeChange,
   onSearchChange,
   onSortByChange,
   onReset,
 }: CompFilterBarProps) {
   const { t } = useLanguage();
 
+  const isYearSelected = Boolean(filters.timeRange && filters.timeRange !== "all");
+
+  const { data: apiTournaments } = useApiTournaments({
+    year: filters.timeRange,
+    region: filters.region !== "all" ? filters.region : undefined,
+  });
+
+  const availableTournaments = React.useMemo<Array<{ id: string; name: string; year: string }>>(() => {
+    if (!isYearSelected) return [];
+    if (apiTournaments && Array.isArray(apiTournaments) && apiTournaments.length > 0) {
+      return apiTournaments;
+    }
+    return TOURNAMENTS_LIST.filter((tItem) => tItem.id !== "all" && tItem.year === filters.timeRange);
+  }, [isYearSelected, apiTournaments, filters.timeRange]);
+
+  const handleYearChange = (year: string) => {
+    onTimeRangeChange(year);
+    if (filters.tournament !== "all") {
+      onTournamentChange("all");
+    }
+  };
+
   const isFiltered =
     filters.tournament !== "all" ||
     filters.region !== "all" ||
     filters.map !== "all" ||
     filters.role !== "all" ||
+    filters.timeRange !== "" ||
     filters.search !== "" ||
     filters.sortBy !== "pickRate";
 
@@ -69,9 +95,9 @@ export default function CompFilterBar({
       <div className="h-px bg-gradient-to-r from-transparent via-purple-500/30 to-transparent" />
 
       {/* Filter Controls Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-center">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 items-center">
         {/* Search */}
-        <div className="flex flex-col gap-1 lg:col-span-2">
+        <div className="flex flex-col gap-1">
           <label className="font-mono text-[10px] text-muted-fg tracking-[0.1em] uppercase flex items-center gap-1">
             <Search className="w-3 h-3 text-purple-400" /> {t.comps.searchLabel}
           </label>
@@ -86,21 +112,67 @@ export default function CompFilterBar({
           </div>
         </div>
 
-        {/* Tournament Dropdown */}
+        {/* Year Dropdown (2023, 2024, 2025, 2026) */}
         <div className="flex flex-col gap-1">
           <label className="font-mono text-[10px] text-muted-fg tracking-[0.1em] uppercase flex items-center gap-1">
-            <Trophy className="w-3 h-3 text-yellow-400" /> {t.comps.tournaments}
+            <Calendar className="w-3 h-3 text-purple-400" /> {t.comps.period}
+          </label>
+          <select
+            value={filters.timeRange}
+            onChange={(e) => handleYearChange(e.target.value)}
+            className="bg-card-alt border border-border text-fg text-[12px] font-body px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer transition-colors"
+          >
+            <option value="" className="bg-card text-muted-fg">
+              {t.comps.selectYear}
+            </option>
+            <option value="2026" className="bg-card text-white">
+              2026
+            </option>
+            <option value="2025" className="bg-card text-white">
+              2025
+            </option>
+            <option value="2024" className="bg-card text-white">
+              2024
+            </option>
+            <option value="2023" className="bg-card text-white">
+              2023
+            </option>
+          </select>
+        </div>
+
+        {/* Tournament Dropdown (conditioned on Year) */}
+        <div className="flex flex-col gap-1">
+          <label className="font-mono text-[10px] text-muted-fg tracking-[0.1em] uppercase flex items-center gap-1">
+            <Trophy className={`w-3 h-3 ${isYearSelected ? "text-yellow-400" : "text-muted-fg/40"}`} /> {t.comps.tournaments}
           </label>
           <select
             value={filters.tournament}
+            disabled={!isYearSelected}
             onChange={(e) => onTournamentChange(e.target.value)}
-            className="bg-card-alt border border-border text-fg text-[12px] font-body px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer transition-colors"
+            className={`text-[12px] font-body px-2.5 py-1.5 transition-colors border ${
+              !isYearSelected
+                ? "bg-card-alt/40 border-border/40 text-muted-fg/50 cursor-not-allowed opacity-60"
+                : "bg-card-alt border-border text-fg focus:outline-none focus:border-purple-500 cursor-pointer"
+            }`}
           >
-            {TOURNAMENTS_LIST.map((tItem) => (
-              <option key={tItem.id} value={tItem.id} className="bg-card text-white">
-                {(t.tournaments as any)[tItem.id] || tItem.name}
+            {!isYearSelected ? (
+              <option value="all" className="bg-card text-muted-fg">
+                {t.comps.selectYearFirst}
               </option>
-            ))}
+            ) : (
+              <>
+                <option value="all" className="bg-card text-white">
+                  {t.comps.allTournamentsYear
+                    ? t.comps.allTournamentsYear.replace("{year}", filters.timeRange)
+                    : `Todos os Campeonatos (${filters.timeRange})`}
+                </option>
+                {availableTournaments.map((tItem) => (
+                  <option key={tItem.id} value={tItem.id} className="bg-card text-white">
+                    {(t.tournaments as any)[tItem.id] || tItem.name}
+                  </option>
+                ))}
+              </>
+            )}
           </select>
         </div>
 
