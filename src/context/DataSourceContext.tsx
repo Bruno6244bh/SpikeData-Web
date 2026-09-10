@@ -124,6 +124,17 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
       pt: "Total de torneios e jogadores cadastrados no banco de dados",
     },
   },
+  patches: {
+    id: "patches",
+    name: { en: "Agent Patch Notes & Balance", pt: "Notas de Atualização & Balanceamento" },
+    module: { en: "Patches Page", pt: "Página de Patches" },
+    status: "mock",
+    endpoint: "/api/v1/patches",
+    details: {
+      en: "Agent ability changes, buffs, nerfs and reworks across versions",
+      pt: "Alterações de habilidades, buffs, nerfs e ajustes de agentes por versão",
+    },
+  },
 };
 
 const DataSourceContext = createContext<DataSourceContextType | undefined>(undefined);

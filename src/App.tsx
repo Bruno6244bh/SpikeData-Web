@@ -10,6 +10,7 @@ import OverviewPage from "@/pages/OverviewPage";
 import AgentsPage from "@/pages/AgentsPage";
 import CompsPage from "@/pages/CompsPage";
 import MapsPage from "@/pages/MapsPage";
+import PatchesPage from "@/pages/PatchesPage";
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
             <Route path="/agents" element={<AgentsPage />} />
             <Route path="/comps" element={<CompsPage />} />
             <Route path="/maps" element={<MapsPage />} />
+            <Route path="/patches" element={<PatchesPage />} />
           </Routes>
         </PageContainer>
 

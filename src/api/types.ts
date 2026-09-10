@@ -331,4 +331,42 @@ export interface CompositionsListResponse {
   total_pages: number;
 }
 
+export type ChangeType = "Buff" | "Nerf" | "Rework" | "Adjustment";
+
+export interface AgentPatchNoteResponse {
+  id: number;
+  patch: string;
+  date: string | null;
+  agent: string;
+  ability: string | null;
+  property: string | null;
+  before: string | null;
+  after: string | null;
+  unit: string | null;
+  change_type: ChangeType;
+  original_text: string;
+  created_at?: string | null;
+}
+
+export interface PatchSummaryResponse {
+  patch: string;
+  date: string | null;
+  total_changes: number;
+  buffs: number;
+  nerfs: number;
+  reworks: number;
+  adjustments: number;
+  agents: string[];
+}
+
+export interface PatchFiltersState {
+  patch: string;
+  agent: string;
+  changeType: "all" | ChangeType;
+  search: string;
+  page: number;
+  pageSize: number;
+}
+
+
 
