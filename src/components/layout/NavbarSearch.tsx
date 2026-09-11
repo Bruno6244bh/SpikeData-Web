@@ -1,0 +1,337 @@
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import { Search, X, Users, MapPin, Layers, FileText, ArrowRight, Sparkles } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
+import { VALORANT_AGENTS, MAPS_LIST } from "@/api/mockAgentsData";
+import { PRO_TEAMS_LIST } from "@/api/mockMapsData";
+
+interface SearchResultItem {
+  id: string;
+  category: "agent" | "map" | "team" | "page";
+  title: string;
+  subtitle: string;
+  badge?: string;
+  badgeColor?: string;
+  path: string;
+}
+
+export default function NavbarSearch() {
+  const { language, t } = useLanguage();
+  const navigate = useNavigate();
+
+  const [query, setQuery] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(-1);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Global keyboard shortcut to focus search: press '/' or 'Ctrl+K' / 'Cmd+K'
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const activeTag = document.activeElement?.tagName.toLowerCase();
+      const isInput = activeTag === "input" || activeTag === "textarea" || (document.activeElement as HTMLElement)?.isContentEditable;
+
+      if ((e.key === "/" && !isInput) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+        e.preventDefault();
+        inputRef.current?.focus();
+        inputRef.current?.select();
+        setIsOpen(true);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  // Close when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Filtered search results
+  const results = useMemo<SearchResultItem[]>(() => {
+    const q = query.trim().toLowerCase();
+
+    // If query is empty, show curated popular suggestions
+    if (!q) {
+      const topAgents: SearchResultItem[] = VALORANT_AGENTS.slice(0, 3).map((a) => ({
+        id: `agent-${a.id}`,
+        category: "agent",
+        title: a.name,
+        subtitle: language === "pt" ? a.rolePt : a.role,
+        badge: a.role,
+        badgeColor: a.accentColor,
+        path: `/agents?search=${encodeURIComponent(a.name)}`,
+      }));
+
+      const topMaps: SearchResultItem[] = MAPS_LIST.slice(0, 2).map((m) => ({
+        id: `map-${m.id}`,
+        category: "map",
+        title: m.name,
+        subtitle: "Map",
+        badge: "MAP",
+        path: `/maps?search=${encodeURIComponent(m.name)}`,
+      }));
+
+      const topTeams: SearchResultItem[] = PRO_TEAMS_LIST.slice(0, 2).map((team) => ({
+        id: `team-${team.id}`,
+        category: "team",
+        title: team.name,
+        subtitle: team.region ? `VCT ${team.region}` : "Pro Team",
+        badge: "TEAM",
+        path: `/comps?search=${encodeURIComponent(team.name)}`,
+      }));
+
+      return [...topAgents, ...topMaps, ...topTeams];
+    }
+
+    const items: SearchResultItem[] = [];
+
+    // Search Agents
+    for (const agent of VALORANT_AGENTS) {
+      const nameMatch = agent.name.toLowerCase().includes(q);
+      const roleMatch = agent.role.toLowerCase().includes(q) || agent.rolePt.toLowerCase().includes(q);
+      if (nameMatch || roleMatch) {
+        items.push({
+          id: `agent-${agent.id}`,
+          category: "agent",
+          title: agent.name,
+          subtitle: language === "pt" ? agent.rolePt : agent.role,
+          badge: agent.role,
+          badgeColor: agent.accentColor,
+          path: `/agents?search=${encodeURIComponent(agent.name)}`,
+        });
+      }
+    }
+
+    // Search Maps
+    for (const map of MAPS_LIST) {
+      if (map.name.toLowerCase().includes(q)) {
+        items.push({
+          id: `map-${map.id}`,
+          category: "map",
+          title: map.name,
+          subtitle: "Map",
+          badge: "MAP",
+          path: `/maps?search=${encodeURIComponent(map.name)}`,
+        });
+      }
+    }
+
+    // Search Teams / Comps
+    for (const team of PRO_TEAMS_LIST) {
+      if (team.name.toLowerCase().includes(q) || team.id.toLowerCase().includes(q)) {
+        items.push({
+          id: `team-${team.id}`,
+          category: "team",
+          title: team.name,
+          subtitle: team.region ? `VCT ${team.region}` : "Pro Team",
+          badge: "TEAM",
+          path: `/comps?search=${encodeURIComponent(team.name)}`,
+        });
+      }
+    }
+
+    // Search Pages
+    const pages = [
+      { name: language === "pt" ? "Visão Geral" : "Overview", path: "/" },
+      { name: language === "pt" ? "Agentes" : "Agents", path: "/agents" },
+      { name: language === "pt" ? "Composições" : "Comps", path: "/comps" },
+      { name: language === "pt" ? "Mapas" : "Maps", path: "/maps" },
+      { name: language === "pt" ? "Notas de Patch" : "Patches", path: "/patches" },
+    ];
+
+    for (const page of pages) {
+      if (page.name.toLowerCase().includes(q)) {
+        items.push({
+          id: `page-${page.path}`,
+          category: "page",
+          title: page.name,
+          subtitle: language === "pt" ? "Página do SpikeData" : "SpikeData Page",
+          badge: "PAGE",
+          path: page.path,
+        });
+      }
+    }
+
+    return items.slice(0, 8);
+  }, [query, language]);
+
+  const handleSelect = (item: SearchResultItem) => {
+    navigate(item.path);
+    setIsOpen(false);
+    inputRef.current?.blur();
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev < results.length - 1 ? prev + 1 : 0));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev > 0 ? prev - 1 : results.length - 1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (selectedIndex >= 0 && selectedIndex < results.length) {
+        handleSelect(results[selectedIndex]);
+      } else if (results.length > 0) {
+        handleSelect(results[0]);
+      } else if (query.trim()) {
+        navigate(`/agents?search=${encodeURIComponent(query.trim())}`);
+        setIsOpen(false);
+        inputRef.current?.blur();
+      }
+    } else if (e.key === "Escape") {
+      setIsOpen(false);
+      inputRef.current?.blur();
+    }
+  };
+
+  const getCategoryIcon = (category: SearchResultItem["category"]) => {
+    switch (category) {
+      case "agent":
+        return <Users className="w-3.5 h-3.5 text-primary flex-shrink-0" />;
+      case "map":
+        return <MapPin className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />;
+      case "team":
+        return <Layers className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />;
+      case "page":
+        return <FileText className="w-3.5 h-3.5 text-sky-400 flex-shrink-0" />;
+    }
+  };
+
+  return (
+    <div ref={containerRef} className="relative w-full max-w-[200px] sm:max-w-[230px] md:max-w-[260px]">
+      {/* Search Input Bar */}
+      <div
+        className={`flex items-center h-8 bg-card-alt/90 border transition-all duration-200 ${
+          isOpen
+            ? "border-primary bg-card ring-1 ring-primary/25"
+            : "border-white/15 hover:border-white/30"
+        }`}
+      >
+        <Search
+          className={`w-3.5 h-3.5 ml-2.5 flex-shrink-0 transition-colors ${
+            isOpen ? "text-primary" : "text-muted-fg"
+          }`}
+        />
+        <input
+          ref={inputRef}
+          type="text"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setIsOpen(true);
+            setSelectedIndex(-1);
+          }}
+          onFocus={() => setIsOpen(true)}
+          onKeyDown={handleKeyDown}
+          placeholder={t.nav.searchPlaceholder}
+          className="h-full w-full bg-transparent px-2 font-mono text-[11px] text-white placeholder:text-muted-fg/70 focus:outline-none"
+        />
+
+        {query ? (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              inputRef.current?.focus();
+            }}
+            className="p-1 mr-1 text-muted-fg hover:text-white transition-colors cursor-pointer"
+            title={t.nav.searchClear}
+          >
+            <X className="w-3 h-3" />
+          </button>
+        ) : (
+          <kbd
+            className="hidden sm:inline-flex items-center px-1.5 py-0.5 mr-1.5 font-mono text-[9px] text-muted-fg/60 bg-white/5 border border-white/10 rounded-xs select-none pointer-events-none"
+            title="Pressione / para buscar"
+          >
+            /
+          </kbd>
+        )}
+      </div>
+
+      {/* Dropdown Floating Menu */}
+      {isOpen && (
+        <div
+          className="absolute right-0 top-full mt-2 w-[300px] sm:w-[340px] max-w-[90vw] z-50 bg-[#0c1218]/98 border border-border-red/80 backdrop-blur-2xl shadow-[0_15px_50px_rgba(0,0,0,0.85)] p-2 flex flex-col gap-1 max-h-[380px] overflow-y-auto fade-in animate-in slide-in-from-top-1"
+          style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%)" }}
+        >
+          {/* Section Header */}
+          <div className="flex items-center justify-between px-2 py-1 border-b border-border/60">
+            <span className="font-mono text-[9px] tracking-[0.1em] text-muted-fg uppercase font-bold flex items-center gap-1">
+              {!query.trim() && <Sparkles className="w-2.5 h-2.5 text-primary" />}
+              {!query.trim() ? t.nav.searchPopular : `${results.length} ${language === "pt" ? "resultados" : "results"}`}
+            </span>
+            <span className="font-mono text-[9px] text-muted-fg/60">↵ Enter</span>
+          </div>
+
+          {/* Results List */}
+          {results.length > 0 ? (
+            <div className="flex flex-col gap-0.5 mt-1">
+              {results.map((item, idx) => {
+                const isSelected = selectedIndex === idx;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSelect(item)}
+                    onMouseEnter={() => setSelectedIndex(idx)}
+                    className={`flex items-center justify-between gap-2 p-2 text-left transition-all duration-150 cursor-pointer border ${
+                      isSelected
+                        ? "bg-primary/15 border-primary/50 text-white"
+                        : "bg-transparent border-transparent hover:bg-white/5 text-fg-dim hover:text-white"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center justify-center w-6 h-6 rounded-xs bg-white/5 border border-white/10 flex-shrink-0">
+                        {getCategoryIcon(item.category)}
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-display text-[13px] font-bold tracking-wide uppercase truncate leading-tight text-white">
+                          {item.title}
+                        </span>
+                        <span className="font-mono text-[9.5px] text-muted-fg truncate leading-tight">
+                          {item.subtitle}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      {item.badge && (
+                        <span
+                          className="font-mono text-[9px] px-1.5 py-0.5 uppercase tracking-wider font-bold border"
+                          style={{
+                            borderColor: item.badgeColor ? `${item.badgeColor}60` : "rgba(255,255,255,0.15)",
+                            backgroundColor: item.badgeColor ? `${item.badgeColor}15` : "rgba(255,255,255,0.05)",
+                            color: item.badgeColor || "#a8b0c8",
+                          }}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                      <ArrowRight className={`w-3 h-3 transition-transform ${isSelected ? "text-primary translate-x-0.5" : "text-muted-fg/40"}`} />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="p-4 text-center text-muted-fg font-mono text-[11px]">
+              {t.nav.searchNoResults} &quot;{query}&quot;
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

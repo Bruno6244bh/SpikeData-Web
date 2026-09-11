@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   getCalculatedAgentStats,
   getTopTeamCompositions,
@@ -16,14 +17,24 @@ export interface FilterState {
 }
 
 export function useAgentsStats() {
+  const [searchParams] = useSearchParams();
+  const urlSearch = searchParams.get("search") || searchParams.get("q") || "";
+
   const [filters, setFilters] = useState<FilterState>({
     role: "all",
     map: "all",
     tournament: "all",
     region: "all",
-    search: "",
+    search: urlSearch,
     timeRange: "1m",
   });
+
+  useEffect(() => {
+    const q = searchParams.get("search") || searchParams.get("q");
+    if (q !== null && q !== undefined) {
+      setFilters((prev) => ({ ...prev, search: q }));
+    }
+  }, [searchParams]);
 
   const agentStats = useMemo<AgentStatMetrics[]>(() => {
     const list = getCalculatedAgentStats(

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
 import type { CompositionsListResponse } from "@/api/types";
@@ -61,16 +62,25 @@ function getRolePt(role: string): string {
 
 export function useCompsStats() {
   const { setSourceStatus } = useDataSource();
+  const [searchParams] = useSearchParams();
+  const urlSearch = searchParams.get("search") || searchParams.get("q") || "";
 
   const [filters, setFilters] = useState<CompFiltersState>({
     tournament: "all",
     region: "all",
     map: "all",
     role: "all",
-    search: "",
+    search: urlSearch,
     timeRange: "",
     sortBy: "pickRate",
   });
+
+  useEffect(() => {
+    const q = searchParams.get("search") || searchParams.get("q");
+    if (q !== null && q !== undefined) {
+      setFilters((prev) => ({ ...prev, search: q }));
+    }
+  }, [searchParams]);
 
   const queryParams: Record<string, string | number> = {
     page: 1,

@@ -88,7 +88,7 @@ export default function LanguageSwitch() {
 
   return (
     <div
-      className="flex items-center bg-card-alt/90 border border-white/15 p-0.5 rounded-xs flex-shrink-0 shadow-sm"
+      className="flex items-center bg-card-alt/90 border border-white/15 p-0.5 rounded-xs flex-shrink-0 shadow-sm h-8"
       role="group"
       aria-label="Language Selector"
     >

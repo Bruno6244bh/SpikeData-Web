@@ -33,42 +33,39 @@ export default function LiveDataBadge() {
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      {/* Trigger Badge Button */}
-      {isLive ? (
-        <button
-          type="button"
-          className={`flex items-center gap-2 px-3 py-1.5 flex-shrink-0 cursor-pointer transition-all duration-200 border ${
-            hasMockData
-              ? "bg-amber-950/40 border-amber-500/60 hover:border-amber-400 text-amber-300"
-              : "bg-primary-dim border-border-red hover:border-primary text-primary"
-          }`}
-          onClick={() => setIsOpen((prev) => !prev)}
-          aria-expanded={isOpen}
-        >
-          <LiveDot size={6} />
-          <span className="font-mono text-[10px] tracking-[0.12em] uppercase font-bold">
-            {hasMockData ? t.dataSources.partialLive : t.nav.liveData}
-          </span>
-          {hasMockData && (
-            <span className="flex items-center gap-0.5 bg-amber-500/20 text-amber-400 px-1.5 py-0.2 rounded-none text-[9px] font-mono border border-amber-500/40">
-              <AlertTriangle className="w-2.5 h-2.5" />
-              {mockCount} mock
-            </span>
-          )}
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="flex items-center gap-1.5 bg-white/5 border border-white/20 px-3 py-1.5 flex-shrink-0 cursor-pointer text-gray-400 hover:text-gray-200 hover:border-white/40"
-          onClick={() => setIsOpen((prev) => !prev)}
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
-          <span className="font-mono text-[10px] tracking-[0.12em] uppercase font-bold">{t.nav.testMode}</span>
-          <span className="text-[9px] bg-red-500/20 text-red-300 px-1 border border-red-500/40">
-            OFFLINE
-          </span>
-        </button>
-      )}
+      {/* Trigger Badge Button - Square with dynamic border & status blinking dot */}
+      <button
+        type="button"
+        className={`w-8 h-8 flex items-center justify-center flex-shrink-0 cursor-pointer transition-all duration-200 border ${
+          isLive
+            ? hasMockData
+              ? "bg-amber-950/40 border-amber-400 hover:border-amber-300"
+              : "bg-primary-dim border-primary hover:border-red-400"
+            : "bg-white/5 border-white/20 hover:border-white/40"
+        }`}
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        aria-label={
+          isLive
+            ? hasMockData
+              ? `${t.dataSources.partialLive} (${mockCount} mock)`
+              : t.nav.liveData
+            : `${t.nav.testMode} - OFFLINE`
+        }
+        title={
+          isLive
+            ? hasMockData
+              ? `${t.dataSources.partialLive} (${mockCount} mock)`
+              : t.nav.liveData
+            : `${t.nav.testMode} - OFFLINE`
+        }
+      >
+        {isLive ? (
+          <LiveDot size={8} />
+        ) : (
+          <span className="w-2 h-2 rounded-full bg-gray-400" />
+        )}
+      </button>
 
       {/* Popover Dropdown Card on Hover */}
       {isOpen && (

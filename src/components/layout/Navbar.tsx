@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import { useLanguage } from "@/context/LanguageContext";
 import LanguageSwitch from "./LanguageSwitch";
 import LiveDataBadge from "./LiveDataBadge";
+import NavbarSearch from "./NavbarSearch";
 
 export default function Navbar() {
   const { t } = useLanguage();
@@ -18,9 +19,9 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border-red bg-background/95 backdrop-blur-xl">
-      <div className="max-w-[1280px] mx-auto px-6 flex items-center gap-8">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 flex items-center gap-4 sm:gap-6">
         {/* Logo */}
-        <NavLink to="/" className="flex items-center gap-3 pr-6 border-r border-border-red flex-shrink-0 no-underline group">
+        <NavLink to="/" className="flex items-center gap-3 pr-4 sm:pr-6 border-r border-border-red flex-shrink-0 no-underline group">
           <img
             src="/logo.png"
             alt="SpikeData Logo"
@@ -32,13 +33,13 @@ export default function Navbar() {
         </NavLink>
 
         {/* Tabs */}
-        <div className="flex flex-1">
+        <div className="flex items-center overflow-x-auto no-scrollbar">
           {tabs.map((tItem) => (
             <NavLink
               key={tItem.to}
               to={tItem.to}
               className={({ isActive }) =>
-                `font-display text-[13px] font-semibold tracking-[0.08em] uppercase px-5 py-[18px] no-underline transition-colors duration-200 ${
+                `font-display text-[13px] font-semibold tracking-[0.08em] uppercase px-3.5 xl:px-4 py-[18px] no-underline transition-colors duration-200 whitespace-nowrap ${
                   isActive ? "text-primary border-b-2 border-primary" : "text-muted-fg border-b-2 border-transparent hover:text-fg-dim hover:border-border-red"
                 }`
               }
@@ -48,8 +49,13 @@ export default function Navbar() {
           ))}
         </div>
 
+        {/* Search Box in that space between tabs and right-side controls */}
+        <div className="flex-1 flex justify-end items-center min-w-0">
+          <NavbarSearch />
+        </div>
+
         {/* Right side controls: Live Badge with hover popover & Flag Language Switch */}
-        <div className="flex items-center gap-3 flex-shrink-0">
+        <div className="flex items-center gap-2.5 flex-shrink-0">
           <LiveDataBadge />
           <LanguageSwitch />
         </div>

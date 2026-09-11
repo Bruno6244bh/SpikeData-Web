@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
 import {
@@ -25,15 +26,24 @@ export interface MapsStatsSummary {
 
 export function useMapsStats() {
   const { setSourceStatus } = useDataSource();
+  const [searchParams] = useSearchParams();
+  const urlSearch = searchParams.get("search") || searchParams.get("q") || "";
 
   const [filters, setFilters] = useState<MapFiltersState>({
     year: "2026",
     tournament: "all",
     region: "all",
     team: "all",
-    search: "",
+    search: urlSearch,
     sortBy: "pickRate",
   });
+
+  useEffect(() => {
+    const q = searchParams.get("search") || searchParams.get("q");
+    if (q !== null && q !== undefined) {
+      setFilters((prev) => ({ ...prev, search: q }));
+    }
+  }, [searchParams]);
 
   const queryParams: Record<string, string | number> = {
     sort_by: filters.sortBy,
