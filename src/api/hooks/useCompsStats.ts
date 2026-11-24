@@ -123,6 +123,19 @@ export function useCompsStats() {
     retry: 1,
   });
 
+  // Total catálogo (sem filtros) para o badge "CATALOGED COMPS"
+  const { data: catalogData } = useQuery<CompositionsListResponse>({
+    queryKey: ["team-compositions-catalog-total"],
+    queryFn: async () => {
+      const { data } = await api.get<CompositionsListResponse>("/api/v1/stats/compositions", {
+        params: { page: 1, page_size: 1 },
+      });
+      return data;
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+
   const isLiveDb = !!apiData && !isError;
 
   useEffect(() => {
@@ -164,6 +177,7 @@ export function useCompsStats() {
         return {
           id: c.id,
           name: c.name,
+          agent_ids: c.agent_ids,
           agents: mappedAgents,
           pickRate: c.pick_rate,
           winRate: c.win_rate,
@@ -233,14 +247,22 @@ export function useCompsStats() {
     };
   }, [isLiveDb, apiData, compositions]);
 
-  const totalCompsCount = isLiveDb && apiData?.summary?.total_comps
-    ? apiData.summary.total_comps
-    : TOTAL_CATALOGED_COMPS_COUNT;
+  const totalCompsCount =
+    isLiveDb && catalogData?.summary?.total_comps
+      ? catalogData.summary.total_comps
+      : TOTAL_CATALOGED_COMPS_COUNT;
+
+  // Total de comps que batem com os filtros atuais (não o tamanho da página)
+  const filteredCompsCount =
+    isLiveDb && apiData?.summary?.total_comps !== undefined
+      ? apiData.summary.total_comps
+      : compositions.length;
 
   return {
     filters,
     compositions,
     totalCompsCount,
+    filteredCompsCount,
     statsSummary,
     tournaments: TOURNAMENTS_LIST,
     regions: REGIONS_LIST,

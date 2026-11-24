@@ -136,3 +136,231 @@ body {
 .progress-gold {
   background: linear-gradient(90deg, #f5a623, #ffc05a);
 }
+
+/* ── SPIKE ARENA (arcade layer) ───────────────────────────── */
+
+.arcade-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.32) 0px,
+    rgba(0, 0, 0, 0.32) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.arcade-glow {
+  text-shadow:
+    0 0 8px rgba(255, 70, 85, 0.85),
+    0 0 22px rgba(255, 70, 85, 0.45);
+}
+
+.arcade-grid-drift {
+  background-image:
+    linear-gradient(rgba(255, 70, 85, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 70, 85, 0.1) 1px, transparent 1px);
+  background-size: 28px 28px;
+  animation: arena-grid-drift 16s linear infinite;
+}
+
+.arena-sheen {
+  position: relative;
+}
+
+.arena-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.07) 46%,
+    transparent 60%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.7s ease;
+}
+
+.arena-sheen:hover::before {
+  transform: translateX(130%);
+}
+
+.arena-ring {
+  animation: arena-ring 3.2s ease-out infinite;
+}
+
+.arena-ring-delay {
+  animation-delay: 1.6s;
+}
+
+.arena-radar {
+  background: conic-gradient(from 0deg, rgba(255, 70, 85, 0.28), transparent 28%);
+  animation: arena-radar 6s linear infinite;
+}
+
+.arena-feed-in {
+  animation: arena-feed-in 0.45s ease-out both;
+}
+
+.arcade-marquee {
+  animation: arcade-marquee 30s linear infinite;
+}
+
+@keyframes arena-grid-drift {
+  from {
+    background-position: 0 0, 0 0;
+  }
+  to {
+    background-position: 28px 28px, 28px 28px;
+  }
+}
+
+@keyframes arena-ring {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes arena-radar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes arena-feed-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes arcade-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcade-marquee,
+  .arcade-grid-drift,
+  .arena-ring,
+  .arena-radar,
+  .arena-feed-in {
+    animation: none;
+  }
+
+  .arena-sheen::before {
+    transition: none;
+  }
+}
+
+/* ── SPIKE ARENA · lobby motion ───────────────────────────── */
+
+.arena-speedlines {
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgba(255, 70, 85, 0.06) 0px,
+    rgba(255, 70, 85, 0.06) 1px,
+    transparent 1px,
+    transparent 26px
+  );
+  animation: arena-speedlines 7s linear infinite;
+}
+
+.arena-ember {
+  animation-name: arena-ember-rise;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.arena-scan {
+  animation: arena-scan 4.5s ease-in-out infinite;
+}
+
+.arena-stage-in {
+  animation: arena-stage-in 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.arena-blur-pulse {
+  animation: arena-blur-pulse 3.6s ease-in-out infinite;
+}
+
+@keyframes arena-speedlines {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 260px 0;
+  }
+}
+
+@keyframes arena-ember-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-1400px);
+    opacity: 0;
+  }
+}
+
+@keyframes arena-scan {
+  0%,
+  100% {
+    transform: translateY(-45%);
+    opacity: 0;
+  }
+  50% {
+    transform: translateY(45%);
+    opacity: 0.55;
+  }
+}
+
+@keyframes arena-stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes arena-blur-pulse {
+  0%,
+  100% {
+    filter: blur(16px) brightness(0.8);
+  }
+  50% {
+    filter: blur(10px) brightness(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arena-speedlines,
+  .arena-ember,
+  .arena-scan,
+  .arena-stage-in,
+  .arena-blur-pulse {
+    animation: none;
+  }
+}

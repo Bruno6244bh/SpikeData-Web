@@ -1,13 +1,17 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, X, Users, MapPin, Layers, FileText, ArrowRight, Sparkles } from "lucide-react";
+import { Search, X, Users, MapPin, Layers, FileText, ArrowRight, Sparkles, User } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useQuery } from "@tanstack/react-query";
+import api from "@/api/client";
 import { VALORANT_AGENTS, MAPS_LIST } from "@/api/mockAgentsData";
 import { PRO_TEAMS_LIST } from "@/api/mockMapsData";
+import { useApiAgents, useApiMaps } from "@/api/hooks/useApiAgents";
+import { useApiTeams } from "@/api/hooks/useApiTeams";
 
 interface SearchResultItem {
   id: string;
-  category: "agent" | "map" | "team" | "page";
+  category: "agent" | "map" | "team" | "player" | "page";
   title: string;
   subtitle: string;
   badge?: string;
@@ -56,23 +60,94 @@ export default function NavbarSearch() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Live search for players from official API
+  const playersQuery = useQuery({
+    queryKey: ["navbar-players-search", query],
+    queryFn: async () => {
+      const q = query.trim();
+      if (!q) return [];
+      try {
+        const { data } = await api.get("/api/v1/players", {
+          params: { ign: q, page: 1, page_size: 5 },
+        });
+        return data.items || [];
+      } catch {
+        return [];
+      }
+    },
+    enabled: query.trim().length > 0,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // Live catalogs (agents, maps, teams) from official API with static fallback
+  const agentsQuery = useApiAgents({ page_size: 100 });
+  const mapsQuery = useApiMaps({ is_active: true, page_size: 100 });
+  const teamsQuery = useApiTeams({ page_size: 100 });
+
+  // Server-side team search
+  const teamSearchQuery = useQuery({
+    queryKey: ["navbar-teams-search", query],
+    queryFn: async () => {
+      const q = query.trim();
+      if (!q) return [];
+      try {
+        const { data } = await api.get("/api/v1/teams", {
+          params: { name: q, page_size: 5 },
+        });
+        return data.items || [];
+      } catch {
+        return [];
+      }
+    },
+    enabled: query.trim().length > 0,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const agentsCatalog = useMemo(() => {
+    if (agentsQuery.data?.items?.length) {
+      return agentsQuery.data.items.map((a) => ({
+        id: String(a.id),
+        name: a.name,
+        role: a.role ? a.role.charAt(0).toUpperCase() + a.role.slice(1) : a.role,
+      }));
+    }
+    return VALORANT_AGENTS.map((a) => ({ id: a.id, name: a.name, role: a.role }));
+  }, [agentsQuery.data]);
+
+  const mapsCatalog = useMemo(() => {
+    if (mapsQuery.data?.items?.length) {
+      return mapsQuery.data.items.map((m) => ({ id: m.code || m.name, name: m.name }));
+    }
+    return MAPS_LIST.map((m) => ({ id: m.id, name: m.name }));
+  }, [mapsQuery.data]);
+
+  const teamsCatalog = useMemo(() => {
+    if (teamsQuery.data?.length) {
+      return teamsQuery.data.map((team) => ({
+        id: team.name,
+        name: team.name,
+        region: team.country || "VCT",
+      }));
+    }
+    return PRO_TEAMS_LIST.map((team) => ({ id: team.id, name: team.name, region: `VCT ${team.region}` }));
+  }, [teamsQuery.data]);
+
   // Filtered search results
   const results = useMemo<SearchResultItem[]>(() => {
     const q = query.trim().toLowerCase();
 
     // If query is empty, show curated popular suggestions
     if (!q) {
-      const topAgents: SearchResultItem[] = VALORANT_AGENTS.slice(0, 3).map((a) => ({
+      const topAgents: SearchResultItem[] = agentsCatalog.slice(0, 2).map((a) => ({
         id: `agent-${a.id}`,
         category: "agent",
         title: a.name,
-        subtitle: language === "pt" ? a.rolePt : a.role,
+        subtitle: language === "pt" ? (t.roles as any)[a.role] || a.role : a.role,
         badge: a.role,
-        badgeColor: a.accentColor,
         path: `/agents?search=${encodeURIComponent(a.name)}`,
       }));
 
-      const topMaps: SearchResultItem[] = MAPS_LIST.slice(0, 2).map((m) => ({
+      const topMaps: SearchResultItem[] = mapsCatalog.slice(0, 2).map((m) => ({
         id: `map-${m.id}`,
         category: "map",
         title: m.name,
@@ -81,11 +156,11 @@ export default function NavbarSearch() {
         path: `/maps?search=${encodeURIComponent(m.name)}`,
       }));
 
-      const topTeams: SearchResultItem[] = PRO_TEAMS_LIST.slice(0, 2).map((team) => ({
+      const topTeams: SearchResultItem[] = teamsCatalog.slice(0, 2).map((team) => ({
         id: `team-${team.id}`,
         category: "team",
         title: team.name,
-        subtitle: team.region ? `VCT ${team.region}` : "Pro Team",
+        subtitle: team.region || "Pro Team",
         badge: "TEAM",
         path: `/comps?search=${encodeURIComponent(team.name)}`,
       }));
@@ -95,25 +170,53 @@ export default function NavbarSearch() {
 
     const items: SearchResultItem[] = [];
 
+    // Search Players (Live from API)
+    if (playersQuery.data && Array.isArray(playersQuery.data)) {
+      for (const p of playersQuery.data) {
+        items.push({
+          id: `player-${p.id}`,
+          category: "player",
+          title: p.ign,
+          subtitle: p.real_name ? `${p.real_name} • ${p.country || "VCT"}` : p.country || "VCT Pro",
+          badge: "PRO",
+          badgeColor: "#ff4655",
+          path: `/players/${p.vlr_id || p.id}`,
+        });
+      }
+    }
+
+    // Search Teams (Live from API)
+    if (teamSearchQuery.data && Array.isArray(teamSearchQuery.data)) {
+      for (const team of teamSearchQuery.data) {
+        items.push({
+          id: `team-${team.id}`,
+          category: "team",
+          title: team.name,
+          subtitle: team.country ? `VCT • ${team.country}` : "Pro Team",
+          badge: "TEAM",
+          path: `/comps?search=${encodeURIComponent(team.name)}`,
+        });
+      }
+    }
+
     // Search Agents
-    for (const agent of VALORANT_AGENTS) {
+    for (const agent of agentsCatalog) {
       const nameMatch = agent.name.toLowerCase().includes(q);
-      const roleMatch = agent.role.toLowerCase().includes(q) || agent.rolePt.toLowerCase().includes(q);
+      const roleMatch = agent.role.toLowerCase().includes(q);
       if (nameMatch || roleMatch) {
         items.push({
           id: `agent-${agent.id}`,
           category: "agent",
           title: agent.name,
-          subtitle: language === "pt" ? agent.rolePt : agent.role,
+          subtitle: language === "pt" ? (t.roles as any)[agent.role] || agent.role : agent.role,
           badge: agent.role,
-          badgeColor: agent.accentColor,
           path: `/agents?search=${encodeURIComponent(agent.name)}`,
         });
       }
     }
 
     // Search Maps
-    for (const map of MAPS_LIST) {
+    for (const map of mapsCatalog) {
       if (map.name.toLowerCase().includes(q)) {
         items.push({
           id: `map-${map.id}`,
@@ -126,17 +229,19 @@ export default function NavbarSearch() {
       }
     }
 
-    // Search Teams / Comps
-    for (const team of PRO_TEAMS_LIST) {
-      if (team.name.toLowerCase().includes(q) || team.id.toLowerCase().includes(q)) {
-        items.push({
-          id: `team-${team.id}`,
-          category: "team",
-          title: team.name,
-          subtitle: team.region ? `VCT ${team.region}` : "Pro Team",
-          badge: "TEAM",
-          path: `/comps?search=${encodeURIComponent(team.name)}`,
-        });
+    // Search Teams / Comps (catalog fallback for offline mode)
+    if (!teamSearchQuery.data || teamSearchQuery.data.length === 0) {
+      for (const team of teamsCatalog) {
+        if (team.name.toLowerCase().includes(q) || team.id.toLowerCase().includes(q)) {
+          items.push({
+            id: `team-${team.id}`,
+            category: "team",
+            title: team.name,
+            subtitle: team.region || "Pro Team",
+            badge: "TEAM",
+            path: `/comps?search=${encodeURIComponent(team.name)}`,
+          });
+        }
       }
     }
 
@@ -163,7 +268,7 @@ export default function NavbarSearch() {
     }
 
     return items.slice(0, 8);
-  }, [query, language]);
+  }, [query, language, t, playersQuery.data, agentsCatalog, mapsCatalog, teamsCatalog, teamSearchQuery.data]);
 
   const handleSelect = (item: SearchResultItem) => {
     navigate(item.path);
@@ -197,6 +302,8 @@ export default function NavbarSearch() {
 
   const getCategoryIcon = (category: SearchResultItem["category"]) => {
     switch (category) {
+      case "player":
+        return <User className="w-3.5 h-3.5 text-primary flex-shrink-0" />;
       case "agent":
         return <Users className="w-3.5 h-3.5 text-primary flex-shrink-0" />;
       case "map":

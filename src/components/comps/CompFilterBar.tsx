@@ -2,6 +2,7 @@ import React from "react";
 import type { CompFiltersState } from "@/api/hooks/useCompsStats";
 import { MAPS_LIST, TOURNAMENTS_LIST, REGIONS_LIST } from "@/api/mockAgentsData";
 import { useApiTournaments } from "@/api/hooks/useApiTournaments";
+import { useApiMaps } from "@/api/hooks/useApiAgents";
 import { useLanguage } from "@/context/LanguageContext";
 import { Filter, Search, RotateCcw, Trophy, MapPin, ArrowUpDown, Calendar, Users } from "lucide-react";
 
@@ -31,7 +32,7 @@ export default function CompFilterBar({
   onSortByChange,
   onReset,
 }: CompFilterBarProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const isYearSelected = Boolean(filters.timeRange && filters.timeRange !== "all");
 
@@ -47,6 +48,16 @@ export default function CompFilterBar({
     }
     return TOURNAMENTS_LIST.filter((tItem) => tItem.id !== "all" && tItem.year === filters.timeRange);
   }, [isYearSelected, apiTournaments, filters.timeRange]);
+
+  const { data: apiMaps } = useApiMaps({ is_active: true, page_size: 100 });
+
+  const mapOptions = React.useMemo<Array<{ id: string; name: string }>>(() => {
+    const items = apiMaps?.items ?? [];
+    if (items.length > 0) {
+      return items.map((m) => ({ id: m.code || m.name, name: m.name }));
+    }
+    return MAPS_LIST.map((m) => ({ id: m.id, name: m.name }));
+  }, [apiMaps]);
 
   const handleYearChange = (year: string) => {
     onTimeRangeChange(year);
@@ -227,7 +238,10 @@ export default function CompFilterBar({
             onChange={(e) => onMapChange(e.target.value)}
             className="h-[38px] w-full bg-card-alt border border-border text-fg text-[12px] font-body px-2.5 focus:outline-none focus:border-purple-500 cursor-pointer transition-colors"
           >
-            {MAPS_LIST.map((m) => (
+            <option value="all" className="bg-card text-white">
+              {language === "pt" ? "Todos os Mapas" : "All Maps"}
+            </option>
+            {mapOptions.map((m) => (
               <option key={m.id} value={m.id} className="bg-card text-white">
                 {m.name}
               </option>

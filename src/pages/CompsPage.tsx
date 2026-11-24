@@ -13,6 +13,7 @@ export default function CompsPage() {
     filters,
     compositions,
     totalCompsCount,
+    filteredCompsCount,
     setTournamentFilter,
     setRegionFilter,
     setMapFilter,
@@ -31,7 +32,7 @@ export default function CompsPage() {
       <CompFilterBar
         filters={filters}
         totalCompsCount={totalCompsCount}
-        filteredCompsCount={compositions.length}
+        filteredCompsCount={filteredCompsCount}
         onTournamentChange={setTournamentFilter}
         onRegionChange={setRegionFilter}
         onMapChange={setMapFilter}
@@ -80,7 +81,11 @@ export default function CompsPage() {
       )}
 
       {/* Detailed Tactical Modal */}
-      <CompDetailModal comp={selectedComp} onClose={() => setSelectedComp(null)} />
+      <CompDetailModal
+        comp={selectedComp}
+        filters={filters}
+        onClose={() => setSelectedComp(null)}
+      />
     </div>
   );
 }

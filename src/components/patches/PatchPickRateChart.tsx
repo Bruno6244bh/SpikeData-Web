@@ -10,10 +10,12 @@ import {
   ReferenceLine,
 } from "recharts";
 import {
-  getPickRateTimelineData,
   MOCK_PATCH_NOTES,
-  PATCH_TIMELINE_POINTS,
 } from "@/api/mockPatchesData";
+import { useAgentPickRateHistory } from "@/api/hooks/useAgentPickRateHistory";
+import { useQuery } from "@tanstack/react-query";
+import api from "@/api/client";
+import type { AgentPatchNoteResponse, PaginatedResponse } from "@/api/types";
 import { getAgentIconUrl, getAgentCdnFallbackIcon } from "@/lib/assets";
 import {
   TrendingUp,
@@ -76,19 +78,30 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
   const [search, setSearch] = useState("");
   const [activeRoleFilter, setActiveRoleFilter] = useState<string>("all");
 
-  const timelineData = useMemo(() => getPickRateTimelineData(), []);
+  const { data: timelineData, timelinePoints } = useAgentPickRateHistory(selectedAgents);
+
+  // Notas reais de patch para montar os eventos (buff/nerf) do tooltip
+  const { data: allNotesData } = useQuery<PaginatedResponse<AgentPatchNoteResponse>>({
+    queryKey: ["patch-notes-events"],
+    queryFn: async () => {
+      const { data } = await api.get("/api/v1/patches", { params: { page_size: 100 } });
+      return data;
+    },
+    staleTime: 1000 * 60 * 5,
+  });
 
   // Mapeamento de eventos de patches por agente (para tooltips no gráfico)
   const patchEventsMap = useMemo(() => {
     const map = new Map<string, Array<{ change_type: string; ability: string | null }>>();
-    MOCK_PATCH_NOTES.forEach((note) => {
+    const notes = allNotesData?.items?.length ? allNotesData.items : MOCK_PATCH_NOTES;
+    notes.forEach((note) => {
       const key = `${note.patch}-${note.agent.toLowerCase()}`;
       const existing = map.get(key) || [];
       existing.push({ change_type: note.change_type, ability: note.ability });
       map.set(key, existing);
     });
     return map;
-  }, []);
+  }, [allNotesData]);
 
   const toggleAgent = (agent: string) => {
     setSelectedAgents((prev) =>
@@ -132,7 +145,7 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
   const CustomChartTooltip = ({ active, payload, label }: any) => {
     if (!active || !payload || !payload.length) return null;
 
-    const patchPoint = PATCH_TIMELINE_POINTS.find((p) => p.label === label || p.patch === label);
+    const patchPoint = timelinePoints.find((p) => p.label === label || p.patch === label);
 
     return (
       <div className="bg-card/95 border-2 border-primary p-3.5 shadow-2xl backdrop-blur-md clip-card max-w-[320px] font-mono text-xs z-50 animate-fade-in">
@@ -422,7 +435,7 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
                 <RechartsTooltip content={<CustomChartTooltip />} />
 
                 {/* Vertical Reference Lines at each patch event (conforme o esboço do usuário) */}
-                {PATCH_TIMELINE_POINTS.map((pt) => (
+                {timelinePoints.map((pt) => (
                   <ReferenceLine
                     key={pt.patch}
                     x={pt.label}

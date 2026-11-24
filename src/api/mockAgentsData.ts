@@ -52,6 +52,7 @@ export interface AgentStatMetrics {
 export interface TeamComposition {
   id: string;
   name: string;
+  agent_ids?: number[];
   agents: AgentDetails[];
   pickRate: number;
   winRate: number;

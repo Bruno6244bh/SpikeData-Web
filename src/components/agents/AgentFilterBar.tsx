@@ -1,6 +1,8 @@
 import React from "react";
 import type { FilterState } from "@/api/hooks/useAgentsStats";
 import { MAPS_LIST, TOURNAMENTS_LIST, REGIONS_LIST, ROLE_OPTIONS } from "@/api/mockAgentsData";
+import { useApiMaps } from "@/api/hooks/useApiAgents";
+import { useApiTournaments } from "@/api/hooks/useApiTournaments";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   Shield,
@@ -38,7 +40,31 @@ export default function AgentFilterBar({
   onSearchChange,
   onReset,
 }: AgentFilterBarProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+
+  const apiYear = /^\d{4}$/.test(filters.timeRange) ? filters.timeRange : undefined;
+  const { data: apiTournaments } = useApiTournaments({
+    year: apiYear,
+    region: filters.region !== "all" ? filters.region : undefined,
+  });
+  const { data: apiMaps } = useApiMaps({ is_active: true, page_size: 100 });
+
+  const availableTournaments = React.useMemo<Array<{ id: string; name: string }>>(() => {
+    if (apiTournaments && apiTournaments.length > 0) {
+      return apiTournaments.map((item) => ({ id: item.id, name: item.name }));
+    }
+    return TOURNAMENTS_LIST.filter(
+      (item) => item.id !== "all" && (apiYear ? item.year === apiYear : true)
+    ).map((item) => ({ id: item.id, name: item.name }));
+  }, [apiTournaments, apiYear]);
+
+  const mapOptions = React.useMemo<Array<{ id: string; name: string }>>(() => {
+    const items = apiMaps?.items ?? [];
+    if (items.length > 0) {
+      return items.map((m) => ({ id: m.code || m.name, name: m.name }));
+    }
+    return MAPS_LIST.map((m) => ({ id: m.id, name: m.name }));
+  }, [apiMaps]);
 
   const getRoleIcon = (roleId: string) => {
     switch (roleId) {
@@ -187,7 +213,10 @@ export default function AgentFilterBar({
             onChange={(e) => onTournamentChange(e.target.value)}
             className="h-[38px] w-full bg-card-alt border border-border text-fg text-[12px] font-body px-2.5 focus:outline-none focus:border-primary cursor-pointer transition-colors"
           >
-            {TOURNAMENTS_LIST.map((tItem) => (
+            <option value="all" className="bg-card text-white">
+              {language === "pt" ? "Todos os Torneios" : "All Tournaments"}
+            </option>
+            {availableTournaments.map((tItem) => (
               <option key={tItem.id} value={tItem.id} className="bg-card text-white">
                 {(t.tournaments as any)[tItem.id] || tItem.name}
               </option>
@@ -231,7 +260,10 @@ export default function AgentFilterBar({
             onChange={(e) => onMapChange(e.target.value)}
             className="h-[38px] w-full bg-card-alt border border-border text-fg text-[12px] font-body px-2.5 focus:outline-none focus:border-primary cursor-pointer transition-colors"
           >
-            {MAPS_LIST.map((m) => (
+            <option value="all" className="bg-card text-white">
+              {language === "pt" ? "Todos os Mapas" : "All Maps"}
+            </option>
+            {mapOptions.map((m) => (
               <option key={m.id} value={m.id} className="bg-card text-white">
                 {m.name}
               </option>

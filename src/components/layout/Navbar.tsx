@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { Gamepad2, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import LanguageSwitch from "./LanguageSwitch";
 import LiveDataBadge from "./LiveDataBadge";
@@ -7,14 +8,14 @@ import NavbarSearch from "./NavbarSearch";
 export default function Navbar() {
   const { t } = useLanguage();
 
-  const tabs = [
+  const tabs: { to: string; label: string; icon?: LucideIcon }[] = [
     { to: "/", label: t.nav.overview },
     { to: "/agents", label: t.nav.agents },
     { to: "/comps", label: t.nav.comps },
     { to: "/maps", label: t.nav.maps },
-    { to: "/players", label: t.nav.players },
     { to: "/matches", label: t.nav.matches },
     { to: "/patches", label: t.nav.patches },
+    { to: "/arena", label: t.nav.arena, icon: Gamepad2 },
   ];
 
   return (
@@ -39,11 +40,12 @@ export default function Navbar() {
               key={tItem.to}
               to={tItem.to}
               className={({ isActive }) =>
-                `font-display text-[13px] font-semibold tracking-[0.08em] uppercase px-3.5 xl:px-4 py-[18px] no-underline transition-colors duration-200 whitespace-nowrap ${
+                `inline-flex items-center gap-1.5 font-display text-[13px] font-semibold tracking-[0.08em] uppercase px-3.5 xl:px-4 py-[18px] no-underline transition-colors duration-200 whitespace-nowrap ${
                   isActive ? "text-primary border-b-2 border-primary" : "text-muted-fg border-b-2 border-transparent hover:text-fg-dim hover:border-border-red"
                 }`
               }
             >
+              {tItem.icon && <tItem.icon className="w-3.5 h-3.5" />}
               {tItem.label}
             </NavLink>
           ))}

@@ -170,7 +170,53 @@ export interface MapResponse {
   name: string;
   code: string | null;
   image_url?: string | null;
+  image_path?: string | null;
+  splash_url?: string | null;
   is_active?: boolean;
+  added_date?: string | null;
+  removed_date?: string | null;
+}
+
+export interface AgentStatsItem {
+  id: number;
+  agent_id: string;
+  name: string;
+  role: string;
+  role_pt?: string | null;
+  icon_url?: string | null;
+  portrait_url?: string | null;
+  pick_rate: number;
+  win_rate: number;
+  total_matches: number;
+  kd_ratio: number;
+  acs: number;
+  kills_per_round: number;
+  first_kills_per_round: number;
+  kast_percent: number;
+  clutch_percent: number;
+  atk_win_rate: number;
+  def_win_rate: number;
+  most_played_map: string;
+  agentId?: string;
+  rolePt?: string | null;
+  iconUrl?: string | null;
+  portraitUrl?: string | null;
+  pickRate?: number;
+  winRate?: number;
+  totalMatches?: number;
+  kdRatio?: number;
+  killsPerRound?: number;
+  firstKillsPerRound?: number;
+  kastPercent?: number;
+  clutchPercent?: number;
+  atkWinRate?: number;
+  defWinRate?: number;
+  mostPlayedMap?: string;
+}
+
+export interface AgentStatsListResponse {
+  items: AgentStatsItem[];
+  total: number;
 }
 
 export function getApiAssetUrl(path: string | null | undefined): string {
@@ -229,6 +275,16 @@ export interface PlayerMapStatsResponse {
   first_deaths: number;
   fk_diff: number | null;
   rounds_played: number | null;
+  clutches_won?: number;
+  clutches_1v1?: number;
+  clutches_1v2?: number;
+  clutches_1v3?: number;
+  clutches_1v4?: number;
+  clutches_1v5?: number;
+  multi_kills_2k?: number;
+  multi_kills_3k?: number;
+  multi_kills_4k?: number;
+  multi_kills_5k?: number;
   created_at: string;
   updated_at: string;
 }
@@ -322,6 +378,43 @@ export interface CompositionStatsSummary {
   highest_win_comp: TeamCompositionResponse | null;
 }
 
+export interface CompositionMapBreakdown {
+  map: string;
+  map_code: string | null;
+  uses: number;
+  wins: number;
+  win_rate: number;
+}
+
+export interface CompositionAppearance {
+  match_id: number;
+  match_map_id: number;
+  date: string | null;
+  tournament_name: string | null;
+  stage_name: string | null;
+  team: string;
+  opponent: string;
+  map: string;
+  score: string;
+  score_team: number;
+  score_opponent: number;
+  won: boolean;
+  team_side: string;
+}
+
+export interface CompositionDetailResponse {
+  id: string;
+  name: string;
+  agent_ids: number[];
+  agents: CompositionAgentInfo[];
+  maps: CompositionMapBreakdown[];
+  recent_appearances: CompositionAppearance[];
+  total_uses: number;
+  total_wins: number;
+  win_rate: number;
+  truncated: boolean;
+}
+
 export interface CompositionsListResponse {
   items: TeamCompositionResponse[];
   summary: CompositionStatsSummary;
@@ -348,6 +441,42 @@ export interface AgentPatchNoteResponse {
   created_at?: string | null;
 }
 
+export interface PlayerTrophyResponse {
+  id: number | string;
+  tournament_id: number | null;
+  tournament_name: string;
+  event_tier: string;
+  category: string | null;
+  placement: number;
+  year: number | null;
+  region: string | null;
+  team_id: number | null;
+  team_name: string | null;
+  team_tag: string | null;
+  team_logo: string | null;
+  match_id: number | null;
+}
+
+export interface AgentPickRateHistoryAgent {
+  agent: AgentInfo;
+  picks: number;
+  maps_present: number;
+  pick_rate: number;
+  win_rate: number;
+}
+
+export interface AgentPickRateHistoryPatch {
+  patch: string;
+  date: string | null;
+  total_maps: number;
+  agents: AgentPickRateHistoryAgent[];
+}
+
+export interface AgentPickRateHistoryResponse {
+  agent_filter: string;
+  patches: AgentPickRateHistoryPatch[];
+}
+
 export interface PatchSummaryResponse {
   patch: string;
   date: string | null;
@@ -367,6 +496,187 @@ export interface PatchFiltersState {
   page: number;
   pageSize: number;
 }
+
+export interface AgentBreakdownItem {
+  agent: AgentInfo;
+  maps_played: number;
+  avg_rating?: number | null;
+  avg_rating_3?: number | null;
+  avg_acs?: number | null;
+  avg_kills?: number | null;
+  avg_kd_ratio?: number | null;
+  avg_adr?: number | null;
+  total_kills: number;
+  win_rate?: number;
+}
+
+export type PlayerDetailResponse = PlayerResponse;
+
+export interface PlayerDetailedStatsResponse extends PlayerAggregatedStatsResponse {
+  avg_rating_3?: number | null;
+  agent_breakdown?: AgentBreakdownItem[];
+}
+
+export interface PlayerTransferItem {
+  id: number;
+  player_id: number;
+  from_team_id?: number | null;
+  from_team?: TeamResponse | null;
+  to_team_id?: number | null;
+  to_team?: TeamResponse | null;
+  transfer_date: string | null;
+  transfer_type: "transfer" | "free_agent" | "benched" | "loan" | string | null;
+  source_url?: string | null;
+  vlr_id?: string | null;
+}
+
+export interface PlayerTrophy {
+  id: string;
+  tournament_name: string;
+  event_tier: "champions" | "masters" | "regional" | "kickoff" | "challengers";
+  placement: 1 | 2 | 3;
+  year: number;
+  team_name: string;
+  team_tag?: string;
+  team_logo?: string | null;
+}
+
+export interface PlayerHardwareSettings {
+  mouse: {
+    dpi: number;
+    hz: number;
+    sensitivity: number;
+    edpi: number;
+    zoomSensitivity?: number;
+    windowsSensitivity?: number;
+    model: string;
+  };
+  crosshair: {
+    code: string;
+    previewColor?: string;
+  };
+  monitor: {
+    resolution: string;
+    refreshRate: string;
+    scaling?: string;
+    model: string;
+  };
+  peripherals: {
+    keyboard: string;
+    headset: string;
+    mousepad: string;
+  };
+}
+
+export interface PlayerMatchMapDetail {
+  map_name: string;
+  score_team: number;
+  score_opponent: number;
+  agent: {
+    name: string;
+    icon_url?: string;
+  };
+  kills: number;
+  deaths: number;
+  assists: number;
+  rating: number;
+  acs: number;
+  kd_ratio: number;
+  adr: number;
+  hs_percent: number;
+  first_kills: number;
+  fk_diff?: number;
+  clutches: number;
+}
+
+export interface PlayerMatchCardData {
+  match_id: number | string;
+  tournament_name: string;
+  stage_name?: string;
+  date: string;
+  status: "completed" | "upcoming";
+  team?: {
+    id: number;
+    name: string;
+    tag?: string;
+    logo_url?: string | null;
+  };
+  opponent: {
+    id: number;
+    name: string;
+    tag?: string;
+    logo_url?: string | null;
+  };
+  result?: "win" | "loss";
+  score_team?: number;
+  score_opponent?: number;
+  avg_rating?: number;
+  avg_acs?: number;
+  avg_kd?: number;
+  avg_adr?: number;
+  avg_hs?: number;
+  maps: PlayerMatchMapDetail[];
+}
+
+export interface PlayerTeammate {
+  id: number | string;
+  ign: string;
+  real_name?: string;
+  role?: string;
+  photo_url?: string | null;
+  country?: string | null;
+}
+
+export interface PlayerDetailedProfile {
+  id: number;
+  ign: string;
+  real_name: string | null;
+  country: string | null;
+  birthday: string | null;
+  photo_url: string | null;
+  vlr_url: string | null;
+  vlr_id: string | null;
+  is_active: boolean;
+  role: string;
+  current_team: {
+    id?: number;
+    name: string;
+    tag: string;
+    logo_url: string | null;
+    region: string;
+    joined_at?: string;
+  } | null;
+  socials?: {
+    twitter?: string;
+    twitch?: string;
+    youtube?: string;
+    instagram?: string;
+  };
+  teammates?: PlayerTeammate[];
+}
+
+export interface PlayerRankingItem {
+  id: number;
+  vlr_id: string;
+  ign: string;
+  real_name: string | null;
+  country: string | null;
+  photo_url: string | null;
+  team: {
+    name: string;
+    tag: string;
+    logo_url: string | null;
+    region: string;
+  } | null;
+  role: string;
+  rating: number;
+  acs: number;
+  kd: number;
+  hs_percent: number;
+  adr: number;
+  maps_played: number;
+}
+
 
 
 

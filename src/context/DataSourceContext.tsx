@@ -29,7 +29,7 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "comps",
     name: { en: "Team Compositions", pt: "Composições de Equipe (Comps)" },
     module: { en: "Comps Page", pt: "Página de Comps" },
-    status: "mock",
+    status: "live",
     endpoint: "/api/v1/stats/compositions",
     details: {
       en: "Aggregated 5-agent team comps from match maps",
@@ -84,18 +84,18 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "agentsStats",
     name: { en: "Individual Agent Metrics", pt: "Estatísticas Individuais de Agentes" },
     module: { en: "Agents Page", pt: "Página de Agentes" },
-    status: "mock",
-    endpoint: "mockAgentsData.ts",
+    status: "live",
+    endpoint: "/api/v1/stats/agents",
     details: {
-      en: "Simulated in-memory stats (awaiting individual agent aggregation API)",
-      pt: "Dados simulados em memória (aguardando endpoint de agregação individual da API)",
+      en: "Live individual agent pick, win, K/D and ACS aggregation from the match database",
+      pt: "Agregação individual em tempo real de pick, win, K/D e ACS dos agentes no banco de partidas",
     },
   },
   mapsStats: {
     id: "mapsStats",
     name: { en: "Map Pick & Ban Metrics", pt: "Estatísticas de Mapas (Picks & Bans)" },
     module: { en: "Maps Page", pt: "Página de Mapas" },
-    status: "mock",
+    status: "live",
     endpoint: "/api/v1/stats/maps",
     details: {
       en: "Competitive pick, ban & decider rates per map and team in VCT",
@@ -104,13 +104,13 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
   },
   catalog: {
     id: "catalog",
-    name: { en: "Agents & Maps Roster", pt: "Catálogo de Agentes & Mapas" },
-    module: { en: "Agents / Comps Page", pt: "Páginas de Agentes e Comps" },
+    name: { en: "Agents, Maps & Teams Roster", pt: "Catálogo de Agentes, Mapas & Times" },
+    module: { en: "Filters / Search", pt: "Filtros e Busca" },
     status: "live",
-    endpoint: "/api/v1/agents, /api/v1/maps",
+    endpoint: "/api/v1/agents, /api/v1/maps, /api/v1/teams",
     details: {
-      en: "Official Valorant agents and competitive map list",
-      pt: "Relação de agentes e mapas competitivos",
+      en: "Official Valorant agents, competitive maps and tracked pro teams",
+      pt: "Agentes oficiais, mapas competitivos e times profissionais rastreados",
     },
   },
   heroStats: {
@@ -128,11 +128,33 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "patches",
     name: { en: "Agent Patch Notes & Balance", pt: "Notas de Atualização & Balanceamento" },
     module: { en: "Patches Page", pt: "Página de Patches" },
-    status: "mock",
+    status: "live",
     endpoint: "/api/v1/patches",
     details: {
       en: "Agent ability changes, buffs, nerfs and reworks across versions",
       pt: "Alterações de habilidades, buffs, nerfs e ajustes de agentes por versão",
+    },
+  },
+  patchTimeline: {
+    id: "patchTimeline",
+    name: { en: "Pick Rate Evolution by Patch", pt: "Evolução de Pick Rate por Patch" },
+    module: { en: "Patches Page", pt: "Página de Patches" },
+    status: "live",
+    endpoint: "/api/v1/stats/agents/history",
+    details: {
+      en: "Historical per-patch pick rate curve aggregated from match data",
+      pt: "Curva histórica de pick rate por patch agregada a partir das partidas",
+    },
+  },
+  teams: {
+    id: "teams",
+    name: { en: "Pro Teams & Rosters", pt: "Times Pro & Elencos" },
+    module: { en: "Filters / Search", pt: "Filtros e Busca" },
+    status: "live",
+    endpoint: "/api/v1/teams",
+    details: {
+      en: "Tracked professional teams with country, logo and roster",
+      pt: "Times profissionais rastreados com país, logo e elenco",
     },
   },
 };
