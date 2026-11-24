@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { DataSourceProvider } from "@/context/DataSourceContext";
@@ -6,32 +7,52 @@ import HeroBar from "@/components/layout/HeroBar";
 import Footer from "@/components/layout/Footer";
 import PageContainer from "@/components/layout/PageContainer";
 import ScheduleStrip from "@/components/shared/ScheduleStrip";
+import ErrorBoundary from "@/components/shared/ErrorBoundary";
 import OverviewPage from "@/pages/OverviewPage";
-import AgentsPage from "@/pages/AgentsPage";
-import CompsPage from "@/pages/CompsPage";
-import MapsPage from "@/pages/MapsPage";
-import PatchesPage from "@/pages/PatchesPage";
+
+const AgentsPage = lazy(() => import("@/pages/AgentsPage"));
+const CompsPage = lazy(() => import("@/pages/CompsPage"));
+const MapsPage = lazy(() => import("@/pages/MapsPage"));
+const PatchesPage = lazy(() => import("@/pages/PatchesPage"));
+const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
+
+function PageLoader() {
+  return (
+    <div className="flex items-center justify-center py-20 text-sm text-muted-fg font-display tracking-wider uppercase">
+      Carregando...
+    </div>
+  );
+}
 
 export default function App() {
   return (
     <LanguageProvider>
       <DataSourceProvider>
         <div className="grid-bg min-h-screen bg-background">
-        <Navbar />
-        <HeroBar />
-        <ScheduleStrip />
+          <Navbar />
+          <ErrorBoundary>
+            <HeroBar />
+          </ErrorBoundary>
+          <ErrorBoundary>
+            <ScheduleStrip />
+          </ErrorBoundary>
 
-        <PageContainer>
-          <Routes>
-            <Route path="/" element={<OverviewPage />} />
-            <Route path="/agents" element={<AgentsPage />} />
-            <Route path="/comps" element={<CompsPage />} />
-            <Route path="/maps" element={<MapsPage />} />
-            <Route path="/patches" element={<PatchesPage />} />
-          </Routes>
-        </PageContainer>
+          <PageContainer>
+            <ErrorBoundary>
+              <Suspense fallback={<PageLoader />}>
+                <Routes>
+                  <Route path="/" element={<OverviewPage />} />
+                  <Route path="/agents" element={<AgentsPage />} />
+                  <Route path="/comps" element={<CompsPage />} />
+                  <Route path="/maps" element={<MapsPage />} />
+                  <Route path="/patches" element={<PatchesPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </Suspense>
+            </ErrorBoundary>
+          </PageContainer>
 
-        <Footer />
+          <Footer />
         </div>
       </DataSourceProvider>
     </LanguageProvider>

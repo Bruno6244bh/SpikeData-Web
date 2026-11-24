@@ -1,6 +1,13 @@
-import { useMatches } from "@/api/hooks/useMatches";
-import { useTournamentCount, usePlayerCount } from "@/api/hooks/useStats";
+import { useQuery } from "@tanstack/react-query";
+import api from "@/api/client";
 import { useLanguage } from "@/context/LanguageContext";
+
+interface StatsOverviewResponse {
+  total_matches: number;
+  total_tournaments: number;
+  total_players: number;
+  total_teams?: number;
+}
 
 export default function HeroBar() {
   const { t, formatDate } = useLanguage();
@@ -10,9 +17,14 @@ export default function HeroBar() {
     year: "numeric",
   }).toUpperCase();
 
-  const { data: matchesData } = useMatches({ page_size: 1 });
-  const { data: tournamentsData } = useTournamentCount();
-  const { data: playersData } = usePlayerCount();
+  const { data: overview } = useQuery<StatsOverviewResponse>({
+    queryKey: ["stats-overview"],
+    staleTime: 60000,
+    queryFn: async () => {
+      const { data } = await api.get<StatsOverviewResponse>("/api/v1/stats/overview");
+      return data;
+    },
+  });
 
   return (
     <div className="border-b border-white/5 bg-primary/5">
@@ -27,23 +39,33 @@ export default function HeroBar() {
         </div>
 
         <div className="flex gap-6">
-          {matchesData && (
-            <div className="text-right">
-              <div className="font-display text-[20px] font-extrabold text-white leading-none">{matchesData.total}</div>
-              <div className="font-mono text-[9px] text-muted-fg tracking-[0.1em] uppercase">{t.hero.matches}</div>
-            </div>
-          )}
-          {playersData && (
-            <div className="text-right">
-              <div className="font-display text-[20px] font-extrabold text-white leading-none">{playersData.total}</div>
-              <div className="font-mono text-[9px] text-muted-fg tracking-[0.1em] uppercase">{t.hero.players}</div>
-            </div>
-          )}
-          {tournamentsData && (
-            <div className="text-right">
-              <div className="font-display text-[20px] font-extrabold text-white leading-none">{tournamentsData.total}</div>
-              <div className="font-mono text-[9px] text-muted-fg tracking-[0.1em] uppercase">{t.hero.tournaments}</div>
-            </div>
+          {overview && (
+            <>
+              <div className="text-right">
+                <div className="font-display text-[20px] font-extrabold text-white leading-none">
+                  {overview.total_matches}
+                </div>
+                <div className="font-mono text-[9px] text-muted-fg tracking-[0.1em] uppercase">
+                  {t.hero.matches}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="font-display text-[20px] font-extrabold text-white leading-none">
+                  {overview.total_players}
+                </div>
+                <div className="font-mono text-[9px] text-muted-fg tracking-[0.1em] uppercase">
+                  {t.hero.players}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="font-display text-[20px] font-extrabold text-white leading-none">
+                  {overview.total_tournaments}
+                </div>
+                <div className="font-mono text-[9px] text-muted-fg tracking-[0.1em] uppercase">
+                  {t.hero.tournaments}
+                </div>
+              </div>
+            </>
           )}
         </div>
       </div>

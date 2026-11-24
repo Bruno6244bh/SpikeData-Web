@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { usePlayerOfTheWeek } from "@/api/hooks/useStats";
+import { getApiAssetUrl } from "@/api/types";
 import Skeleton from "@/components/ui/Skeleton";
 import { useLanguage } from "@/context/LanguageContext";
 import { getTeamLogoUrl } from "@/lib/assets";
@@ -9,6 +10,7 @@ export default function PlayerOfTheWeek() {
   const { t } = useLanguage();
   const { data, isLoading } = usePlayerOfTheWeek();
   const [logoError, setLogoError] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
 
   if (isLoading) {
     return (
@@ -39,6 +41,7 @@ export default function PlayerOfTheWeek() {
 
   const p = data.player;
   const playerName = p.ign || p.name || t.playerOfWeek.defaultPlayer;
+  const playerPhotoUrl = p.photo_url ? getApiAssetUrl(p.photo_url) : "";
   const team = data.team;
   const teamLogo = getTeamLogoUrl(team?.logo_url || team?.logo_path);
   const stats = data.stats;
@@ -61,10 +64,12 @@ export default function PlayerOfTheWeek() {
     <div className="clip-card bg-card border border-border-red overflow-hidden relative">
       {/* Background photo */}
       <div className="relative h-40 overflow-hidden">
-        {p.photo_url ? (
+        {playerPhotoUrl && !photoError ? (
           <img
-            src={p.photo_url}
+            src={playerPhotoUrl}
             alt={playerName}
+            loading="lazy"
+            onError={() => setPhotoError(true)}
             className="w-full h-full object-cover object-top brightness-[0.35] saturate-50"
           />
         ) : (

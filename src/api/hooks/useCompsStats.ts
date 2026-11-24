@@ -13,6 +13,7 @@ import {
   TOTAL_CATALOGED_COMPS_COUNT,
 } from "../mockAgentsData";
 import type { TeamComposition, AgentDetails } from "../mockAgentsData";
+import { useApiTournaments } from "@/api/hooks/useApiTournaments";
 import { useDataSource } from "@/context/DataSourceContext";
 import { getAgentCdnFallbackIcon, getAgentCdnFallbackPortrait } from "@/lib/assets";
 
@@ -237,12 +238,24 @@ export function useCompsStats() {
     ? apiData.summary.total_comps
     : TOTAL_CATALOGED_COMPS_COUNT;
 
+  const { data: apiTournaments } = useApiTournaments({ is_tracked: true });
+
+  const dynamicTournaments = useMemo(() => {
+    if (apiTournaments && apiTournaments.length > 0) {
+      return [
+        { id: "all", name: "Todos os Torneios", year: "all" },
+        ...apiTournaments.map((t) => ({ id: t.id, name: t.name, year: t.year })),
+      ];
+    }
+    return TOURNAMENTS_LIST;
+  }, [apiTournaments]);
+
   return {
     filters,
     compositions,
     totalCompsCount,
     statsSummary,
-    tournaments: TOURNAMENTS_LIST,
+    tournaments: dynamicTournaments,
     regions: REGIONS_LIST,
     maps: MAPS_LIST,
     roles: ROLE_OPTIONS,

@@ -12,8 +12,6 @@ export default function Navbar() {
     { to: "/agents", label: t.nav.agents },
     { to: "/comps", label: t.nav.comps },
     { to: "/maps", label: t.nav.maps },
-    { to: "/players", label: t.nav.players },
-    { to: "/matches", label: t.nav.matches },
     { to: "/patches", label: t.nav.patches },
   ];
 
@@ -23,8 +21,10 @@ export default function Navbar() {
         {/* Logo */}
         <NavLink to="/" className="flex items-center gap-3 pr-4 sm:pr-6 border-r border-border-red flex-shrink-0 no-underline group">
           <img
-            src="/logo.png"
+            src="/favicon.svg"
             alt="SpikeData Logo"
+            width={32}
+            height={32}
             className="w-8 h-8 object-contain filter drop-shadow-[0_0_8px_rgba(255,70,85,0.5)] transition-transform duration-300 group-hover:scale-105"
           />
           <span className="font-display text-[17px] font-extrabold tracking-[0.12em] text-white leading-none">

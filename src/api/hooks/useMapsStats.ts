@@ -97,13 +97,40 @@ export function useMapsStats() {
     }
   }, [isLiveDb, isError, setSourceStatus]);
 
+  const { data: apiTeamsData } = useQuery<{ items?: { id: number; name: string; tag?: string; region?: string }[] }>({
+    queryKey: ["api-teams-list"],
+    staleTime: 300000,
+    retry: 1,
+    queryFn: async () => {
+      const { data } = await api.get("/api/v1/teams", { params: { page: 1, page_size: 100 } });
+      return data;
+    },
+  });
+
+  const allTeamsList = useMemo<ProTeamItem[]>(() => {
+    if (apiTeamsData?.items && apiTeamsData.items.length > 0) {
+      const validRegions = new Set<ProTeamItem["region"]>(["americas", "emea", "pacific", "china"]);
+      return apiTeamsData.items
+        .map((t) => {
+          const reg = (t.region || "").toLowerCase() as ProTeamItem["region"];
+          return {
+            id: String(t.id),
+            name: t.name,
+            tag: t.tag || t.name.slice(0, 4).toUpperCase(),
+            region: validRegions.has(reg) ? reg : "americas",
+          };
+        });
+    }
+    return PRO_TEAMS_LIST;
+  }, [apiTeamsData]);
+
   // Available teams filtered by active region
   const availableTeams = useMemo<ProTeamItem[]>(() => {
     if (!filters.region || filters.region === "all") {
-      return PRO_TEAMS_LIST;
+      return allTeamsList;
     }
-    return PRO_TEAMS_LIST.filter((t) => t.region === filters.region);
-  }, [filters.region]);
+    return allTeamsList.filter((t) => t.region === filters.region);
+  }, [allTeamsList, filters.region]);
 
   const maps = useMemo<MapMetrics[]>(() => {
     if (isLiveDb && apiData?.items && Array.isArray(apiData.items)) {
@@ -152,7 +179,7 @@ export function useMapsStats() {
       // If the currently selected team doesn't belong to the new region, reset team to "all"
       let newTeam = prev.team;
       if (region !== "all" && prev.team !== "all") {
-        const teamObj = PRO_TEAMS_LIST.find((t) => t.id === prev.team);
+        const teamObj = allTeamsList.find((t) => t.id === prev.team);
         if (teamObj && teamObj.region !== region) {
           newTeam = "all";
         }

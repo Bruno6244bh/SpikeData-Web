@@ -6,7 +6,7 @@ import TopMapWeek from "@/components/shared/TopMapWeek";
 export default function OverviewPage() {
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-[1fr_340px] gap-5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 items-start">
         {/* Twitch Live */}
         <TwitchPlayer />
 
