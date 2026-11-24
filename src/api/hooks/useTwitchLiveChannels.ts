@@ -77,3 +77,51 @@ export function useTwitchLiveChannels(channels: readonly string[] = VCT_TWITCH_C
     retry: 1,
   });
 }
+
+export interface FallbackStreamerInfo {
+  login: string;
+  displayName: string;
+  title: string | null;
+  viewersCount: number | null;
+  expiresIn: number;
+}
+
+interface BackendFallbackResponse {
+  streamer?: {
+    login?: string;
+    display_name?: string;
+    title?: string | null;
+    viewers?: number | null;
+  } | null;
+  expires_in?: number;
+}
+
+async function fetchFallbackStreamer(): Promise<FallbackStreamerInfo | null> {
+  try {
+    const { data } = await api.get<BackendFallbackResponse>("/api/v1/streams/fallback");
+    const s = data?.streamer;
+    if (!s?.login) return null;
+    return {
+      login: s.login,
+      displayName: s.display_name || s.login,
+      title: s.title ?? null,
+      viewersCount: s.viewers ?? null,
+      expiresIn: data?.expires_in ?? 600,
+    };
+  } catch (err) {
+    console.warn("Could not fetch fallback Twitch streamer from API:", err);
+    return null;
+  }
+}
+
+export function useFallbackTwitchStreamer(enabled: boolean) {
+  return useQuery<FallbackStreamerInfo | null>({
+    queryKey: ["twitch-fallback-streamer"],
+    queryFn: fetchFallbackStreamer,
+    enabled,
+    refetchInterval: 60000,
+    refetchIntervalInBackground: false,
+    staleTime: 15000,
+    retry: 1,
+  });
+}

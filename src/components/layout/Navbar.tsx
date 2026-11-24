@@ -23,7 +23,7 @@ export default function Navbar() {
         {/* Logo */}
         <NavLink to="/" className="flex items-center gap-3 pr-4 sm:pr-6 border-r border-border-red flex-shrink-0 no-underline group">
           <img
-            src="/favicon.svg"
+            src="/logo.png"
             alt="SpikeData Logo"
             width={32}
             height={32}
@@ -41,11 +41,12 @@ export default function Navbar() {
               key={tItem.to}
               to={tItem.to}
               className={({ isActive }) =>
-                `font-display text-[13px] font-semibold tracking-[0.08em] uppercase px-3.5 xl:px-4 py-[18px] no-underline transition-colors duration-200 whitespace-nowrap ${
+                `inline-flex items-center gap-1.5 font-display text-[13px] font-semibold tracking-[0.08em] uppercase px-3.5 xl:px-4 py-[18px] no-underline transition-colors duration-200 whitespace-nowrap ${
                   isActive ? "text-primary border-b-2 border-primary" : "text-muted-fg border-b-2 border-transparent hover:text-fg-dim hover:border-border-red"
                 }`
               }
             >
+              {tItem.icon && <tItem.icon className="w-3.5 h-3.5" />}
               {tItem.label}
             </NavLink>
           ))}

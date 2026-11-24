@@ -12,12 +12,13 @@ import {
   Trophy,
   Zap,
   Plus,
+  Grid3x3,
   type LucideIcon,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { getAgentCdnFallbackPortrait } from "@/lib/assets";
 
-type ModeId = "pickem" | "fantasy" | "guess-player" | "guess-org";
+type ModeId = "valogrid" | "pickem" | "fantasy" | "guess-player" | "guess-org";
 
 interface Match {
   a: string;
@@ -70,9 +71,10 @@ function TeamBadge({ code, color, active }: { code: string; color: string; activ
 export default function ArenaStage() {
   const { t } = useLanguage();
   const a = t.arena;
-  const [mode, setMode] = useState<ModeId>("pickem");
+  const [mode, setMode] = useState<ModeId>("valogrid");
 
   const modes: { id: ModeId; icon: LucideIcon; accent: string; tag: string; title: string; desc: string }[] = [
+    { id: "valogrid", icon: Grid3x3, accent: "#ff4655", tag: a.arcadeTag, title: a.games.valogrid.title, desc: a.games.valogrid.desc },
     { id: "pickem", icon: ListChecks, accent: "#ff4655", tag: a.compTag, title: a.games.pickem.title, desc: a.games.pickem.desc },
     { id: "fantasy", icon: Swords, accent: "#f5a623", tag: a.compTag, title: a.games.fantasy.title, desc: a.games.fantasy.desc },
     { id: "guess-player", icon: Crosshair, accent: "#00d4aa", tag: a.arcadeTag, title: a.games.guessPlayer.title, desc: a.games.guessPlayer.desc },
@@ -184,6 +186,42 @@ export default function ArenaStage() {
             <p className="text-sm text-muted-fg mt-2 max-w-xl">{active.desc}</p>
 
             <div className="mt-5">
+              {mode === "valogrid" && (
+                <div className="grid grid-cols-4 gap-2 max-w-md">
+                  <div className="border border-border-red bg-background/60 p-2 font-mono text-[8px] uppercase text-primary flex items-center justify-center">
+                    3 × 3
+                  </div>
+                  {["LOUD", "SEN", "FNC"].map((col) => (
+                    <div key={col} className="border border-border bg-background/60 p-2 text-center font-display text-xs font-bold text-white">
+                      {col}
+                    </div>
+                  ))}
+                  {[
+                    { row: "BR", cells: ["aspas", "Sacy", null] },
+                    { row: "DUELIST", cells: ["Less", "TenZ", "Derke"] },
+                    { row: "IGL", cells: ["Saadhak", null, "Boaster"] },
+                  ].map((r) => (
+                    <div key={r.row} className="contents">
+                      <div className="border border-border bg-background/60 p-2 flex items-center font-display text-[11px] font-bold text-fg-dim">
+                        {r.row}
+                      </div>
+                      {r.cells.map((cell, idx) => (
+                        <div
+                          key={`${r.row}-${idx}`}
+                          className={`border p-2 text-center font-display text-xs font-bold ${
+                            cell
+                              ? "border-accent/60 bg-accent/10 text-white"
+                              : "border-border/70 bg-background/40 text-muted-fg"
+                          }`}
+                        >
+                          {cell ?? "?"}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {mode === "pickem" && (
                 <div className="space-y-2">
                   <div className="font-mono text-[9px] text-muted-fg tracking-[0.18em] uppercase">

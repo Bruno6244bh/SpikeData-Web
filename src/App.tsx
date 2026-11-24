@@ -15,6 +15,11 @@ const CompsPage = lazy(() => import("@/pages/CompsPage"));
 const MapsPage = lazy(() => import("@/pages/MapsPage"));
 const PatchesPage = lazy(() => import("@/pages/PatchesPage"));
 const ArenaPage = lazy(() => import("@/pages/ArenaPage"));
+const ValoGridPage = lazy(() => import("@/pages/arena/ValoGridPage"));
+const GuessPlayerPage = lazy(() => import("@/pages/arena/GuessPlayerPage"));
+const GuessOrgPage = lazy(() => import("@/pages/arena/GuessOrgPage"));
+const PickemPage = lazy(() => import("@/pages/arena/PickemPage"));
+const FantasyPage = lazy(() => import("@/pages/arena/FantasyPage"));
 const PlayerDetailPage = lazy(() => import("@/pages/PlayerDetailPage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 
@@ -49,6 +54,11 @@ export default function App() {
                   <Route path="/maps" element={<MapsPage />} />
                   <Route path="/patches" element={<PatchesPage />} />
                   <Route path="/arena" element={<ArenaPage />} />
+                  <Route path="/arena/valogrid" element={<ValoGridPage />} />
+                  <Route path="/arena/guess-player" element={<GuessPlayerPage />} />
+                  <Route path="/arena/guess-org" element={<GuessOrgPage />} />
+                  <Route path="/arena/pickem" element={<PickemPage />} />
+                  <Route path="/arena/fantasy" element={<FantasyPage />} />
                   <Route path="/arena/*" element={<Navigate to="/arena" replace />} />
                   <Route path="/players" element={<Navigate to="/" replace />} />
                   <Route path="/players/:id" element={<PlayerDetailPage />} />

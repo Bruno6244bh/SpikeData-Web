@@ -5,6 +5,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import {
   VCT_CHANNELS_LIST,
   useTwitchLiveChannels,
+  useFallbackTwitchStreamer,
 } from "@/api/hooks/useTwitchLiveChannels";
 
 declare global {
@@ -20,10 +21,15 @@ export default function TwitchPlayer() {
   const { t } = useLanguage();
   const { data: liveStatus } = useTwitchLiveChannels();
 
+  const allOfficialOffline =
+    Boolean(liveStatus) && VCT_CHANNELS_LIST.every((c) => !liveStatus?.[c.id]?.isLive);
+  const { data: fallbackStreamer } = useFallbackTwitchStreamer(allOfficialOffline);
+
   const [twitchChannel, setTwitchChannel] = useState<string>("valorant_americas");
   const [hasManuallySelected, setHasManuallySelected] = useState<boolean>(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<any>(null);
+  const lastFallbackLoginRef = useRef<string | null>(null);
 
   // Twitch embeds require FQDN or localhost/127.0.0.1.
   // Raw LAN IP addresses (e.g. 172.18.x.x, 192.168.x.x) are rejected by Twitch's security policies.
@@ -32,19 +38,44 @@ export default function TwitchPlayer() {
   const isRawIp = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(currentHostname);
   const isUnsupportedIp = isRawIp && currentHostname !== "127.0.0.1";
 
-  // Auto-select first online channel when live data loads or updates (if user hasn't manually chosen)
+  // Auto-select first online official channel, or fallback BR Valorant streamer when all official channels are offline.
+  // Also rotate smoothly when the 10-minute backend fallback rotates while the user is watching the fallback stream.
   useEffect(() => {
-    if (!liveStatus || hasManuallySelected) return;
+    if (!liveStatus) return;
 
-    // Find the first channel that is currently live
     const liveChannelConfig = VCT_CHANNELS_LIST.find((c) => liveStatus[c.id]?.isLive);
-
-    if (liveChannelConfig && liveChannelConfig.id !== twitchChannel) {
-      setTwitchChannel(liveChannelConfig.id);
+    if (liveChannelConfig) {
+      if (!hasManuallySelected && liveChannelConfig.id !== twitchChannel) {
+        setTwitchChannel(liveChannelConfig.id);
+      }
+      return;
     }
-  }, [liveStatus, hasManuallySelected, twitchChannel]);
 
-  const activeStreamInfo = liveStatus?.[twitchChannel];
+    if (allOfficialOffline && fallbackStreamer?.login) {
+      const prevFallback = lastFallbackLoginRef.current;
+      const isWatchingPrevFallback =
+        prevFallback !== null && twitchChannel.toLowerCase() === prevFallback.toLowerCase();
+
+      if (!hasManuallySelected || isWatchingPrevFallback) {
+        if (twitchChannel.toLowerCase() !== fallbackStreamer.login.toLowerCase()) {
+          setTwitchChannel(fallbackStreamer.login);
+        }
+      }
+      lastFallbackLoginRef.current = fallbackStreamer.login;
+    }
+  }, [liveStatus, hasManuallySelected, twitchChannel, allOfficialOffline, fallbackStreamer]);
+
+  const isFallbackSelected =
+    Boolean(fallbackStreamer?.login) &&
+    twitchChannel.toLowerCase() === fallbackStreamer!.login.toLowerCase();
+
+  const activeStreamInfo = isFallbackSelected
+    ? {
+        isLive: true,
+        title: fallbackStreamer!.title,
+        viewersCount: fallbackStreamer!.viewersCount,
+      }
+    : liveStatus?.[twitchChannel];
   const isCurrentChannelLive = activeStreamInfo?.isLive ?? false;
 
   // Initialize or update Twitch Player via the Official JavaScript Interactive SDK
@@ -164,6 +195,25 @@ export default function TwitchPlayer() {
 
         {/* Quick channel buttons */}
         <div className="flex items-center gap-1.5 flex-shrink-0">
+          {allOfficialOffline && fallbackStreamer && (
+            <button
+              onClick={() => handleSelectChannel(fallbackStreamer.login)}
+              className={`font-mono text-[10px] px-2.5 py-1 cursor-pointer border rounded-xs transition-all duration-200 flex items-center gap-1.5 max-w-[140px] ${
+                isFallbackSelected
+                  ? "border-amber-400 bg-amber-400 text-black font-bold shadow-[0_0_12px_rgba(245,158,11,0.6)]"
+                  : "border-amber-400/70 bg-amber-500/15 text-amber-300 font-semibold hover:bg-amber-500/25 hover:border-amber-400 shadow-[0_0_6px_rgba(245,158,11,0.2)]"
+              }`}
+              style={{ letterSpacing: "0.03em" }}
+              title={`twitch.tv/${fallbackStreamer.login} (${fallbackStreamer.viewersCount ?? 0} ${t.twitch.viewers})`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
+                  isFallbackSelected ? "bg-black animate-pulse" : "bg-amber-400 animate-pulse"
+                }`}
+              />
+              <span className="truncate">{fallbackStreamer.displayName}</span>
+            </button>
+          )}
           {VCT_CHANNELS_LIST.map((item) => {
             const isLive = liveStatus?.[item.id]?.isLive ?? false;
             const isSelected = twitchChannel.toLowerCase() === item.id.toLowerCase();
@@ -272,8 +322,14 @@ export default function TwitchPlayer() {
           ) : (
             <span>{t.twitch.officialBroadcast} · {twitchChannel}</span>
           )}
-          {activeStreamInfo?.viewersCount ? (
-            <span className="font-mono text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 rounded">
+          {activeStreamInfo?.viewersCount != null ? (
+            <span
+              className={`font-mono text-[10px] px-1.5 py-0.5 rounded border ${
+                isFallbackSelected
+                  ? "text-amber-300 bg-amber-500/10 border-amber-400/30"
+                  : "text-emerald-400 bg-emerald-500/10 border-emerald-500/30"
+              }`}
+            >
               {activeStreamInfo.viewersCount.toLocaleString()} {t.twitch.viewers}
             </span>
           ) : null}

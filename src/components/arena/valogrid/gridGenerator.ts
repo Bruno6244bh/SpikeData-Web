@@ -1,0 +1,190 @@
+import type {
+  GameMode,
+  GeneratedBoard,
+  LegendCategory,
+  ValoGridOrganization,
+  ValoGridPlayer,
+} from "@/types/arena";
+import { buildLegendCategories } from "./categories";
+
+function hashString(str: string): number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function createRng(seedStr: string): () => number {
+  let state = hashString(seedStr);
+  return () => {
+    state |= 0;
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleWithRng<T>(items: T[], rng: () => number): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+export function getTodaySeed(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `DAILY-${y}-${m}-${d}`;
+}
+
+export function getRandomSeed(): string {
+  return `VCT-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+}
+
+export function areCategoriesCompatible(
+  catA: LegendCategory,
+  catB: LegendCategory
+): boolean {
+  if (catA.id === catB.id) return false;
+  if (catA.family === catB.family && !catA.allowSameFamilyIntersection) return false;
+  if (catA.family === "ROLE" && catB.family === "ROLE") return false;
+  return true;
+}
+
+function buildValidMatrix(
+  rows: [LegendCategory, LegendCategory, LegendCategory],
+  cols: [LegendCategory, LegendCategory, LegendCategory],
+  players: ValoGridPlayer[]
+): { matrix: ValoGridPlayer[][][]; total: number; valid: boolean } {
+  const matrix: ValoGridPlayer[][][] = [[], [], []];
+  let total = 0;
+
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      if (!areCategoriesCompatible(rows[r], cols[c])) {
+        return { matrix, total: 0, valid: false };
+      }
+      const matches = players.filter((p) => rows[r].match(p) && cols[c].match(p));
+      if (matches.length === 0) {
+        return { matrix, total: 0, valid: false };
+      }
+      matrix[r][c] = matches;
+      total += matches.length;
+    }
+  }
+
+  // Garante existência de 9 jogadores distintos (matching guloso)
+  const cellsOrder = [0, 1, 2]
+    .flatMap((r) => [0, 1, 2].map((c) => ({ r, c, count: matrix[r][c].length })))
+    .sort((a, b) => a.count - b.count);
+
+  const used = new Set<string>();
+  for (const cell of cellsOrder) {
+    const pick = matrix[cell.r][cell.c].find((p) => !used.has(p.id));
+    if (!pick) return { matrix, total: 0, valid: false };
+    used.add(pick.id);
+  }
+
+  return { matrix, total, valid: true };
+}
+
+export function generateTacticalGrid(params: {
+  mode: GameMode;
+  seed?: string;
+  players: ValoGridPlayer[];
+  orgs: ValoGridOrganization[];
+}): GeneratedBoard {
+  const { mode, players, orgs } = params;
+  const seed = params.seed ?? (mode === "DAILY" ? getTodaySeed() : getRandomSeed());
+  const rng = createRng(seed);
+  const allCategories = buildLegendCategories(players, orgs);
+
+  const maxAttempts = 250;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const pool = shuffleWithRng(allCategories, rng);
+    if (pool.length < 6) break;
+
+    const rows = [pool[0], pool[1], pool[2]] as [LegendCategory, LegendCategory, LegendCategory];
+    const cols = [pool[3], pool[4], pool[5]] as [LegendCategory, LegendCategory, LegendCategory];
+
+    const check = buildValidMatrix(rows, cols, players);
+    if (check.valid) {
+      return {
+        seed,
+        mode,
+        rows,
+        cols,
+        validPlayersByCell: check.matrix,
+        totalPossibleCombinations: check.total,
+      };
+    }
+  }
+
+  // Fallback seguro caso o pool seja pequeno: busca exaustiva determinística
+  const n = allCategories.length;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      for (let k = j + 1; k < n; k++) {
+        const rows = [allCategories[i], allCategories[j], allCategories[k]] as [
+          LegendCategory,
+          LegendCategory,
+          LegendCategory,
+        ];
+        const rest = allCategories.filter((_, idx) => idx !== i && idx !== j && idx !== k);
+        for (let a = 0; a < rest.length; a++) {
+          for (let b = a + 1; b < rest.length; b++) {
+            for (let c = b + 1; c < rest.length; c++) {
+              const cols = [rest[a], rest[b], rest[c]] as [
+                LegendCategory,
+                LegendCategory,
+                LegendCategory,
+              ];
+              const check = buildValidMatrix(rows, cols, players);
+              if (check.valid) {
+                return {
+                  seed,
+                  mode,
+                  rows,
+                  cols,
+                  validPlayersByCell: check.matrix,
+                  totalPossibleCombinations: check.total,
+                };
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const fallbackCats = allCategories.slice(0, 6);
+  const rows = [fallbackCats[0], fallbackCats[1], fallbackCats[2]] as [
+    LegendCategory,
+    LegendCategory,
+    LegendCategory,
+  ];
+  const cols = [fallbackCats[3], fallbackCats[4], fallbackCats[5]] as [
+    LegendCategory,
+    LegendCategory,
+    LegendCategory,
+  ];
+  const matrix = [0, 1, 2].map((r) =>
+    [0, 1, 2].map((c) => players.filter((p) => rows[r]?.match(p) && cols[c]?.match(p)))
+  );
+
+  return {
+    seed,
+    mode,
+    rows,
+    cols,
+    validPlayersByCell: matrix,
+    totalPossibleCombinations: matrix.flat().reduce((acc, list) => acc + list.length, 0),
+  };
+}

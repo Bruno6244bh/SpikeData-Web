@@ -364,3 +364,21 @@ body {
     animation: none;
   }
 }
+
+/* ValoGrid tactical utilities */
+.font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.tactical-red-grid {
+  background-color: #12090c;
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(255, 70, 85, 0.16) 0%, rgba(18, 9, 12, 0.96) 72%),
+    linear-gradient(to right, rgba(255, 70, 85, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 70, 85, 0.07) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px;
+}
+
+.hero-crimson-glow {
+  background: linear-gradient(90deg, rgba(255, 70, 85, 0.08) 0%, rgba(16, 18, 24, 0.85) 45%, rgba(9, 10, 13, 1) 100%);
+}

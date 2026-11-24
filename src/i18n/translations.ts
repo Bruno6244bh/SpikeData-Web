@@ -498,6 +498,11 @@ export const translations = {
           desc: "Build a 5-man roster under budget and earn points from real VCT performances.",
           tag: "SEASON",
         },
+        valogrid: {
+          title: "VALOGRID",
+          desc: "3×3 tactical bingo. Cross orgs, roles, regions and titles to fill all 9 cells in 11 tries.",
+          tag: "ARCADE",
+        },
       },
     },
     dataSources: {
@@ -1127,6 +1132,11 @@ export const translations = {
           title: "FANTASY LEAGUE",
           desc: "Monte um time de 5 jogadores dentro do orçamento e pontue com o desempenho real no VCT.",
           tag: "TEMPORADA",
+        },
+        valogrid: {
+          title: "VALOGRID",
+          desc: "Bingo tático 3×3. Cruze orgs, funções, regiões e títulos para completar as 9 células em 11 tentativas.",
+          tag: "ARCADE",
         },
       },
     },
