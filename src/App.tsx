@@ -1,5 +1,5 @@
 import { Suspense, lazy } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { DataSourceProvider } from "@/context/DataSourceContext";
 import Navbar from "@/components/layout/Navbar";
@@ -14,6 +14,8 @@ const AgentsPage = lazy(() => import("@/pages/AgentsPage"));
 const CompsPage = lazy(() => import("@/pages/CompsPage"));
 const MapsPage = lazy(() => import("@/pages/MapsPage"));
 const PatchesPage = lazy(() => import("@/pages/PatchesPage"));
+const ArenaPage = lazy(() => import("@/pages/ArenaPage"));
+const PlayerDetailPage = lazy(() => import("@/pages/PlayerDetailPage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 
 function PageLoader() {
@@ -46,6 +48,10 @@ export default function App() {
                   <Route path="/comps" element={<CompsPage />} />
                   <Route path="/maps" element={<MapsPage />} />
                   <Route path="/patches" element={<PatchesPage />} />
+                  <Route path="/arena" element={<ArenaPage />} />
+                  <Route path="/arena/*" element={<Navigate to="/arena" replace />} />
+                  <Route path="/players" element={<Navigate to="/" replace />} />
+                  <Route path="/players/:id" element={<PlayerDetailPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </Suspense>

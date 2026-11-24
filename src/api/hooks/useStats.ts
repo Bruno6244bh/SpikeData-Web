@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
 import type { PaginatedResponse, TournamentResponse, PlayerResponse } from "@/api/types";
-import { MOCK_TOURNAMENT_COUNT, MOCK_PLAYER_COUNT } from "@/api/mockData";
 
 export function useTournamentCount() {
   return useQuery<PaginatedResponse<TournamentResponse>>({
@@ -12,6 +11,7 @@ export function useTournamentCount() {
         return data;
       } catch (err) {
         console.warn("[SpikeData API] Fail fetching tournament count, using fallback mock data:", err);
+        const { MOCK_TOURNAMENT_COUNT } = await import("@/api/mockData");
         return MOCK_TOURNAMENT_COUNT;
       }
     },
@@ -28,6 +28,7 @@ export function usePlayerCount() {
         return data;
       } catch (err) {
         console.warn("[SpikeData API] Fail fetching player count, using fallback mock data:", err);
+        const { MOCK_PLAYER_COUNT } = await import("@/api/mockData");
         return MOCK_PLAYER_COUNT;
       }
     },

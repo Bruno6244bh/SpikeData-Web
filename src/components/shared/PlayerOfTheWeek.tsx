@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { usePlayerOfTheWeek } from "@/api/hooks/useStats";
 import { getApiAssetUrl } from "@/api/types";
 import Skeleton from "@/components/ui/Skeleton";
@@ -93,12 +95,19 @@ export default function PlayerOfTheWeek() {
         </div>
 
         {/* Name overlay */}
-        <div className="absolute bottom-3.5 left-3.5 max-w-[210px]">
-          <div className="font-display text-[26px] font-extrabold text-white leading-none tracking-[0.02em] truncate">{playerName}</div>
+        <Link
+          to={`/players/${p.vlr_id || p.id}`}
+          className="absolute bottom-3.5 left-3.5 max-w-[210px] group/player no-underline z-10"
+          title="Ver perfil do atleta"
+        >
+          <div className="font-display text-[26px] font-extrabold text-white leading-none tracking-[0.02em] truncate group-hover/player:text-primary transition-colors flex items-center gap-1">
+            <span>{playerName}</span>
+            <ArrowRight className="w-4 h-4 opacity-0 group-hover/player:opacity-100 transition-opacity text-primary flex-shrink-0" />
+          </div>
           <div className="font-mono text-[10px] text-primary mt-0.5 tracking-[0.08em] truncate">
             {team ? team.name : p.country ?? "—"}
           </div>
-        </div>
+        </Link>
 
         {/* Org Logo */}
         {team && (

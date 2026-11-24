@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { Gamepad2, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import LanguageSwitch from "./LanguageSwitch";
 import LiveDataBadge from "./LiveDataBadge";
@@ -7,12 +8,13 @@ import NavbarSearch from "./NavbarSearch";
 export default function Navbar() {
   const { t } = useLanguage();
 
-  const tabs = [
+  const tabs: { to: string; label: string; icon?: LucideIcon }[] = [
     { to: "/", label: t.nav.overview },
     { to: "/agents", label: t.nav.agents },
     { to: "/comps", label: t.nav.comps },
     { to: "/maps", label: t.nav.maps },
     { to: "/patches", label: t.nav.patches },
+    { to: "/arena", label: t.nav.arena, icon: Gamepad2 },
   ];
 
   return (
