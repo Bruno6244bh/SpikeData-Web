@@ -9,8 +9,6 @@ import {
   type MapFilterState,
   type ProTeamItem,
 } from "../mockMapsData";
-import { useApiTeams } from "./useApiTeams";
-import { deriveRegionFromCountry } from "@/lib/constants";
 import { useDataSource } from "@/context/DataSourceContext";
 
 export interface MapFiltersState extends MapFilterState {}
@@ -28,7 +26,6 @@ export interface MapsStatsSummary {
 
 export function useMapsStats() {
   const { setSourceStatus } = useDataSource();
-  const { data: apiTeams } = useApiTeams({ page_size: 100 });
   const [searchParams] = useSearchParams();
   const urlSearch = searchParams.get("search") || searchParams.get("q") || "";
 
@@ -100,26 +97,40 @@ export function useMapsStats() {
     }
   }, [isLiveDb, isError, setSourceStatus]);
 
-  // All tracked teams, live from the API when available (falls back to static list)
-  const allTeams = useMemo<ProTeamItem[]>(() => {
-    if (apiTeams && apiTeams.length > 0) {
-      return apiTeams.map((team) => ({
-        id: team.name,
-        name: team.name,
-        tag: team.tag || team.name.slice(0, 3).toUpperCase(),
-        region: deriveRegionFromCountry(team.country) || "americas",
-      }));
+  const { data: apiTeamsData } = useQuery<{ items?: { id: number; name: string; tag?: string; region?: string }[] }>({
+    queryKey: ["api-teams-list"],
+    staleTime: 300000,
+    retry: 1,
+    queryFn: async () => {
+      const { data } = await api.get("/api/v1/teams", { params: { page: 1, page_size: 100 } });
+      return data;
+    },
+  });
+
+  const allTeamsList = useMemo<ProTeamItem[]>(() => {
+    if (apiTeamsData?.items && apiTeamsData.items.length > 0) {
+      const validRegions = new Set<ProTeamItem["region"]>(["americas", "emea", "pacific", "china"]);
+      return apiTeamsData.items
+        .map((t) => {
+          const reg = (t.region || "").toLowerCase() as ProTeamItem["region"];
+          return {
+            id: String(t.id),
+            name: t.name,
+            tag: t.tag || t.name.slice(0, 4).toUpperCase(),
+            region: validRegions.has(reg) ? reg : "americas",
+          };
+        });
     }
     return PRO_TEAMS_LIST;
-  }, [apiTeams]);
+  }, [apiTeamsData]);
 
   // Available teams filtered by active region
   const availableTeams = useMemo<ProTeamItem[]>(() => {
     if (!filters.region || filters.region === "all") {
-      return allTeams;
+      return allTeamsList;
     }
-    return allTeams.filter((t) => t.region === filters.region);
-  }, [allTeams, filters.region]);
+    return allTeamsList.filter((t) => t.region === filters.region);
+  }, [allTeamsList, filters.region]);
 
   const maps = useMemo<MapMetrics[]>(() => {
     if (isLiveDb && apiData?.items && Array.isArray(apiData.items)) {
@@ -168,7 +179,7 @@ export function useMapsStats() {
       // If the currently selected team doesn't belong to the new region, reset team to "all"
       let newTeam = prev.team;
       if (region !== "all" && prev.team !== "all") {
-        const teamObj = allTeams.find((t) => t.id === prev.team);
+        const teamObj = allTeamsList.find((t) => t.id === prev.team);
         if (teamObj && teamObj.region !== region) {
           newTeam = "all";
         }

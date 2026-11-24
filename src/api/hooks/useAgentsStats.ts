@@ -2,10 +2,12 @@ import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
-import type { AgentStatsItem, AgentStatsListResponse } from "@/api/types";
-import { getCalculatedAgentStats } from "../mockAgentsData";
-import type { AgentRole, AgentStatMetrics } from "../mockAgentsData";
-import { getAgentCdnFallbackIcon, getAgentCdnFallbackPortrait } from "@/lib/assets";
+import {
+  getCalculatedAgentStats,
+  getTopTeamCompositions,
+  VALORANT_AGENTS,
+} from "../mockAgentsData";
+import type { AgentStatMetrics, TeamComposition } from "../mockAgentsData";
 import { useDataSource } from "@/context/DataSourceContext";
 
 export interface FilterState {
@@ -17,51 +19,9 @@ export interface FilterState {
   timeRange: string;
 }
 
-function getRoleColor(role: string): string {
-  switch (role.toLowerCase()) {
-    case "duelist":
-      return "#ff7300";
-    case "initiator":
-      return "#38bdf8";
-    case "controller":
-      return "#a855f7";
-    case "sentinel":
-      return "#facc15";
-    default:
-      return "#ff4655";
-  }
-}
-
-function toAgentMetrics(item: AgentStatsItem): AgentStatMetrics {
-  const role = (item.role ? item.role.charAt(0).toUpperCase() + item.role.slice(1).toLowerCase() : "Duelist") as AgentRole;
-  const agentId = item.agent_id || item.agentId || item.name.toLowerCase();
-  const iconUrl = item.icon_url || item.iconUrl || getAgentCdnFallbackIcon(item.name);
-  const portraitUrl = item.portrait_url || item.portraitUrl || getAgentCdnFallbackPortrait(item.name);
-
-  return {
-    apiId: item.id,
-    agentId,
-    name: item.name,
-    role,
-    rolePt: item.role_pt || item.rolePt || role,
-    portraitUrl,
-    iconUrl,
-    assetPath: iconUrl,
-    accentColor: getRoleColor(role),
-    pickRate: Number(item.pick_rate ?? item.pickRate ?? 0),
-    winRate: Number(item.win_rate ?? item.winRate ?? 0),
-    totalMatches: Number(item.total_matches ?? item.totalMatches ?? 0),
-    kdRatio: Number(item.kd_ratio ?? item.kdRatio ?? 0),
-    acs: Math.round(Number(item.acs ?? 0)),
-    killsPerRound: Number(item.kills_per_round ?? item.killsPerRound ?? 0),
-    firstKillsPerRound: Number(item.first_kills_per_round ?? item.firstKillsPerRound ?? 0),
-    kastPercent: Number(item.kast_percent ?? item.kastPercent ?? 0),
-    clutchPercent: Number(item.clutch_percent ?? item.clutchPercent ?? 0),
-    atkWinRate: Number(item.atk_win_rate ?? item.atkWinRate ?? 0),
-    defWinRate: Number(item.def_win_rate ?? item.defWinRate ?? 0),
-    topPlayer: "—",
-    mostPlayedMap: item.most_played_map || item.mostPlayedMap || "—",
-  };
+interface AgentStatsApiResponse {
+  items?: AgentStatMetrics[];
+  total_matches_analyzed?: number;
 }
 
 export function useAgentsStats() {
@@ -85,86 +45,85 @@ export function useAgentsStats() {
     }
   }, [searchParams]);
 
-  const queryParams = useMemo(() => {
-    const params: Record<string, string | number> = {};
-
-    if (filters.role && filters.role !== "all") params.role = filters.role;
-    if (filters.map && filters.map !== "all") params.map = filters.map;
-    if (filters.region && filters.region !== "all") params.region = filters.region;
-
-    if (filters.tournament && filters.tournament !== "all") {
-      const numericId = Number(filters.tournament);
-      if (!isNaN(numericId) && String(numericId) === filters.tournament) {
-        params.tournament_id = numericId;
-      } else {
-        params.tournament = filters.tournament;
-      }
-    }
-
-    if (/^\d{4}$/.test(filters.timeRange)) {
-      params.year = Number(filters.timeRange);
-    }
-
-    if (filters.search && filters.search.trim()) {
-      params.search = filters.search.trim();
-    }
-
-    return params;
-  }, [filters]);
-
-  const { data: apiData, isLoading, isError } = useQuery<AgentStatsListResponse>({
-    queryKey: ["stats-agents", queryParams],
-    queryFn: async () => {
-      const { data } = await api.get<AgentStatsListResponse>("/api/v1/stats/agents", {
-        params: queryParams,
-      });
-      return data;
-    },
+  const { data: apiData, isLoading, isError } = useQuery<AgentStatsApiResponse>({
+    queryKey: ["agents-stats", filters.role, filters.map, filters.tournament, filters.region, filters.timeRange],
     staleTime: 60000,
     retry: 1,
+    queryFn: async () => {
+      const params: Record<string, string> = {};
+      if (filters.role !== "all") params.role = filters.role;
+      if (filters.map !== "all") params.map = filters.map;
+      if (filters.tournament !== "all") params.tournament = filters.tournament;
+      if (filters.region !== "all") params.region = filters.region;
+      if (filters.timeRange) params.time_range = filters.timeRange;
+
+      const { data } = await api.get<AgentStatsApiResponse>("/api/v1/stats/agents", { params });
+      return data;
+    },
   });
 
-  const isLiveDb = Boolean(apiData && !isError && Array.isArray(apiData.items));
+  const isLiveDb = Boolean(apiData?.items && apiData.items.length > 0 && !isError);
 
   useEffect(() => {
     if (isLiveDb) {
-      setSourceStatus("agentsStats", "live", {
-        endpoint: "/api/v1/stats/agents",
+      setSourceStatus("agents", "live", {
         details: {
-          en: "Live individual agent aggregation from match database",
-          pt: "Agregação individual de agentes em tempo real do banco de partidas",
+          en: "Agent stats aggregated live from Supabase match data",
+          pt: "Estatísticas de agentes agregadas em tempo real do Supabase",
         },
       });
     } else if (isError) {
-      setSourceStatus("agentsStats", "mock", {
-        endpoint: "/api/v1/stats/agents",
+      setSourceStatus("agents", "mock", {
         details: {
-          en: "API endpoint unavailable - using simulated in-memory agent stats",
-          pt: "Endpoint da API indisponível - usando estatísticas simuladas de agentes",
+          en: "API offline - using fallback agent stats",
+          pt: "API offline - usando estatísticas simuladas de agentes",
         },
       });
     }
   }, [isLiveDb, isError, setSourceStatus]);
 
   const agentStats = useMemo<AgentStatMetrics[]>(() => {
-    if (isLiveDb && apiData?.items) {
-      return apiData.items.map(toAgentMetrics).sort((a, b) => b.pickRate - a.pickRate);
-    }
-    return getCalculatedAgentStats(
-      filters.role,
-      filters.map,
-      filters.tournament,
-      filters.region,
-      filters.timeRange
+    const baseList = isLiveDb && apiData?.items
+      ? apiData.items
+      : getCalculatedAgentStats(
+          filters.role,
+          filters.map,
+          filters.tournament,
+          filters.region,
+          filters.timeRange
+        );
+
+    if (!filters.search.trim()) return baseList;
+    const q = filters.search.toLowerCase();
+    return baseList.filter(
+      (a) => a.name.toLowerCase().includes(q) || (a.rolePt || "").toLowerCase().includes(q)
     );
   }, [isLiveDb, apiData, filters]);
+
+  const teamCompositions = useMemo<TeamComposition[]>(() => {
+    return getTopTeamCompositions(filters.role, filters.map, filters.tournament, filters.region);
+  }, [filters]);
+
+  const allRosterAgents = useMemo(() => {
+    return VALORANT_AGENTS.filter((agent) => {
+      if (filters.role !== "all" && agent.role !== filters.role) {
+        return false;
+      }
+      if (filters.search.trim()) {
+        const q = filters.search.toLowerCase();
+        return agent.name.toLowerCase().includes(q) || agent.rolePt.toLowerCase().includes(q);
+      }
+      return true;
+    });
+  }, [filters.role, filters.search]);
 
   return {
     filters,
     setFilters,
     agentStats,
+    teamCompositions,
+    allRosterAgents,
     isLoading,
-    isError,
     isLiveDb,
     setRoleFilter: (role: string) => setFilters((prev) => ({ ...prev, role })),
     setMapFilter: (map: string) => setFilters((prev) => ({ ...prev, map })),

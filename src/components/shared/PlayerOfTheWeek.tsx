@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { usePlayerOfTheWeek } from "@/api/hooks/useStats";
+import { getApiAssetUrl } from "@/api/types";
 import Skeleton from "@/components/ui/Skeleton";
 import { useLanguage } from "@/context/LanguageContext";
-import { getTeamLogoUrl, getPlayerPhotoUrl } from "@/lib/assets";
+import { getTeamLogoUrl } from "@/lib/assets";
 import { formatRating } from "@/lib/formatters";
-import { ArrowRight } from "lucide-react";
 
 export default function PlayerOfTheWeek() {
   const { t } = useLanguage();
   const { data, isLoading } = usePlayerOfTheWeek();
   const [logoError, setLogoError] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
 
   if (isLoading) {
     return (
@@ -41,6 +41,7 @@ export default function PlayerOfTheWeek() {
 
   const p = data.player;
   const playerName = p.ign || p.name || t.playerOfWeek.defaultPlayer;
+  const playerPhotoUrl = p.photo_url ? getApiAssetUrl(p.photo_url) : "";
   const team = data.team;
   const teamLogo = getTeamLogoUrl(team?.logo_url || team?.logo_path);
   const stats = data.stats;
@@ -63,10 +64,12 @@ export default function PlayerOfTheWeek() {
     <div className="clip-card bg-card border border-border-red overflow-hidden relative">
       {/* Background photo */}
       <div className="relative h-40 overflow-hidden">
-        {p.photo_url ? (
+        {playerPhotoUrl && !photoError ? (
           <img
-            src={getPlayerPhotoUrl(p.photo_url)}
+            src={playerPhotoUrl}
             alt={playerName}
+            loading="lazy"
+            onError={() => setPhotoError(true)}
             className="w-full h-full object-cover object-top brightness-[0.35] saturate-50"
           />
         ) : (
@@ -90,19 +93,12 @@ export default function PlayerOfTheWeek() {
         </div>
 
         {/* Name overlay */}
-        <Link
-          to={`/players/${p.vlr_id || p.id}`}
-          className="absolute bottom-3.5 left-3.5 max-w-[210px] group/player no-underline z-10"
-          title="Ver perfil do atleta"
-        >
-          <div className="font-display text-[26px] font-extrabold text-white leading-none tracking-[0.02em] truncate group-hover/player:text-primary transition-colors flex items-center gap-1">
-            <span>{playerName}</span>
-            <ArrowRight className="w-4 h-4 opacity-0 group-hover/player:opacity-100 transition-opacity text-primary flex-shrink-0" />
-          </div>
+        <div className="absolute bottom-3.5 left-3.5 max-w-[210px]">
+          <div className="font-display text-[26px] font-extrabold text-white leading-none tracking-[0.02em] truncate">{playerName}</div>
           <div className="font-mono text-[10px] text-primary mt-0.5 tracking-[0.08em] truncate">
             {team ? team.name : p.country ?? "—"}
           </div>
-        </Link>
+        </div>
 
         {/* Org Logo */}
         {team && (
@@ -141,23 +137,13 @@ export default function PlayerOfTheWeek() {
       </div>
 
       {/* Stats footer */}
-      <div className="px-4 py-2.5 border-t border-white/4 flex items-center justify-between">
-        <div className="flex flex-col min-w-0">
-          <div className="flex items-center gap-2.5 mb-0.5">
-            <span className="font-display text-[13px] font-bold text-accent">{stats?.maps_won ?? 0} {t.playerOfWeek.mapWins}</span>
-          </div>
-          <div className="font-mono text-[9px] text-muted-fg leading-relaxed truncate">
-            {stats?.clutches ?? 0} {t.playerOfWeek.clutches} · {multikillsStr}
-          </div>
+      <div className="px-4 py-2.5 border-t border-white/4">
+        <div className="flex items-center gap-2.5 mb-1.5">
+          <span className="font-display text-[13px] font-bold text-accent">{stats?.maps_won ?? 0} {t.playerOfWeek.mapWins}</span>
         </div>
-
-        <Link
-          to={`/players/${p.vlr_id || p.id}`}
-          className="inline-flex items-center gap-1 font-display text-[11px] font-extrabold text-muted-fg hover:text-primary uppercase tracking-wider transition-colors ml-2 flex-shrink-0"
-        >
-          <span>Perfil</span>
-          <ArrowRight className="w-3 h-3" />
-        </Link>
+        <div className="font-mono text-[9px] text-muted-fg leading-relaxed">
+          {stats?.clutches ?? 0} {t.playerOfWeek.clutches} · {multikillsStr}
+        </div>
       </div>
     </div>
   );
