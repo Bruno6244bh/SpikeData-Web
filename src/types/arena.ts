@@ -41,7 +41,6 @@ export interface ValoGridPlayer {
   championsYears: number[];
   playedIn2021: boolean;
   debutEra: "PRE_FRANCHISE" | "FRANCHISE";
-  priorEsport?: "CS" | "OVERWATCH" | null;
   notableTeammates: string[];
   stats: {
     acs: number;
@@ -56,6 +55,7 @@ export interface ValoGridPoolResponse {
   orgs: ValoGridOrganization[];
   totalPlayers: number;
   totalOrgs: number;
+  isFallback?: boolean;
 }
 
 export type CategoryFamily =
@@ -75,8 +75,7 @@ export type CategoryFamily =
   | "VETERAN_2021"
   | "ROOKIE_FRANCHISE"
   | "JOURNEYMAN_3ORGS"
-  | "CHAMPIONS_3X"
-  | "PRIOR_ESPORT";
+  | "CHAMPIONS_3X";
 
 export interface LegendCategory {
   id: string;

@@ -49,7 +49,21 @@ Para detalhes completos de arquitetura, rotas, hooks e componentes, consulte [`D
 
 ---
 
+## To-Do
+
+### Arena
+- [ ] **ValoGrid — Categoria `PRIOR_ESPORT` (ex-CS / ex-Overwatch):** Adicionar coluna/tabela auxiliar para metadados externos ao VLR.gg (não coletados pelo scraper atual) e reabilitar a categoria no gerador de tabuleiros.
+
+---
+
 ## Changelog
+
+### v1.02 — 2026-11-25
+- **ValoGrid & Autenticação API**: Configurado envio do header `X-API-Key` via `VITE_API_KEY` em [`client.ts`](./src/api/client.ts), timeout estendido e flag `isFallback` em [`useArena.ts`](./src/api/hooks/useArena.ts), banner de modo offline com botão de reconexão em [`ValoGridPage.tsx`](./src/pages/arena/ValoGridPage.tsx), ordenação por relevância na busca de jogadores em [`PlayerSearchModal.tsx`](./src/components/arena/valogrid/PlayerSearchModal.tsx), novas categorias baseadas na DB em [`categories.ts`](./src/components/arena/valogrid/categories.ts) e remoção de `priorEsport` / `PRIOR_ESPORT`.
+- **ValoGrid — Otimização e Curadoria de Categorias**:
+  - Pré-computação de interseções e fallback limitado em [`gridGenerator.ts`](./src/components/arena/valogrid/gridGenerator.ts) para evitar travamento com pools grandes.
+  - Filtro de **Organizações** restrito às franquias VCT (2023–2026) e participantes de Masters/Champions (2021–2022) via `eligibility` em [`categories.ts`](./src/components/arena/valogrid/categories.ts) (e inferência automática de ligas/regiões na `SpikeData-API`).
+  - Filtro de **"Jogou com X"** restrito a jogadores campeões (Regional, LOCK//IN, Masters ou Champions).
 
 ### v1.01 — 2026-11-24
 - **Logo & Favicon**: Atualizados [`index.html`](./index.html) e [`Navbar.tsx`](./src/components/layout/Navbar.tsx) para exibir o logo oficial do SpikeData (`/logo.png` e `/favicon.png`) em vez do ícone SVG roxo padrão do Vite (`/favicon.svg`).

@@ -13,6 +13,7 @@ import type {
 } from "@/types/arena";
 
 const FALLBACK_VALOGRID_POOL: ValoGridPoolResponse = {
+  isFallback: true,
   totalPlayers: 12,
   totalOrgs: 6,
   orgs: [
@@ -260,9 +261,11 @@ export function useValoGridPool() {
     queryKey: ["arena", "valogrid", "pool"],
     queryFn: async () => {
       try {
-        const res = await api.get<ValoGridPoolResponse>("/api/v1/arena/valogrid/pool");
+        const res = await api.get<ValoGridPoolResponse>("/api/v1/arena/valogrid/pool", {
+          timeout: 30000,
+        });
         if (res.data?.players?.length >= 9 && res.data?.orgs?.length >= 3) {
-          return res.data;
+          return { ...res.data, isFallback: false };
         }
         return FALLBACK_VALOGRID_POOL;
       } catch {

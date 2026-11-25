@@ -55,23 +55,28 @@ export function areCategoriesCompatible(
   if (catA.id === catB.id) return false;
   if (catA.family === catB.family && !catA.allowSameFamilyIntersection) return false;
   if (catA.family === "ROLE" && catB.family === "ROLE") return false;
+  if (catA.mutuallyExclusiveFamilies?.includes(catB.family)) return false;
+  if (catB.mutuallyExclusiveFamilies?.includes(catA.family)) return false;
   return true;
 }
 
 function buildValidMatrix(
   rows: [LegendCategory, LegendCategory, LegendCategory],
   cols: [LegendCategory, LegendCategory, LegendCategory],
-  players: ValoGridPlayer[]
+  catPlayers: Map<string, ValoGridPlayer[]>,
+  catIds: Map<string, Set<string>>
 ): { matrix: ValoGridPlayer[][][]; total: number; valid: boolean } {
   const matrix: ValoGridPlayer[][][] = [[], [], []];
   let total = 0;
 
   for (let r = 0; r < 3; r++) {
+    const rList = catPlayers.get(rows[r].id) ?? [];
     for (let c = 0; c < 3; c++) {
       if (!areCategoriesCompatible(rows[r], cols[c])) {
         return { matrix, total: 0, valid: false };
       }
-      const matches = players.filter((p) => rows[r].match(p) && cols[c].match(p));
+      const cSet = catIds.get(cols[c].id);
+      const matches = cSet ? rList.filter((p) => cSet.has(p.id)) : [];
       if (matches.length === 0) {
         return { matrix, total: 0, valid: false };
       }
@@ -107,7 +112,16 @@ export function generateTacticalGrid(params: {
   const rng = createRng(seed);
   const allCategories = buildLegendCategories(players, orgs, language);
 
-  const maxAttempts = 250;
+  // Pré-computa jogadores e sets por categoria uma única vez (evita O(N * P) repetido)
+  const catPlayers = new Map<string, ValoGridPlayer[]>();
+  const catIds = new Map<string, Set<string>>();
+  for (const cat of allCategories) {
+    const matched = players.filter((p) => cat.match(p));
+    catPlayers.set(cat.id, matched);
+    catIds.set(cat.id, new Set(matched.map((p) => p.id)));
+  }
+
+  const maxAttempts = 400;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const pool = shuffleWithRng(allCategories, rng);
     if (pool.length < 6) break;
@@ -115,7 +129,7 @@ export function generateTacticalGrid(params: {
     const rows = [pool[0], pool[1], pool[2]] as [LegendCategory, LegendCategory, LegendCategory];
     const cols = [pool[3], pool[4], pool[5]] as [LegendCategory, LegendCategory, LegendCategory];
 
-    const check = buildValidMatrix(rows, cols, players);
+    const check = buildValidMatrix(rows, cols, catPlayers, catIds);
     if (check.valid) {
       return {
         seed,
@@ -128,26 +142,32 @@ export function generateTacticalGrid(params: {
     }
   }
 
-  // Fallback seguro caso o pool seja pequeno: busca exaustiva determinística
-  const n = allCategories.length;
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 1; j < n; j++) {
-      for (let k = j + 1; k < n; k++) {
-        const rows = [allCategories[i], allCategories[j], allCategories[k]] as [
+  // Fallback seguro e limitado: usa apenas as top 14 categorias mais populadas (nunca trava a UI)
+  const topCats = [...allCategories]
+    .sort((a, b) => (catPlayers.get(b.id)?.length ?? 0) - (catPlayers.get(a.id)?.length ?? 0))
+    .slice(0, 14);
+  const n = topCats.length;
+  let checks = 0;
+  const maxFallbackChecks = 2000;
+  for (let i = 0; i < n && checks < maxFallbackChecks; i++) {
+    for (let j = i + 1; j < n && checks < maxFallbackChecks; j++) {
+      for (let k = j + 1; k < n && checks < maxFallbackChecks; k++) {
+        const rows = [topCats[i], topCats[j], topCats[k]] as [
           LegendCategory,
           LegendCategory,
           LegendCategory,
         ];
-        const rest = allCategories.filter((_, idx) => idx !== i && idx !== j && idx !== k);
-        for (let a = 0; a < rest.length; a++) {
-          for (let b = a + 1; b < rest.length; b++) {
-            for (let c = b + 1; c < rest.length; c++) {
+        const rest = topCats.filter((_, idx) => idx !== i && idx !== j && idx !== k);
+        for (let a = 0; a < rest.length && checks < maxFallbackChecks; a++) {
+          for (let b = a + 1; b < rest.length && checks < maxFallbackChecks; b++) {
+            for (let c = b + 1; c < rest.length && checks < maxFallbackChecks; c++) {
+              checks++;
               const cols = [rest[a], rest[b], rest[c]] as [
                 LegendCategory,
                 LegendCategory,
                 LegendCategory,
               ];
-              const check = buildValidMatrix(rows, cols, players);
+              const check = buildValidMatrix(rows, cols, catPlayers, catIds);
               if (check.valid) {
                 return {
                   seed,

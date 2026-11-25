@@ -38,10 +38,26 @@ export function buildLegendCategories(
   const isEn = language === "en";
   const categories: LegendCategory[] = [];
 
-  // 1. Organizações (apenas orgs com >= 2 jogadores no pool)
-  for (const org of orgs) {
-    const count = players.filter((p) => p.orgs.includes(org.id)).length;
-    if (count < 2) continue;
+  // 1. Organizações: prioriza franquias VCT (2023–2026) e participantes de Masters/Champions (2021–2022)
+  const hasEligibility = orgs.some((o) => Boolean(o.eligibility));
+  const eligibleOrgs = hasEligibility
+    ? orgs.filter(
+        (o) =>
+          o.eligibility === "FRANCHISE" ||
+          o.eligibility === "MASTERS_21_22" ||
+          o.eligibility === "BOTH"
+      )
+    : orgs;
+
+  const orgCounts = eligibleOrgs
+    .map((org) => ({
+      org,
+      count: players.filter((p) => p.orgs.includes(org.id)).length,
+    }))
+    .filter((item) => item.count >= 2)
+    .sort((a, b) => b.count - a.count);
+
+  for (const { org } of orgCounts) {
     categories.push({
       id: `org_${org.id}`,
       family: "ORG",
@@ -102,8 +118,12 @@ export function buildLegendCategories(
       count: (prev?.count ?? 0) + 1,
     });
   }
-  for (const [code, info] of countryCounts.entries()) {
-    if (info.count < 2) continue;
+  const minNatCount = players.length > 100 ? 8 : 2;
+  const topCountries = [...countryCounts.entries()]
+    .filter(([, info]) => info.count >= minNatCount)
+    .sort((a, b) => b[1].count - a[1].count)
+    .slice(0, 24);
+  for (const [code, info] of topCountries) {
     categories.push({
       id: `nat_${code}`,
       family: "NATIONALITY",
@@ -212,6 +232,118 @@ export function buildLegendCategories(
       accentColor: "#38bdf8",
       allowSameFamilyIntersection: false,
       match: (p) => p.orgs.length >= 2,
+    });
+  }
+
+  // 7. Veteranos 2021 vs Era Franquias
+  if (players.filter((p) => p.playedIn2021).length >= 3) {
+    categories.push({
+      id: "veteran_2021",
+      family: "VETERAN_2021",
+      title: isEn ? "2021 Veteran" : "Veterano 2021",
+      subtitle: isEn ? "Competed in VCT 2021" : "Competiu no cenário em 2021",
+      tagLabel: isEn ? "ERA" : "ERA",
+      badgeText: "2021",
+      accentColor: "#f59e0b",
+      allowSameFamilyIntersection: false,
+      mutuallyExclusiveFamilies: ["ROOKIE_FRANCHISE"],
+      match: (p) => p.playedIn2021,
+    });
+  }
+
+  if (players.filter((p) => p.debutEra === "FRANCHISE").length >= 4) {
+    categories.push({
+      id: "era_franchise",
+      family: "ROOKIE_FRANCHISE",
+      title: isEn ? "Franchise Era (2023+)" : "Era Franquias (2023+)",
+      subtitle: isEn ? "Debuted in Partnership Era" : "Estreou na Era das Franquias",
+      tagLabel: isEn ? "ERA" : "ERA",
+      badgeText: "2023+",
+      accentColor: "#00d4aa",
+      allowSameFamilyIntersection: false,
+      mutuallyExclusiveFamilies: ["VETERAN_2021"],
+      match: (p) => p.debutEra === "FRANCHISE",
+    });
+  }
+
+  // 8. Companheiros de equipe (apenas jogadores com títulos de Regional, LOCK//IN, Masters ou Champions)
+  const titledHandles = new Set(
+    players
+      .filter((p) =>
+        p.achievements.some(
+          (a) =>
+            a === "CHAMPIONS_WINNER" ||
+            a === "MASTERS_WINNER" ||
+            a === "REGIONAL_WINNER"
+        )
+      )
+      .map((p) => p.handle)
+  );
+  const teammateCounts = new Map<string, number>();
+  for (const p of players) {
+    for (const mate of p.notableTeammates) {
+      if (!titledHandles.has(mate)) continue;
+      teammateCounts.set(mate, (teammateCounts.get(mate) ?? 0) + 1);
+    }
+  }
+  const topTeammates = [...teammateCounts.entries()]
+    .filter(([, cnt]) => cnt >= 4)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 16);
+  for (const [mate] of topTeammates) {
+    categories.push({
+      id: `mate_${mate.toLowerCase()}`,
+      family: "TEAMMATE",
+      title: isEn ? `Teammate: ${mate}` : `Jogou com ${mate}`,
+      subtitle: isEn ? `Shared a roster with ${mate}` : `Dividiu elenco com ${mate}`,
+      tagLabel: isEn ? "DUO" : "ELENCO",
+      badgeText: mate.slice(0, 6).toUpperCase(),
+      accentColor: "#b39ddb",
+      allowSameFamilyIntersection: false,
+      match: (p) => p.notableTeammates.includes(mate),
+    });
+  }
+
+  // 9. Estatísticas de carreira (ACS / K/D / HS%)
+  if (players.filter((p) => p.stats.acs >= 225).length >= 4) {
+    categories.push({
+      id: "stat_acs_225",
+      family: "MVP",
+      title: "ACS 225+",
+      subtitle: isEn ? "Career average ACS ≥ 225" : "Média de ACS na carreira ≥ 225",
+      tagLabel: "STATS",
+      badgeText: "225+ ACS",
+      accentColor: "#ff4655",
+      allowSameFamilyIntersection: true,
+      match: (p) => p.stats.acs >= 225,
+    });
+  }
+
+  if (players.filter((p) => p.stats.kd >= 1.15).length >= 4) {
+    categories.push({
+      id: "stat_kd_115",
+      family: "MVP",
+      title: "K/D 1.15+",
+      subtitle: isEn ? "Career average K/D ≥ 1.15" : "K/D médio na carreira ≥ 1.15",
+      tagLabel: "STATS",
+      badgeText: "1.15+ KD",
+      accentColor: "#10b981",
+      allowSameFamilyIntersection: true,
+      match: (p) => p.stats.kd >= 1.15,
+    });
+  }
+
+  if (players.filter((p) => p.stats.hs >= 26).length >= 4) {
+    categories.push({
+      id: "stat_hs_26",
+      family: "MVP",
+      title: "HS 26%+",
+      subtitle: isEn ? "Career headshot rate ≥ 26%" : "Taxa de Headshot na carreira ≥ 26%",
+      tagLabel: "STATS",
+      badgeText: "26%+ HS",
+      accentColor: "#38bdf8",
+      allowSameFamilyIntersection: true,
+      match: (p) => p.stats.hs >= 26,
     });
   }
 

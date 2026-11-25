@@ -66,14 +66,22 @@ export const PlayerSearchModal: React.FC<PlayerSearchModalProps> = ({
     if (!q) {
       return allPlayers.slice(0, 14);
     }
-    return allPlayers
-      .filter(
-        (p) =>
-          normalizeText(p.handle).includes(q) ||
-          normalizeText(p.realName).includes(q) ||
-          normalizeText(p.nationality).includes(q)
-      )
-      .slice(0, 18);
+    const ranked: { player: ValoGridPlayer; score: number }[] = [];
+    for (const p of allPlayers) {
+      const handle = normalizeText(p.handle);
+      const realName = normalizeText(p.realName);
+      const nationality = normalizeText(p.nationality);
+      let score = 99;
+      if (handle === q) score = 0;
+      else if (handle.startsWith(q)) score = 1;
+      else if (handle.includes(q)) score = 2;
+      else if (realName.startsWith(q)) score = 3;
+      else if (realName.includes(q) || nationality.includes(q)) score = 4;
+      else continue;
+      ranked.push({ player: p, score });
+    }
+    ranked.sort((a, b) => a.score - b.score || a.player.handle.localeCompare(b.player.handle));
+    return ranked.slice(0, 20).map((r) => r.player);
   }, [query, allPlayers]);
 
   const isCellLocked =
