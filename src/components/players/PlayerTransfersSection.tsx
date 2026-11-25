@@ -1,15 +1,15 @@
-import { ArrowRight, ArrowLeftRight, ExternalLink, Calendar, Shield } from "lucide-react";
+import { ArrowRight, ArrowLeftRight, ExternalLink, Calendar } from "lucide-react";
 import type { PlayerTransferItem } from "@/api/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { getTeamLogoUrl } from "@/lib/assets";
-import { formatDate } from "@/lib/formatters";
+import AssetImage from "@/components/ui/AssetImage";
 
 interface PlayerTransfersSectionProps {
   transfers: PlayerTransferItem[];
 }
 
 export default function PlayerTransfersSection({ transfers }: PlayerTransfersSectionProps) {
-  const { t } = useLanguage();
+  const { t, formatDate } = useLanguage();
 
   const getTransferTypeBadge = (type?: string | null) => {
     switch (type?.toLowerCase()) {
@@ -31,7 +31,7 @@ export default function PlayerTransfersSection({ transfers }: PlayerTransfersSec
       case "loan":
         return {
           label: t.players.transferTypeLoan,
-          color: "bg-purple-500/15 text-purple-400 border-purple-500/40",
+          color: "bg-sky-500/15 text-sky-300 border-sky-500/40",
         };
       default:
         return {
@@ -50,7 +50,7 @@ export default function PlayerTransfersSection({ transfers }: PlayerTransfersSec
           <h2 className="font-display text-2xl sm:text-3xl font-black text-white tracking-wide uppercase">
             {t.players.transfersTitle}
           </h2>
-          <span className="font-mono text-[11px] text-muted-fg px-2 py-0.5 rounded-xs bg-white/5 border border-white/10">
+          <span className="font-mono text-xs text-muted-fg px-2 py-0.5 rounded-xs bg-white/5 border border-white/10">
             {transfers.length}
           </span>
         </div>
@@ -81,19 +81,17 @@ export default function PlayerTransfersSection({ transfers }: PlayerTransfersSec
                     <div className="flex items-center gap-3 sm:gap-5 flex-wrap">
                       {/* From Team */}
                       <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center p-1.5">
-                          {fromLogo ? (
-                            <img
-                              src={fromLogo}
-                              alt={item.from_team?.name || "Team"}
-                              className="w-full h-full object-contain"
-                            />
-                          ) : (
-                            <Shield className="w-4 h-4 text-muted-fg" />
-                          )}
+                        <div className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center p-1.5 overflow-hidden flex-shrink-0">
+                          <AssetImage
+                            src={fromLogo}
+                            alt={item.from_team?.name || "Team"}
+                            fallbackLabel={item.from_team?.tag || "FA"}
+                            className="w-full h-full object-contain"
+                            fallbackClassName="border-none bg-transparent text-xs"
+                          />
                         </div>
                         <div className="flex flex-col">
-                          <span className="font-mono text-[9px] uppercase text-muted-fg font-bold">
+                          <span className="font-mono text-xs uppercase text-muted-fg font-bold">
                             {t.players.from}
                           </span>
                           <span className="font-display text-[15px] font-bold text-white tracking-wide">
@@ -109,19 +107,17 @@ export default function PlayerTransfersSection({ transfers }: PlayerTransfersSec
 
                       {/* To Team */}
                       <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center p-1.5">
-                          {toLogo ? (
-                            <img
-                              src={toLogo}
-                              alt={item.to_team?.name || "Team"}
-                              className="w-full h-full object-contain"
-                            />
-                          ) : (
-                            <Shield className="w-4 h-4 text-primary" />
-                          )}
+                        <div className="w-9 h-9 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center p-1.5 overflow-hidden flex-shrink-0">
+                          <AssetImage
+                            src={toLogo}
+                            alt={item.to_team?.name || "Team"}
+                            fallbackLabel={item.to_team?.tag || "TM"}
+                            className="w-full h-full object-contain"
+                            fallbackClassName="border-none bg-transparent text-xs"
+                          />
                         </div>
                         <div className="flex flex-col">
-                          <span className="font-mono text-[9px] uppercase text-muted-fg font-bold">
+                          <span className="font-mono text-xs uppercase text-muted-fg font-bold">
                             {t.players.to}
                           </span>
                           <span className="font-display text-[15px] font-bold text-white tracking-wide">
@@ -135,14 +131,14 @@ export default function PlayerTransfersSection({ transfers }: PlayerTransfersSec
                     <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap border-t sm:border-t-0 pt-2 sm:pt-0 border-white/5">
                       {/* Transfer Type Badge */}
                       <span
-                        className={`clip-badge px-2.5 py-0.5 border font-display text-[11px] font-bold tracking-wider uppercase ${badge.color}`}
+                        className={`clip-badge px-2.5 py-0.5 border font-display text-xs font-bold tracking-wider uppercase ${badge.color}`}
                       >
                         {badge.label}
                       </span>
 
                       {/* Date */}
                       {item.transfer_date && (
-                        <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-fg whitespace-nowrap">
+                        <div className="flex items-center gap-1.5 font-mono text-xs text-muted-fg whitespace-nowrap">
                           <Calendar className="w-3 h-3 text-muted-fg" />
                           <span>{formatDate(item.transfer_date)}</span>
                         </div>

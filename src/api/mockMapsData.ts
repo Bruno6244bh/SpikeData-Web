@@ -1,4 +1,23 @@
-import { getMapImageUrl, getMapCdnFallbackSplash, getAgentCdnFallbackIcon } from "@/lib/assets";
+import { getMapImageUrl, getMapCdnFallbackSplash, getAgentIconUrl } from "@/lib/assets";
+
+const MAP_LOCATIONS: Record<string, { en: string; pt: string }> = {
+  ascent: { en: "Venice, Italy", pt: "Veneza, Itália" },
+  bind: { en: "Rabat, Morocco", pt: "Rabat, Marrocos" },
+  haven: { en: "Thimphu, Bhutan", pt: "Thimphu, Butão" },
+  sunset: { en: "Los Angeles, USA", pt: "Los Angeles, Estados Unidos" },
+  lotus: { en: "Western Ghats, India", pt: "Gates Ocidentais, Índia" },
+  abyss: { en: "Scion of Earth, Barents Sea", pt: "Scion of Earth, Mar de Barents" },
+  split: { en: "Tokyo, Japan", pt: "Tóquio, Japão" },
+  icebox: { en: "Bennett Island, Russia", pt: "Ilha Bennett, Rússia" },
+  breeze: { en: "Bermuda Triangle, Atlantic Ocean", pt: "Triângulo das Bermudas, Oceano Atlântico" },
+  pearl: { en: "Lisbon, Portugal", pt: "Lisboa, Portugal" },
+  fracture: { en: "Santa Fe, New Mexico, USA", pt: "Santa Fé, Novo México, Estados Unidos" },
+};
+
+export function getLocalizedMapLocation(code: string, fallback: string, language: "en" | "pt"): string {
+  const entry = MAP_LOCATIONS[code.toLowerCase()];
+  return entry ? entry[language] : fallback;
+}
 
 export interface TeamVetoRecord {
   teamName: string;
@@ -659,7 +678,7 @@ export function getCalculatedMapStats(filters: MapFilterState): MapMetrics[] {
         name: a.name,
         role: a.role,
         pickRate: a.pickRate,
-        iconUrl: getAgentCdnFallbackIcon(a.name),
+        iconUrl: getAgentIconUrl(a.name),
       })),
       topComps: base.topComps,
       topTeams: base.topTeams,

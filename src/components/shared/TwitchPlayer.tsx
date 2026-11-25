@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { ExternalLink, AlertTriangle, ArrowRight } from "lucide-react";
+import { ExternalLink, AlertTriangle, ArrowRight, Info } from "lucide-react";
 import LiveDot from "@/components/ui/LiveDot";
 import { useLanguage } from "@/context/LanguageContext";
 import {
@@ -161,7 +161,7 @@ export default function TwitchPlayer() {
   return (
     <div className="bg-card border border-border-red overflow-hidden w-full">
       {/* Stream header */}
-      <div className="px-4 py-2.5 border-b border-border-red flex items-center justify-between gap-2 bg-primary/4">
+      <div className="px-4 py-2.5 border-b border-border-red flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-primary/4">
         {/* Status Indicator & Active Channel */}
         <div className="flex items-center gap-2 min-w-0 flex-shrink truncate">
           {isCurrentChannelLive ? (
@@ -179,7 +179,7 @@ export default function TwitchPlayer() {
               </span>
             </div>
           )}
-          <span className="font-mono text-[11px] text-fg-dim font-medium truncate inline-flex items-center gap-1.5">
+          <span className="font-mono text-xs text-fg-dim font-medium truncate inline-flex items-center gap-1.5">
             twitch.tv/<span className="text-white font-semibold">{twitchChannel}</span>
             <a
               href={`https://twitch.tv/${twitchChannel}`}
@@ -194,11 +194,11 @@ export default function TwitchPlayer() {
         </div>
 
         {/* Quick channel buttons */}
-        <div className="flex items-center gap-1.5 flex-shrink-0">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {allOfficialOffline && fallbackStreamer && (
             <button
               onClick={() => handleSelectChannel(fallbackStreamer.login)}
-              className={`font-mono text-[10px] px-2.5 py-1 cursor-pointer border rounded-xs transition-all duration-200 flex items-center gap-1.5 max-w-[140px] ${
+              className={`font-mono text-xs px-2.5 py-1 cursor-pointer border rounded-xs transition-all duration-200 flex items-center gap-1.5 max-w-[140px] ${
                 isFallbackSelected
                   ? "border-amber-400 bg-amber-400 text-black font-bold shadow-[0_0_12px_rgba(245,158,11,0.6)]"
                   : "border-amber-400/70 bg-amber-500/15 text-amber-300 font-semibold hover:bg-amber-500/25 hover:border-amber-400 shadow-[0_0_6px_rgba(245,158,11,0.2)]"
@@ -223,7 +223,7 @@ export default function TwitchPlayer() {
                 <button
                   key={item.id}
                   onClick={() => handleSelectChannel(item.id)}
-                  className={`font-mono text-[10px] px-2.5 py-1 cursor-pointer border rounded-xs transition-all duration-200 flex items-center gap-1.5 ${
+                  className={`font-mono text-xs px-2.5 py-1 cursor-pointer border rounded-xs transition-all duration-200 flex items-center gap-1.5 ${
                     isSelected
                       ? "border-emerald-400 bg-emerald-500 text-black font-bold shadow-[0_0_12px_rgba(16,185,129,0.6)]"
                       : "border-emerald-500/70 bg-emerald-500/15 text-emerald-400 font-semibold hover:bg-emerald-500/25 hover:border-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.2)]"
@@ -244,11 +244,12 @@ export default function TwitchPlayer() {
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => handleSelectChannel(item.id)}
-                className={`font-mono text-[10px] px-2.5 py-1 cursor-pointer border rounded-xs transition-all duration-200 ${
+                className={`font-mono text-xs px-2.5 py-1 cursor-pointer border rounded-xs transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   isSelected
-                    ? "border-primary bg-primary text-white font-bold shadow-[0_0_10px_rgba(255,70,85,0.5)]"
-                    : "border-primary/40 bg-primary/5 text-fg-dim hover:text-white hover:border-primary hover:bg-primary/20"
+                    ? "border-primary bg-[var(--color-primary-btn)] text-white font-bold"
+                    : "border-border-red bg-primary/5 text-fg-dim hover:text-white hover:border-primary hover:bg-primary/20"
                 }`}
                 style={{ letterSpacing: "0.03em" }}
                 title={`twitch.tv/${item.id} (Offline)`}
@@ -267,7 +268,7 @@ export default function TwitchPlayer() {
             <div className="w-12 h-12 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center mb-3">
               <AlertTriangle className="w-6 h-6 text-primary" />
             </div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/30 text-primary font-mono text-[10px] font-bold tracking-wider uppercase mb-2">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/30 text-primary font-mono text-xs font-bold tracking-wider uppercase mb-2">
               {t.twitch.ipBlockedBadge}
             </div>
             <h3 className="font-display font-bold text-white text-base sm:text-lg mb-1.5">
@@ -279,11 +280,12 @@ export default function TwitchPlayer() {
 
             <div className="flex flex-wrap items-center justify-center gap-2.5 mb-3.5">
               <button
+                type="button"
                 onClick={() => {
                   const portPart = currentPort ? `:${currentPort}` : "";
                   window.location.href = `http://localhost${portPart}${window.location.pathname}${window.location.search}`;
                 }}
-                className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-white font-display text-xs font-bold tracking-wider rounded-xs transition-all shadow-[0_0_15px_rgba(255,70,85,0.4)] cursor-pointer"
+                className="clip-btn flex items-center gap-2 px-4 py-2 bg-[var(--color-primary-btn)] hover:bg-[#b91c2c] text-white font-display text-xs font-bold tracking-wider transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <ArrowRight className="w-3.5 h-3.5" />
                 {t.twitch.ipBlockedAction}{currentPort ? `:${currentPort}` : ""}
@@ -293,15 +295,16 @@ export default function TwitchPlayer() {
                 href={`https://twitch.tv/${twitchChannel}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-3.5 py-2 bg-card hover:bg-card-hover border border-border-default hover:border-primary/50 text-fg-default font-mono text-xs font-medium rounded-xs transition-all cursor-pointer"
+                className="clip-btn flex items-center gap-1.5 px-3.5 py-2 bg-card hover:bg-card-alt border border-border hover:border-primary/50 text-fg font-mono text-xs font-medium transition-colors cursor-pointer"
               >
                 <ExternalLink className="w-3.5 h-3.5 text-primary" />
                 {t.twitch.openOnTwitch}
               </a>
             </div>
 
-            <p className="text-muted-fg font-mono text-[11px] max-w-md">
-              💡 {t.twitch.ipBlockedTip}
+            <p className="text-muted-fg font-mono text-xs max-w-md flex items-center justify-center gap-1.5">
+              <Info className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span>{t.twitch.ipBlockedTip}</span>
             </p>
           </div>
         ) : (
@@ -324,7 +327,7 @@ export default function TwitchPlayer() {
           )}
           {activeStreamInfo?.viewersCount != null ? (
             <span
-              className={`font-mono text-[10px] px-1.5 py-0.5 rounded border ${
+              className={`font-mono text-xs px-1.5 py-0.5 rounded border ${
                 isFallbackSelected
                   ? "text-amber-300 bg-amber-500/10 border-amber-400/30"
                   : "text-emerald-400 bg-emerald-500/10 border-emerald-500/30"
@@ -334,7 +337,7 @@ export default function TwitchPlayer() {
             </span>
           ) : null}
         </div>
-        <div className="ml-auto font-mono text-[9px] text-muted-fg">{t.twitch.poweredBy}</div>
+        <div className="ml-auto font-mono text-xs text-muted-fg">{t.twitch.poweredBy}</div>
       </div>
     </div>
   );

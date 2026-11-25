@@ -1,4 +1,8 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { LanguageContext } from "@/context/LanguageContext";
+import { translations } from "@/i18n/translations";
+import Card from "@/components/ui/Card";
+import Button from "@/components/ui/Button";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -11,6 +15,9 @@ interface ErrorBoundaryState {
 }
 
 export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  static contextType = LanguageContext;
+  declare context: React.ContextType<typeof LanguageContext>;
+
   state: ErrorBoundaryState = { hasError: false, errorMessage: null };
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
@@ -26,22 +33,22 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
       if (this.props.fallback) {
         return this.props.fallback;
       }
+      const dict = this.context?.t ?? translations.en;
       return (
-        <div className="rounded-lg border border-border-red bg-card p-6 text-center my-6">
+        <Card variant="accent" padding="lg" className="text-center my-6">
           <h2 className="font-display text-lg font-bold text-white mb-2">
-            Ocorreu um erro ao carregar esta seção
+            {dict.common.sectionErrorTitle}
           </h2>
           <p className="text-sm text-muted-fg mb-4">
-            {this.state.errorMessage ?? "Tente recarregar a página."}
+            {this.state.errorMessage ?? dict.common.sectionErrorDesc}
           </p>
-          <button
-            type="button"
+          <Button
+            variant="primary"
             onClick={() => this.setState({ hasError: false, errorMessage: null })}
-            className="px-4 py-2 rounded bg-primary text-white text-xs font-display uppercase tracking-wider hover:opacity-90 transition-opacity"
           >
-            Tentar novamente
-          </button>
-        </div>
+            {dict.common.retry}
+          </Button>
+        </Card>
       );
     }
 

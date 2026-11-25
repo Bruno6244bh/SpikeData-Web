@@ -2,7 +2,10 @@ import React from "react";
 import type { PatchSummaryResponse } from "@/api/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { getAgentIconUrl, getAgentCdnFallbackIcon } from "@/lib/assets";
-import { GitCommit, Sparkles, TrendingUp, TrendingDown, RefreshCw, SlidersHorizontal, FileText } from "lucide-react";
+import Card from "@/components/ui/Card";
+import Badge from "@/components/ui/Badge";
+import AssetImage from "@/components/ui/AssetImage";
+import { GitCommit, TrendingUp, TrendingDown, RefreshCw, SlidersHorizontal, FileText } from "lucide-react";
 
 interface PatchTimelineBarProps {
   summaries: PatchSummaryResponse[];
@@ -18,16 +21,16 @@ export default function PatchTimelineBar({
   const { t } = useLanguage();
 
   return (
-    <div className="w-full bg-card/70 border border-border clip-card p-4 mb-6 shadow-xl backdrop-blur-md">
-      <div className="flex items-center justify-between mb-3 pb-2 border-b border-border/60">
+    <Card className="w-full p-4 mb-6 shadow-xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-border/60">
         <div className="flex items-center gap-2">
-          <GitCommit className="w-4 h-4 text-primary animate-pulse" />
+          <GitCommit className="w-4 h-4 text-primary" />
           <span className="font-display text-xs font-bold tracking-widest text-white uppercase">
             {t.patches.timelineTitle}
           </span>
         </div>
-        <div className="text-[11px] text-muted-fg flex items-center gap-1.5 font-mono">
-          <span className="text-primary font-bold">Clique em um patch para ver as notas completas</span>
+        <div className="text-xs text-muted-fg flex items-center gap-1.5 font-mono">
+          <span className="text-primary font-bold">{t.patches.timelineHint}</span>
           <span>•</span>
           <span>{summaries.length} {t.patches.allPatches.toLowerCase()}</span>
         </div>
@@ -47,7 +50,7 @@ export default function PatchTimelineBar({
             </span>
             <FileText className="w-3.5 h-3.5 text-muted-fg group-hover:text-primary transition-colors" />
           </div>
-          <div className="text-[10px] text-muted-fg mt-1">
+          <div className="text-xs text-muted-fg mt-1">
             {summaries.reduce((acc, s) => acc + s.total_changes, 0)} {t.patches.changes}
           </div>
         </button>
@@ -69,27 +72,26 @@ export default function PatchTimelineBar({
               }`}
             >
               {/* Header: Patch version & Latest badge */}
-              <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div className="flex items-center gap-1.5">
                   <span className="font-display text-sm font-black text-white group-hover:text-primary transition-colors">
                     v{summary.patch}
                   </span>
                   {isLatest && (
-                    <span className="px-1.5 py-0.5 text-[9px] font-bold bg-primary text-white clip-badge uppercase tracking-wider flex items-center gap-0.5">
-                      <Sparkles className="w-2.5 h-2.5" />
+                    <Badge color="var(--color-primary)" size="sm">
                       NEW
-                    </span>
+                    </Badge>
                   )}
                 </div>
                 {summary.date && (
-                  <span className="text-[10px] text-muted-fg font-mono">
+                  <span className="text-xs text-muted-fg font-mono">
                     {summary.date}
                   </span>
                 )}
               </div>
 
               {/* Badges: Buffs, Nerfs, Reworks, Adjustments */}
-              <div className="flex items-center gap-1.5 flex-wrap my-1.5 text-[10px] font-bold">
+              <div className="flex items-center gap-1.5 flex-wrap my-1.5 text-xs font-bold">
                 {summary.buffs > 0 && (
                   <span className="inline-flex items-center gap-0.5 text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-1.5 py-0.5 rounded-sm">
                     <TrendingUp className="w-2.5 h-2.5" />+{summary.buffs}
@@ -101,7 +103,7 @@ export default function PatchTimelineBar({
                   </span>
                 )}
                 {summary.reworks > 0 && (
-                  <span className="inline-flex items-center gap-0.5 text-purple-400 bg-purple-950/60 border border-purple-800/60 px-1.5 py-0.5 rounded-sm">
+                  <span className="inline-flex items-center gap-0.5 text-sky-300 bg-sky-950/60 border border-sky-800/60 px-1.5 py-0.5 rounded-sm">
                     <RefreshCw className="w-2.5 h-2.5" />{summary.reworks}
                   </span>
                 )}
@@ -114,21 +116,20 @@ export default function PatchTimelineBar({
 
               {/* Agent mini avatars */}
               {summary.agents && summary.agents.length > 0 && (
-                <div className="flex items-center -space-x-1.5 mt-2 pt-1 border-t border-border/40 overflow-hidden">
+                <div className="flex flex-wrap items-center gap-1 mt-2 pt-1.5 border-t border-border/40">
                   {summary.agents.slice(0, 5).map((agName) => (
-                    <img
-                      key={agName}
-                      src={getAgentIconUrl(agName)}
-                      alt={agName}
-                      title={agName}
-                      className="w-5 h-5 rounded-full bg-background border border-border object-cover"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = getAgentCdnFallbackIcon(agName);
-                      }}
-                    />
+                    <span key={agName} title={agName} className="inline-block">
+                      <AssetImage
+                        src={getAgentIconUrl(agName)}
+                        fallbackSrc={getAgentCdnFallbackIcon(agName)}
+                        alt={agName}
+                        className="w-5 h-5 rounded-full bg-background border border-border object-cover"
+                        fallbackMode="icon"
+                      />
+                    </span>
                   ))}
                   {summary.agents.length > 5 && (
-                    <span className="text-[9px] font-mono text-muted-fg pl-2">
+                    <span className="text-xs font-mono text-muted-fg pl-1">
                       +{summary.agents.length - 5}
                     </span>
                   )}
@@ -138,6 +139,6 @@ export default function PatchTimelineBar({
           );
         })}
       </div>
-    </div>
+    </Card>
   );
 }

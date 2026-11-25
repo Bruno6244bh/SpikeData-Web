@@ -19,7 +19,13 @@ interface SearchResultItem {
   path: string;
 }
 
-export default function NavbarSearch() {
+export default function NavbarSearch({
+  fullWidth = false,
+  onNavigate,
+}: {
+  fullWidth?: boolean;
+  onNavigate?: () => void;
+}) {
   const { language, t } = useLanguage();
   const navigate = useNavigate();
 
@@ -247,11 +253,13 @@ export default function NavbarSearch() {
 
     // Search Pages
     const pages = [
-      { name: language === "pt" ? "Visão Geral" : "Overview", path: "/" },
-      { name: language === "pt" ? "Agentes" : "Agents", path: "/agents" },
-      { name: language === "pt" ? "Composições" : "Comps", path: "/comps" },
-      { name: language === "pt" ? "Mapas" : "Maps", path: "/maps" },
-      { name: language === "pt" ? "Notas de Patch" : "Patches", path: "/patches" },
+      { name: t.nav.overview, path: "/" },
+      { name: t.nav.agents, path: "/agents" },
+      { name: t.nav.comps, path: "/comps" },
+      { name: t.nav.maps, path: "/maps" },
+      { name: t.nav.players, path: "/players" },
+      { name: t.nav.patches, path: "/patches" },
+      { name: t.nav.arena, path: "/arena" },
     ];
 
     for (const page of pages) {
@@ -260,7 +268,7 @@ export default function NavbarSearch() {
           id: `page-${page.path}`,
           category: "page",
           title: page.name,
-          subtitle: language === "pt" ? "Página do SpikeData" : "SpikeData Page",
+          subtitle: t.nav.searchPageSubtitle,
           badge: "PAGE",
           path: page.path,
         });
@@ -274,6 +282,7 @@ export default function NavbarSearch() {
     navigate(item.path);
     setIsOpen(false);
     inputRef.current?.blur();
+    onNavigate?.();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -293,6 +302,7 @@ export default function NavbarSearch() {
         navigate(`/agents?search=${encodeURIComponent(query.trim())}`);
         setIsOpen(false);
         inputRef.current?.blur();
+        onNavigate?.();
       }
     } else if (e.key === "Escape") {
       setIsOpen(false);
@@ -316,13 +326,18 @@ export default function NavbarSearch() {
   };
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-[200px] sm:max-w-[230px] md:max-w-[260px]">
+    <div
+      ref={containerRef}
+      className={`relative w-full ${
+        fullWidth ? "max-w-none" : "max-w-[200px] sm:max-w-[230px] md:max-w-[260px]"
+      }`}
+    >
       {/* Search Input Bar */}
       <div
-        className={`flex items-center h-8 bg-card-alt/90 border transition-all duration-200 ${
+        className={`flex items-center h-8 bg-card-alt border transition-colors duration-200 focus-within:ring-2 focus-within:ring-primary ${
           isOpen
-            ? "border-primary bg-card ring-1 ring-primary/25"
-            : "border-white/15 hover:border-white/30"
+            ? "border-primary bg-card"
+            : "border-white/20 hover:border-white/35"
         }`}
       >
         <Search
@@ -342,7 +357,7 @@ export default function NavbarSearch() {
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={t.nav.searchPlaceholder}
-          className="h-full w-full bg-transparent px-2 font-mono text-[11px] text-white placeholder:text-muted-fg/70 focus:outline-none"
+          className="h-full w-full bg-transparent px-2 font-mono text-xs text-white placeholder:text-muted-fg focus:outline-none"
         />
 
         {query ? (
@@ -354,13 +369,14 @@ export default function NavbarSearch() {
             }}
             className="p-1 mr-1 text-muted-fg hover:text-white transition-colors cursor-pointer"
             title={t.nav.searchClear}
+            aria-label={t.nav.searchClear}
           >
-            <X className="w-3 h-3" />
+            <X className="w-3.5 h-3.5" />
           </button>
         ) : (
           <kbd
-            className="hidden sm:inline-flex items-center px-1.5 py-0.5 mr-1.5 font-mono text-[9px] text-muted-fg/60 bg-white/5 border border-white/10 rounded-xs select-none pointer-events-none"
-            title="Pressione / para buscar"
+            className="hidden sm:inline-flex items-center px-1.5 py-0.5 mr-1.5 font-mono text-xs text-muted-fg bg-white/5 border border-white/15 rounded-xs select-none pointer-events-none"
+            title={t.nav.searchShortcutHint}
           >
             /
           </kbd>
@@ -370,16 +386,17 @@ export default function NavbarSearch() {
       {/* Dropdown Floating Menu */}
       {isOpen && (
         <div
-          className="absolute right-0 top-full mt-2 w-[300px] sm:w-[340px] max-w-[90vw] z-50 bg-[#0c1218]/98 border border-border-red/80 backdrop-blur-2xl shadow-[0_15px_50px_rgba(0,0,0,0.85)] p-2 flex flex-col gap-1 max-h-[380px] overflow-y-auto fade-in animate-in slide-in-from-top-1"
-          style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%)" }}
+          className={`clip-card absolute top-full mt-2 z-50 bg-card border border-border-red shadow-[0_16px_48px_rgba(0,0,0,0.85)] p-2 flex flex-col gap-1 max-h-[380px] overflow-y-auto fade-in ${
+            fullWidth ? "left-0 right-0 w-full" : "right-0 w-[300px] sm:w-[340px] max-w-[90vw]"
+          }`}
         >
           {/* Section Header */}
           <div className="flex items-center justify-between px-2 py-1 border-b border-border/60">
-            <span className="font-mono text-[9px] tracking-[0.1em] text-muted-fg uppercase font-bold flex items-center gap-1">
-              {!query.trim() && <Sparkles className="w-2.5 h-2.5 text-primary" />}
+            <span className="font-mono text-xs tracking-[0.08em] text-muted-fg uppercase font-bold flex items-center gap-1">
+              {!query.trim() && <Sparkles className="w-3 h-3 text-primary" />}
               {!query.trim() ? t.nav.searchPopular : `${results.length} ${language === "pt" ? "resultados" : "results"}`}
             </span>
-            <span className="font-mono text-[9px] text-muted-fg/60">↵ Enter</span>
+            <span className="font-mono text-xs text-muted-fg">↵ Enter</span>
           </div>
 
           {/* Results List */}
@@ -393,7 +410,7 @@ export default function NavbarSearch() {
                     type="button"
                     onClick={() => handleSelect(item)}
                     onMouseEnter={() => setSelectedIndex(idx)}
-                    className={`flex items-center justify-between gap-2 p-2 text-left transition-all duration-150 cursor-pointer border ${
+                    className={`flex items-center justify-between gap-2 p-2 text-left transition-colors duration-150 cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                       isSelected
                         ? "bg-primary/15 border-primary/50 text-white"
                         : "bg-transparent border-transparent hover:bg-white/5 text-fg-dim hover:text-white"
@@ -407,7 +424,7 @@ export default function NavbarSearch() {
                         <span className="font-display text-[13px] font-bold tracking-wide uppercase truncate leading-tight text-white">
                           {item.title}
                         </span>
-                        <span className="font-mono text-[9.5px] text-muted-fg truncate leading-tight">
+                        <span className="font-mono text-xs text-muted-fg truncate leading-tight">
                           {item.subtitle}
                         </span>
                       </div>
@@ -416,24 +433,24 @@ export default function NavbarSearch() {
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       {item.badge && (
                         <span
-                          className="font-mono text-[9px] px-1.5 py-0.5 uppercase tracking-wider font-bold border"
+                          className="font-mono text-xs px-1.5 py-0.5 uppercase tracking-wider font-bold border"
                           style={{
                             borderColor: item.badgeColor ? `${item.badgeColor}60` : "rgba(255,255,255,0.15)",
                             backgroundColor: item.badgeColor ? `${item.badgeColor}15` : "rgba(255,255,255,0.05)",
-                            color: item.badgeColor || "#a8b0c8",
+                            color: item.badgeColor || "#b6bdd3",
                           }}
                         >
                           {item.badge}
                         </span>
                       )}
-                      <ArrowRight className={`w-3 h-3 transition-transform ${isSelected ? "text-primary translate-x-0.5" : "text-muted-fg/40"}`} />
+                      <ArrowRight className={`w-3.5 h-3.5 transition-transform ${isSelected ? "text-primary translate-x-0.5" : "text-muted-fg"}`} />
                     </div>
                   </button>
                 );
               })}
             </div>
           ) : (
-            <div className="p-4 text-center text-muted-fg font-mono text-[11px]">
+            <div className="p-4 text-center text-muted-fg font-mono text-xs">
               {t.nav.searchNoResults} &quot;{query}&quot;
             </div>
           )}

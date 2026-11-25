@@ -1,5 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
+import { MOCK_MATCHES } from "@/api/mockData";
+import { MOCK_PLAYERS_RANKING } from "@/api/mockPlayersData";
 import type {
   FantasyPoolResponse,
   GuessOrgDailyResponse,
@@ -271,12 +273,118 @@ export function useValoGridPool() {
   });
 }
 
+function getDailySeedIndex(length: number): number {
+  const dateStr = new Date().toISOString().slice(0, 10);
+  let hash = 0;
+  for (let i = 0; i < dateStr.length; i++) {
+    hash = (hash * 31 + dateStr.charCodeAt(i)) >>> 0;
+  }
+  return length > 0 ? hash % length : 0;
+}
+
+export interface OfflineGuessPlayerChallenge extends GuessPlayerDailyResponse {
+  isFallback?: boolean;
+  secretAnswer?: NonNullable<GuessPlayerResultResponse["revealedPlayer"]>;
+}
+
+export interface OfflineGuessOrgChallenge extends GuessOrgDailyResponse {
+  isFallback?: boolean;
+  secretAnswer?: NonNullable<GuessOrgResultResponse["revealedOrg"]>;
+}
+
+export interface ResilientPickemResponse extends PickemMatchesResponse {
+  isFallback?: boolean;
+}
+
+export interface ResilientFantasyResponse extends FantasyPoolResponse {
+  isFallback?: boolean;
+}
+
+function buildFallbackGuessPlayer(): OfflineGuessPlayerChallenge {
+  const today = new Date().toISOString().slice(0, 10);
+  const pool = FALLBACK_VALOGRID_POOL.players;
+  const targetIdx = getDailySeedIndex(pool.length);
+  const target = pool[targetIdx];
+  const primaryOrgId = target.orgs[0];
+  const primaryOrg = FALLBACK_VALOGRID_POOL.orgs.find((o) => o.id === primaryOrgId);
+
+  return {
+    challengeId: `offline-player-${today}`,
+    date: today,
+    isFallback: true,
+    secretAnswer: {
+      id: targetIdx + 1,
+      ign: target.handle,
+      realName: target.realName,
+      country: target.nationality,
+      teamTag: primaryOrg?.shortName ?? primaryOrgId,
+      photoUrl: target.photoUrl ?? null,
+    },
+    hints: {
+      role: target.roles[0] ?? "Flex",
+      teamName: primaryOrg?.name ?? primaryOrgId,
+      teamTag: primaryOrg?.shortName ?? primaryOrgId,
+      country: target.nationality,
+      acs: target.stats.acs,
+      kd: target.stats.kd,
+      hs: target.stats.hs,
+      signatureAgent: target.signatureAgents[0] ?? "Jett",
+      photoUrl: target.photoUrl ?? null,
+    },
+    candidates: pool.map((p, idx) => ({
+      id: idx + 1,
+      ign: p.handle,
+      realName: p.realName,
+    })),
+  };
+}
+
+function buildFallbackGuessOrg(): OfflineGuessOrgChallenge {
+  const today = new Date().toISOString().slice(0, 10);
+  const orgs = FALLBACK_VALOGRID_POOL.orgs;
+  const targetIdx = getDailySeedIndex(orgs.length);
+  const targetOrg = orgs[targetIdx];
+  const rosterHandles = FALLBACK_VALOGRID_POOL.players
+    .filter((p) => p.orgs.includes(targetOrg.id))
+    .map((p) => p.handle);
+
+  return {
+    challengeId: `offline-org-${today}`,
+    date: today,
+    isFallback: true,
+    secretAnswer: {
+      id: targetIdx + 1,
+      name: targetOrg.name,
+      tag: targetOrg.shortName,
+      region: targetOrg.region,
+      logoUrl: targetOrg.logoUrl ?? null,
+    },
+    hints: {
+      region: targetOrg.region,
+      country: targetOrg.region === "AMERICAS" ? "Americas" : targetOrg.region,
+      rosterHandles,
+      titlesCount: 2,
+      logoUrl: targetOrg.logoUrl ?? null,
+    },
+    candidates: orgs.map((o, idx) => ({
+      id: idx + 1,
+      name: o.name,
+      tag: o.shortName,
+    })),
+  };
+}
+
 export function useGuessPlayerDaily() {
-  return useQuery<GuessPlayerDailyResponse>({
+  return useQuery<OfflineGuessPlayerChallenge>({
     queryKey: ["arena", "guess-player", "daily"],
     queryFn: async () => {
-      const res = await api.get<GuessPlayerDailyResponse>("/api/v1/arena/guess-player/daily");
-      return res.data;
+      try {
+        const res = await api.get<GuessPlayerDailyResponse>("/api/v1/arena/guess-player/daily");
+        if (res.data?.challengeId) return res.data;
+        return buildFallbackGuessPlayer();
+      } catch {
+        return buildFallbackGuessPlayer();
+      }
     },
     retry: 1,
     staleTime: 1000 * 60 * 5,
@@ -286,6 +394,14 @@ export function useGuessPlayerDaily() {
 export function useSubmitGuessPlayer() {
   return useMutation({
     mutationFn: async (payload: { challengeId: string; guessId: number }) => {
+      if (payload.challengeId.startsWith("offline-player-")) {
+        const challenge = buildFallbackGuessPlayer();
+        const correct = payload.guessId === challenge.secretAnswer?.id;
+        return {
+          correct,
+          revealedPlayer: challenge.secretAnswer ?? null,
+        } satisfies GuessPlayerResultResponse;
+      }
       const res = await api.post<GuessPlayerResultResponse>("/api/v1/arena/guess-player/guess", payload);
       return res.data;
     },
@@ -293,11 +409,16 @@ export function useSubmitGuessPlayer() {
 }
 
 export function useGuessOrgDaily() {
-  return useQuery<GuessOrgDailyResponse>({
+  return useQuery<OfflineGuessOrgChallenge>({
     queryKey: ["arena", "guess-org", "daily"],
     queryFn: async () => {
-      const res = await api.get<GuessOrgDailyResponse>("/api/v1/arena/guess-org/daily");
-      return res.data;
+      try {
+        const res = await api.get<GuessOrgDailyResponse>("/api/v1/arena/guess-org/daily");
+        if (res.data?.challengeId) return res.data;
+        return buildFallbackGuessOrg();
+      } catch {
+        return buildFallbackGuessOrg();
+      }
     },
     retry: 1,
     staleTime: 1000 * 60 * 5,
@@ -307,6 +428,14 @@ export function useGuessOrgDaily() {
 export function useSubmitGuessOrg() {
   return useMutation({
     mutationFn: async (payload: { challengeId: string; guessId: number }) => {
+      if (payload.challengeId.startsWith("offline-org-")) {
+        const challenge = buildFallbackGuessOrg();
+        const correct = payload.guessId === challenge.secretAnswer?.id;
+        return {
+          correct,
+          revealedOrg: challenge.secretAnswer ?? null,
+        } satisfies GuessOrgResultResponse;
+      }
       const res = await api.post<GuessOrgResultResponse>("/api/v1/arena/guess-org/guess", payload);
       return res.data;
     },
@@ -314,13 +443,37 @@ export function useSubmitGuessOrg() {
 }
 
 export function usePickemMatches() {
-  return useQuery<PickemMatchesResponse>({
+  return useQuery<ResilientPickemResponse>({
     queryKey: ["arena", "pickem", "matches"],
     queryFn: async () => {
-      const res = await api.get<PickemMatchesResponse>("/api/v1/arena/pickem/matches", {
-        params: { limit: 20 },
-      });
-      return res.data;
+      try {
+        const res = await api.get<PickemMatchesResponse>("/api/v1/arena/pickem/matches", {
+          params: { limit: 20 },
+        });
+        if (res.data?.matches?.length) return res.data;
+      } catch {
+        // fallback below
+      }
+      return {
+        isFallback: true,
+        matches: MOCK_MATCHES.items.map((m) => ({
+          id: m.id,
+          tournamentName: m.tournament?.name || m.tournament_name || "VCT",
+          stageName: m.stage?.name || m.stage_name || null,
+          status: m.status,
+          bestOf: m.best_of || 3,
+          scheduledAt: m.scheduled_at,
+          teamA: m.team_a
+            ? { id: m.team_a.id, name: m.team_a.name, tag: m.team_a.tag, logoUrl: m.team_a.logo_url }
+            : null,
+          teamB: m.team_b
+            ? { id: m.team_b.id, name: m.team_b.name, tag: m.team_b.tag, logoUrl: m.team_b.logo_url }
+            : null,
+          scoreTeamA: m.score_team_a,
+          scoreTeamB: m.score_team_b,
+          winnerTeamId: m.winner_team_id ?? null,
+        })),
+      };
     },
     retry: 1,
     staleTime: 1000 * 60 * 2,
@@ -328,13 +481,35 @@ export function usePickemMatches() {
 }
 
 export function useFantasyPlayers() {
-  return useQuery<FantasyPoolResponse>({
+  return useQuery<ResilientFantasyResponse>({
     queryKey: ["arena", "fantasy", "players"],
     queryFn: async () => {
-      const res = await api.get<FantasyPoolResponse>("/api/v1/arena/fantasy/players", {
-        params: { limit: 100 },
-      });
-      return res.data;
+      try {
+        const res = await api.get<FantasyPoolResponse>("/api/v1/arena/fantasy/players", {
+          params: { limit: 100 },
+        });
+        if (res.data?.players?.length) return res.data;
+      } catch {
+        // fallback below
+      }
+      return {
+        isFallback: true,
+        budget: 5000,
+        players: MOCK_PLAYERS_RANKING.map((p) => ({
+          id: p.id,
+          ign: p.ign,
+          realName: p.real_name,
+          teamName: p.team?.name ?? null,
+          teamTag: p.team?.tag ?? null,
+          role: p.role,
+          country: p.country,
+          photoUrl: p.photo_url,
+          salary: Math.round(700 + p.acs * 2.1),
+          avgAcs: Math.round(p.acs),
+          avgKd: p.kd,
+          avgRating: p.rating,
+        })),
+      };
     },
     retry: 1,
     staleTime: 1000 * 60 * 5,

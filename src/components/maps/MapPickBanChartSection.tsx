@@ -32,10 +32,10 @@ export default function MapPickBanChartSection({ maps, onSelectMap }: MapPickBan
     const data: MapMetrics = payload[0].payload;
 
     return (
-      <div className="bg-card/95 border-2 border-primary p-3 shadow-2xl backdrop-blur-md rounded-xs max-w-[280px] font-mono text-[11px] animate-fade-in z-50">
+      <div className="bg-card/95 border-2 border-primary p-3 shadow-2xl backdrop-blur-md rounded-xs max-w-[280px] font-mono text-xs animate-fade-in z-50">
         <div className="flex items-center justify-between border-b border-border pb-1 mb-2">
           <span className="font-display text-[15px] font-black text-white uppercase">{data.name}</span>
-          <span className="text-[10px] text-muted-fg uppercase">{data.location}</span>
+          <span className="text-xs text-muted-fg uppercase">{data.location}</span>
         </div>
 
         <div className="space-y-1.5">
@@ -78,7 +78,7 @@ export default function MapPickBanChartSection({ maps, onSelectMap }: MapPickBan
           </div>
         </div>
 
-        <div className="mt-2 pt-1 border-t border-border flex justify-between text-[9px] text-muted-fg">
+        <div className="mt-2 pt-1 border-t border-border flex justify-between text-xs text-muted-fg">
           <span>ATK: {data.atkWinRate}%</span>
           <span>DEF: {data.defWinRate}%</span>
         </div>
@@ -97,20 +97,20 @@ export default function MapPickBanChartSection({ maps, onSelectMap }: MapPickBan
               <Trophy className="w-4 h-4 text-primary" />
               {t.maps.chartTitle}
             </h3>
-            <p className="font-mono text-[11px] text-muted-fg">
+            <p className="font-mono text-xs text-muted-fg">
               {t.maps.chartSubtitle}
             </p>
           </div>
 
           {/* Interactive Checkbox Filters */}
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-            <span className="text-muted-fg text-[10px] uppercase tracking-wider flex items-center gap-1 mr-1">
-              <SlidersHorizontal className="w-3 h-3 text-primary" /> Comparar:
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+            <span className="text-muted-fg text-xs uppercase tracking-wider flex items-center gap-1 mr-1">
+              <SlidersHorizontal className="w-3 h-3 text-primary" /> {t.maps.compareLabel}
             </span>
 
             {/* Checkbox: Picks */}
             <label
-              className={`clip-btn flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-bold uppercase transition-all duration-200 cursor-pointer select-none ${
+              className={`clip-btn flex items-center gap-2 px-2.5 py-1.5 text-xs font-bold uppercase transition-all duration-200 cursor-pointer select-none ${
                 showPicks
                   ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/60 shadow-sm shadow-emerald-500/20"
                   : "bg-card-alt text-muted-fg border border-border opacity-60 hover:opacity-100"
@@ -128,7 +128,7 @@ export default function MapPickBanChartSection({ maps, onSelectMap }: MapPickBan
 
             {/* Checkbox: Bans */}
             <label
-              className={`clip-btn flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-bold uppercase transition-all duration-200 cursor-pointer select-none ${
+              className={`clip-btn flex items-center gap-2 px-2.5 py-1.5 text-xs font-bold uppercase transition-all duration-200 cursor-pointer select-none ${
                 showBans
                   ? "bg-red-500/20 text-red-400 border border-red-500/60 shadow-sm shadow-red-500/20"
                   : "bg-card-alt text-muted-fg border border-border opacity-60 hover:opacity-100"
@@ -146,7 +146,7 @@ export default function MapPickBanChartSection({ maps, onSelectMap }: MapPickBan
 
             {/* Checkbox: Deciders */}
             <label
-              className={`clip-btn flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-bold uppercase transition-all duration-200 cursor-pointer select-none ${
+              className={`clip-btn flex items-center gap-2 px-2.5 py-1.5 text-xs font-bold uppercase transition-all duration-200 cursor-pointer select-none ${
                 showDeciders
                   ? "bg-amber-500/20 text-amber-400 border border-amber-500/60 shadow-sm shadow-amber-500/20"
                   : "bg-card-alt text-muted-fg border border-border opacity-60 hover:opacity-100"
@@ -208,7 +208,7 @@ export default function MapPickBanChartSection({ maps, onSelectMap }: MapPickBan
         ) : (
           <div className="w-full h-[320px] flex items-center justify-center font-mono text-muted-fg text-[13px]">
             {!hasAnyColumn
-              ? "Selecione ao menos uma métrica acima (Picks, Bans ou Deciders) para visualizar o gráfico."
+              ? t.maps.chartEmptyMetric
               : t.maps.emptyTitle}
           </div>
         )}

@@ -1,10 +1,25 @@
-import React from "react";
+import React, { useId, useState } from "react";
 import type { CompFiltersState } from "@/api/hooks/useCompsStats";
 import { MAPS_LIST, TOURNAMENTS_LIST, REGIONS_LIST } from "@/api/mockAgentsData";
 import { useApiTournaments } from "@/api/hooks/useApiTournaments";
 import { useApiMaps } from "@/api/hooks/useApiAgents";
 import { useLanguage } from "@/context/LanguageContext";
-import { Filter, Search, RotateCcw, Trophy, MapPin, ArrowUpDown, Calendar, Users } from "lucide-react";
+import Card from "@/components/ui/Card";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import {
+  Filter,
+  Search,
+  RotateCcw,
+  Trophy,
+  MapPin,
+  ArrowUpDown,
+  Calendar,
+  Users,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
 
 interface CompFilterBarProps {
   filters: CompFiltersState;
@@ -33,6 +48,13 @@ export default function CompFilterBar({
   onReset,
 }: CompFilterBarProps) {
   const { t, language } = useLanguage();
+  const [showMore, setShowMore] = useState(false);
+  const drawerId = useId();
+  const searchId = useId();
+  const mapId = useId();
+  const sortId = useId();
+  const yearId = useId();
+  const tournamentId = useId();
 
   const isYearSelected = Boolean(filters.timeRange && filters.timeRange !== "all");
 
@@ -66,177 +88,95 @@ export default function CompFilterBar({
     }
   };
 
+  const activeSecondaryCount =
+    (filters.timeRange !== "" ? 1 : 0) + (filters.tournament !== "all" ? 1 : 0);
+
   const isFiltered =
-    filters.tournament !== "all" ||
+    activeSecondaryCount > 0 ||
     filters.region !== "all" ||
     filters.map !== "all" ||
     filters.role !== "all" ||
-    filters.timeRange !== "" ||
     filters.search !== "" ||
     filters.sortBy !== "pickRate";
 
   return (
-    <div className="clip-card bg-card border border-purple-500/50 p-4 md:p-5 flex flex-col gap-4 shadow-xl">
+    <Card variant="accent" padding="md" className="flex flex-col gap-4 shadow-xl">
       {/* Top Bar: Title + Cataloged Comps Badge (Left) & Region Pills (Right) */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        {/* Left: Filter title & Cataloged Comps counter */}
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-purple-400" />
+            <Filter className="w-4 h-4 text-primary" />
             <span className="font-display text-[14px] font-extrabold tracking-[0.1em] text-white uppercase">
               {t.comps.filterTitle || "Filter"}
             </span>
           </div>
 
-          <div className="h-4 w-px bg-purple-500/30 hidden sm:block" />
+          <div className="h-4 w-px bg-border-red hidden sm:block" />
 
-          {/* Cataloged Comps Badge - counts all cataloged comps initially, updates with filters */}
-          <div className="flex items-center gap-2 bg-purple-500/10 border border-purple-500/30 px-3 py-1 clip-badge">
-            <Users className="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
-            <span className="font-mono text-[10px] text-muted-fg uppercase tracking-wider">
-              {t.comps.kpiTotal}:
-            </span>
-            <span className="font-display text-[14px] font-black text-purple-300 leading-none">
+          <Badge variant="primary" size="md">
+            <Users className="w-3.5 h-3.5 text-[#ff8590] flex-shrink-0" />
+            <span className="text-muted-fg">{t.comps.kpiTotal}:</span>
+            <span className="font-display text-[14px] font-black text-white leading-none">
               {filteredCompsCount}
             </span>
             {isFiltered && filteredCompsCount !== totalCompsCount && (
-              <span className="font-mono text-[10px] text-muted-fg/70">
-                / {totalCompsCount}
-              </span>
+              <span className="text-muted-fg">/ {totalCompsCount}</span>
             )}
-          </div>
+          </Badge>
         </div>
 
-        {/* Right: Region Pills (All, Americas, EMEA, Pacific, China) */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {REGIONS_LIST.map((reg) => {
             const isActive = filters.region === reg.id;
             return (
-              <button
+              <Button
                 key={reg.id}
+                variant={isActive ? "primary" : "secondary"}
+                size="sm"
                 onClick={() => onRegionChange(reg.id)}
-                className={`clip-btn flex items-center gap-1.5 px-3 py-1 font-display text-[11px] font-bold tracking-[0.08em] uppercase transition-all duration-200 cursor-pointer ${
-                  isActive
-                    ? "bg-purple-600 text-white shadow-lg shadow-purple-600/30 scale-[1.02]"
-                    : "bg-card-alt text-muted-fg border border-border hover:text-white hover:border-purple-500/50"
-                }`}
               >
-                <span>{(t.regions as any)[reg.id] || reg.name}</span>
-              </button>
+                {(t.regions as Record<string, string>)[reg.id] || reg.name}
+              </Button>
             );
           })}
         </div>
       </div>
 
-      <div className="h-px bg-gradient-to-r from-transparent via-purple-500/30 to-transparent" />
+      <div className="h-px bg-gradient-to-r from-transparent via-border-red to-transparent" />
 
-      {/* Filter Controls Grid - Vertically aligned and responsive */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5 items-end">
-        {/* Search */}
+      {/* Primary Filter Controls (3 upfront + More filters + Reset) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto_auto] gap-3.5 items-end">
         <div className="flex flex-col gap-1.5 min-w-0">
           <label
-            className="h-5 flex items-center gap-1.5 font-mono text-[10px] text-muted-fg tracking-[0.1em] uppercase truncate"
-            title={t.comps.searchLabel}
+            htmlFor={searchId}
+            className="h-5 flex items-center gap-1.5 font-mono text-xs text-muted-fg tracking-[0.06em] uppercase"
           >
-            <Search className="w-3 h-3 text-purple-400 flex-shrink-0" />
+            <Search className="w-3.5 h-3.5 text-primary flex-shrink-0" />
             <span className="truncate">{t.comps.searchLabel}</span>
           </label>
-          <div className="relative">
-            <input
-              type="text"
-              value={filters.search}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder={t.comps.searchPlaceholder}
-              className="h-[38px] w-full bg-card-alt border border-border text-fg text-[12px] font-mono px-3 focus:outline-none focus:border-purple-500 transition-colors"
-            />
-          </div>
+          <input
+            id={searchId}
+            type="text"
+            value={filters.search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder={t.comps.searchPlaceholder}
+            className="h-[38px] w-full bg-card-alt border border-border text-fg placeholder:text-muted-fg text-xs font-mono px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary transition-colors"
+          />
         </div>
 
-        {/* Year Dropdown */}
         <div className="flex flex-col gap-1.5 min-w-0">
           <label
-            className="h-5 flex items-center gap-1.5 font-mono text-[10px] text-muted-fg tracking-[0.1em] uppercase truncate"
-            title={t.comps.period}
+            htmlFor={mapId}
+            className="h-5 flex items-center gap-1.5 font-mono text-xs text-muted-fg tracking-[0.06em] uppercase"
           >
-            <Calendar className="w-3 h-3 text-purple-400 flex-shrink-0" />
-            <span className="truncate">{t.comps.period}</span>
-          </label>
-          <select
-            value={filters.timeRange}
-            onChange={(e) => handleYearChange(e.target.value)}
-            className="h-[38px] w-full bg-card-alt border border-border text-fg text-[12px] font-body px-2.5 focus:outline-none focus:border-purple-500 cursor-pointer transition-colors"
-          >
-            <option value="" className="bg-card text-muted-fg">
-              {t.comps.selectYear}
-            </option>
-            <option value="2026" className="bg-card text-white">
-              2026
-            </option>
-            <option value="2025" className="bg-card text-white">
-              2025
-            </option>
-            <option value="2024" className="bg-card text-white">
-              2024
-            </option>
-            <option value="2023" className="bg-card text-white">
-              2023
-            </option>
-          </select>
-        </div>
-
-        {/* Tournament Dropdown */}
-        <div className="flex flex-col gap-1.5 min-w-0">
-          <label
-            className="h-5 flex items-center gap-1.5 font-mono text-[10px] text-muted-fg tracking-[0.1em] uppercase truncate"
-            title={t.comps.tournaments}
-          >
-            <Trophy className={`w-3 h-3 flex-shrink-0 ${isYearSelected ? "text-yellow-400" : "text-muted-fg/40"}`} />
-            <span className="truncate">{t.comps.tournaments}</span>
-          </label>
-          <select
-            value={filters.tournament}
-            disabled={!isYearSelected}
-            onChange={(e) => onTournamentChange(e.target.value)}
-            className={`h-[38px] w-full text-[12px] font-body px-2.5 transition-colors border ${
-              !isYearSelected
-                ? "bg-card-alt/40 border-border/40 text-muted-fg/50 cursor-not-allowed opacity-60"
-                : "bg-card-alt border-border text-fg focus:outline-none focus:border-purple-500 cursor-pointer"
-            }`}
-          >
-            {!isYearSelected ? (
-              <option value="all" className="bg-card text-muted-fg">
-                {t.comps.selectYearFirst}
-              </option>
-            ) : (
-              <>
-                <option value="all" className="bg-card text-white">
-                  {t.comps.allTournamentsYear
-                    ? t.comps.allTournamentsYear.replace("{year}", filters.timeRange)
-                    : `Todos os Campeonatos (${filters.timeRange})`}
-                </option>
-                {availableTournaments.map((tItem) => (
-                  <option key={tItem.id} value={tItem.id} className="bg-card text-white">
-                    {(t.tournaments as any)[tItem.id] || tItem.name}
-                  </option>
-                ))}
-              </>
-            )}
-          </select>
-        </div>
-
-        {/* Map Dropdown */}
-        <div className="flex flex-col gap-1.5 min-w-0">
-          <label
-            className="h-5 flex items-center gap-1.5 font-mono text-[10px] text-muted-fg tracking-[0.1em] uppercase truncate"
-            title={t.comps.map}
-          >
-            <MapPin className="w-3 h-3 text-sky-400 flex-shrink-0" />
+            <MapPin className="w-3.5 h-3.5 text-accent flex-shrink-0" />
             <span className="truncate">{t.comps.map}</span>
           </label>
           <select
+            id={mapId}
             value={filters.map}
             onChange={(e) => onMapChange(e.target.value)}
-            className="h-[38px] w-full bg-card-alt border border-border text-fg text-[12px] font-body px-2.5 focus:outline-none focus:border-purple-500 cursor-pointer transition-colors"
+            className="h-[38px] w-full bg-card-alt border border-border text-fg text-xs font-body px-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary cursor-pointer transition-colors"
           >
             <option value="all" className="bg-card text-white">
               {language === "pt" ? "Todos os Mapas" : "All Maps"}
@@ -249,21 +189,21 @@ export default function CompFilterBar({
           </select>
         </div>
 
-        {/* Sort By Selector */}
         <div className="flex flex-col gap-1.5 min-w-0">
           <label
-            className="h-5 flex items-center gap-1.5 font-mono text-[10px] text-muted-fg tracking-[0.1em] uppercase truncate"
-            title={t.comps.sortBy}
+            htmlFor={sortId}
+            className="h-5 flex items-center gap-1.5 font-mono text-xs text-muted-fg tracking-[0.06em] uppercase"
           >
-            <ArrowUpDown className="w-3 h-3 text-purple-400 flex-shrink-0" />
+            <ArrowUpDown className="w-3.5 h-3.5 text-primary flex-shrink-0" />
             <span className="truncate">{t.comps.sortBy}</span>
           </label>
           <select
+            id={sortId}
             value={filters.sortBy}
             onChange={(e) =>
               onSortByChange(e.target.value as "pickRate" | "winRate" | "matchesPlayed" | "roundDiff")
             }
-            className="h-[38px] w-full bg-card-alt border border-border text-fg text-[12px] font-body px-2.5 focus:outline-none focus:border-purple-500 cursor-pointer transition-colors"
+            className="h-[38px] w-full bg-card-alt border border-border text-fg text-xs font-body px-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary cursor-pointer transition-colors"
           >
             <option value="pickRate" className="bg-card text-white">{t.comps.sortPick}</option>
             <option value="winRate" className="bg-card text-white">{t.comps.sortWin}</option>
@@ -272,23 +212,99 @@ export default function CompFilterBar({
           </select>
         </div>
 
-        {/* Reset Button - Perfectly aligned with inputs */}
-        <div className="flex flex-col gap-1.5 min-w-0">
-          <div className="h-5 hidden xl:block" />
-          <button
-            onClick={onReset}
-            disabled={!isFiltered}
-            className={`h-[38px] w-full clip-btn flex items-center justify-center gap-1.5 px-3 font-display text-[11px] font-bold tracking-[0.08em] uppercase transition-all duration-200 ${
-              isFiltered
-                ? "bg-purple-600/30 text-purple-300 border border-purple-500 hover:bg-purple-600 hover:text-white cursor-pointer"
-                : "bg-white/5 text-muted-fg border border-white/5 cursor-not-allowed opacity-50"
-            }`}
-          >
-            <RotateCcw className="w-3.5 h-3.5 flex-shrink-0" />
-            <span className="truncate">{t.comps.reset}</span>
-          </button>
-        </div>
+        <Button
+          variant={showMore || activeSecondaryCount > 0 ? "secondary" : "ghost"}
+          onClick={() => setShowMore((prev) => !prev)}
+          aria-expanded={showMore}
+          aria-controls={drawerId}
+          className="h-[38px]"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
+          <span>
+            {showMore ? t.common.hideFilters : t.common.moreFilters}
+            {activeSecondaryCount > 0 ? ` (+${activeSecondaryCount})` : " (+2)"}
+          </span>
+          {showMore ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+        </Button>
+
+        <Button
+          variant={isFiltered ? "danger" : "secondary"}
+          onClick={onReset}
+          disabled={!isFiltered}
+          className="h-[38px]"
+        >
+          <RotateCcw className="w-3.5 h-3.5 flex-shrink-0" />
+          <span className="truncate">{t.comps.reset}</span>
+        </Button>
       </div>
-    </div>
+
+      {/* Collapsible Secondary Filters Drawer */}
+      {showMore && (
+        <div
+          id={drawerId}
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-border/70 fade-in"
+        >
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <label
+              htmlFor={yearId}
+              className="h-5 flex items-center gap-1.5 font-mono text-xs text-muted-fg tracking-[0.06em] uppercase"
+            >
+              <Calendar className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+              <span className="truncate">{t.comps.period}</span>
+            </label>
+            <select
+              id={yearId}
+              value={filters.timeRange}
+              onChange={(e) => handleYearChange(e.target.value)}
+              className="h-[38px] w-full bg-card-alt border border-border text-fg text-xs font-body px-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary cursor-pointer transition-colors"
+            >
+              <option value="" className="bg-card text-muted-fg">{t.comps.selectYear}</option>
+              <option value="2026" className="bg-card text-white">2026</option>
+              <option value="2025" className="bg-card text-white">2025</option>
+              <option value="2024" className="bg-card text-white">2024</option>
+              <option value="2023" className="bg-card text-white">2023</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <label
+              htmlFor={tournamentId}
+              className="h-5 flex items-center gap-1.5 font-mono text-xs text-muted-fg tracking-[0.06em] uppercase"
+            >
+              <Trophy className={`w-3.5 h-3.5 flex-shrink-0 ${isYearSelected ? "text-warn" : "text-muted-fg"}`} />
+              <span className="truncate">{t.comps.tournaments}</span>
+            </label>
+            <select
+              id={tournamentId}
+              value={filters.tournament}
+              disabled={!isYearSelected}
+              onChange={(e) => onTournamentChange(e.target.value)}
+              className={`h-[38px] w-full text-xs font-body px-2.5 transition-colors border ${
+                !isYearSelected
+                  ? "bg-card-alt/40 border-border/40 text-muted-fg cursor-not-allowed opacity-60"
+                  : "bg-card-alt border-border text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary cursor-pointer"
+              }`}
+            >
+              {!isYearSelected ? (
+                <option value="all" className="bg-card text-muted-fg">{t.comps.selectYearFirst}</option>
+              ) : (
+                <>
+                  <option value="all" className="bg-card text-white">
+                    {t.comps.allTournamentsYear
+                      ? t.comps.allTournamentsYear.replace("{year}", filters.timeRange)
+                      : `All Tournaments (${filters.timeRange})`}
+                  </option>
+                  {availableTournaments.map((tItem) => (
+                    <option key={tItem.id} value={tItem.id} className="bg-card text-white">
+                      {(t.tournaments as Record<string, string>)[tItem.id] || tItem.name}
+                    </option>
+                  ))}
+                </>
+              )}
+            </select>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }

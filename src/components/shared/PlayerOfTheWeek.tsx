@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { AlertTriangle, ArrowRight, RefreshCw } from "lucide-react";
 import { usePlayerOfTheWeek } from "@/api/hooks/useStats";
 import { getApiAssetUrl } from "@/api/types";
 import Skeleton from "@/components/ui/Skeleton";
+import Button from "@/components/ui/Button";
 import { useLanguage } from "@/context/LanguageContext";
 import { getTeamLogoUrl } from "@/lib/assets";
 import { formatRating } from "@/lib/formatters";
 
 export default function PlayerOfTheWeek() {
   const { t } = useLanguage();
-  const { data, isLoading } = usePlayerOfTheWeek();
+  const { data, isLoading, isError, refetch } = usePlayerOfTheWeek();
   const [logoError, setLogoError] = useState(false);
   const [photoError, setPhotoError] = useState(false);
 
@@ -30,13 +31,29 @@ export default function PlayerOfTheWeek() {
     );
   }
 
+  if (isError) {
+    return (
+      <div className="clip-card bg-card border border-border-red p-4 space-y-2.5" role="alert">
+        <div className="flex items-center gap-2 font-display text-xs tracking-[0.14em] uppercase text-primary font-bold">
+          <AlertTriangle className="w-3.5 h-3.5" />
+          <span>{t.playerOfWeek.weeklyTitle}</span>
+        </div>
+        <p className="text-xs text-muted-fg font-mono">{t.common.sectionErrorTitle}</p>
+        <Button variant="primary" size="sm" onClick={() => refetch()}>
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>{t.common.retry}</span>
+        </Button>
+      </div>
+    );
+  }
+
   if (!data || !data.player) {
     return (
-      <div className="clip-card bg-card border border-border-red p-4">
-        <div className="font-display text-[10px] tracking-[0.14em] uppercase text-muted-fg mb-2.5">
-          Player da Semana · Semanal
+      <div className="bg-card border border-border-red p-4">
+        <div className="font-display text-xs tracking-[0.14em] uppercase text-muted-fg mb-2.5">
+          {t.playerOfWeek.weeklyTitle}
         </div>
-        <div className="text-xs text-muted-fg font-mono">Sem dados de jogador nesta semana</div>
+        <div className="text-xs text-muted-fg font-mono">{t.playerOfWeek.noData}</div>
       </div>
     );
   }
@@ -83,7 +100,7 @@ export default function PlayerOfTheWeek() {
 
         {/* Award badge */}
         <div className="absolute top-3 left-3">
-          <div className="clip-badge bg-warn px-2.5 py-0.5 font-display text-[10px] font-extrabold text-black tracking-[0.14em]">
+          <div className="clip-badge bg-warn px-2.5 py-0.5 font-display text-xs font-extrabold text-black tracking-[0.14em]">
             {t.playerOfWeek.badge}
           </div>
         </div>
@@ -91,20 +108,20 @@ export default function PlayerOfTheWeek() {
         {/* Rating Destaque */}
         <div className="absolute top-2.5 right-3.5 text-center">
           <div className="font-display text-[28px] sm:text-[32px] font-extrabold text-warn leading-none">{formattedRating}</div>
-          <div className="font-mono text-[8px] text-warn/70 tracking-[0.1em]">{t.playerOfWeek.rating}</div>
+          <div className="font-mono text-xs text-warn/70 tracking-[0.1em]">{t.playerOfWeek.rating}</div>
         </div>
 
         {/* Name overlay */}
         <Link
           to={`/players/${p.vlr_id || p.id}`}
           className="absolute bottom-3.5 left-3.5 max-w-[210px] group/player no-underline z-10"
-          title="Ver perfil do atleta"
+          title={t.playerOfWeek.viewProfileHint}
         >
           <div className="font-display text-[26px] font-extrabold text-white leading-none tracking-[0.02em] truncate group-hover/player:text-primary transition-colors flex items-center gap-1">
             <span>{playerName}</span>
             <ArrowRight className="w-4 h-4 opacity-0 group-hover/player:opacity-100 transition-opacity text-primary flex-shrink-0" />
           </div>
-          <div className="font-mono text-[10px] text-primary mt-0.5 tracking-[0.08em] truncate">
+          <div className="font-mono text-xs text-primary mt-0.5 tracking-[0.08em] truncate">
             {team ? team.name : p.country ?? "—"}
           </div>
         </Link>
@@ -139,7 +156,7 @@ export default function PlayerOfTheWeek() {
           ["HS%", `${hs.toFixed(1)}%`, "#f5a623"],
         ] as [string, string, string][]).map(([label, value, color], idx) => (
           <div key={label} className={`py-3 text-center ${idx < 2 ? "border-r border-white/5" : ""}`}>
-            <div className="font-mono text-[9px] text-muted-fg tracking-[0.1em] uppercase">{label}</div>
+            <div className="font-mono text-xs text-muted-fg tracking-[0.1em] uppercase">{label}</div>
             <div className="font-display text-[20px] font-extrabold mt-0.5" style={{ color }}>{value}</div>
           </div>
         ))}
@@ -150,7 +167,7 @@ export default function PlayerOfTheWeek() {
         <div className="flex items-center gap-2.5 mb-1.5">
           <span className="font-display text-[13px] font-bold text-accent">{stats?.maps_won ?? 0} {t.playerOfWeek.mapWins}</span>
         </div>
-        <div className="font-mono text-[9px] text-muted-fg leading-relaxed">
+        <div className="font-mono text-xs text-muted-fg leading-relaxed">
           {stats?.clutches ?? 0} {t.playerOfWeek.clutches} · {multikillsStr}
         </div>
       </div>

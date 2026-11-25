@@ -2,6 +2,7 @@ import React from "react";
 import type { AgentPatchNoteResponse, ChangeType } from "@/api/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { getAgentIconUrl, getAgentCdnFallbackIcon } from "@/lib/assets";
+import AssetImage from "@/components/ui/AssetImage";
 import {
   TrendingUp,
   TrendingDown,
@@ -43,9 +44,9 @@ export default function PatchNoteCard({ note, onOpenAgentHistory }: PatchNoteCar
         return {
           label: t.patches.typeRework,
           icon: RefreshCw,
-          badgeClass: "bg-purple-950/80 text-purple-400 border-purple-600/60",
-          borderAccent: "border-l-purple-500",
-          afterColor: "text-purple-400",
+          badgeClass: "bg-sky-950/80 text-sky-300 border-sky-600/60",
+          borderAccent: "border-l-sky-400",
+          afterColor: "text-sky-300",
         };
       case "Adjustment":
       default:
@@ -72,13 +73,11 @@ export default function PatchNoteCard({ note, onOpenAgentHistory }: PatchNoteCar
         <div className="flex items-center gap-3">
           {/* Agent Avatar */}
           <div className="relative w-11 h-11 clip-badge bg-card-alt border border-border overflow-hidden flex-shrink-0 group-hover:scale-105 transition-transform">
-            <img
+            <AssetImage
               src={getAgentIconUrl(note.agent)}
+              fallbackSrc={getAgentCdnFallbackIcon(note.agent)}
               alt={note.agent}
               className="w-full h-full object-cover"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = getAgentCdnFallbackIcon(note.agent);
-              }}
             />
           </div>
 
@@ -87,7 +86,7 @@ export default function PatchNoteCard({ note, onOpenAgentHistory }: PatchNoteCar
               <h3 className="font-display text-base font-extrabold text-white group-hover:text-primary transition-colors">
                 {note.agent}
               </h3>
-              <span className="px-1.5 py-0.5 text-[10px] font-mono bg-card-alt border border-border text-muted-fg clip-badge">
+              <span className="px-1.5 py-0.5 text-xs font-mono bg-card-alt border border-border text-muted-fg clip-badge">
                 v{note.patch}
               </span>
             </div>
@@ -109,7 +108,7 @@ export default function PatchNoteCard({ note, onOpenAgentHistory }: PatchNoteCar
             {config.label}
           </span>
           {note.date && (
-            <span className="text-[10px] text-muted-fg font-mono">
+            <span className="text-xs text-muted-fg font-mono">
               {note.date}
             </span>
           )}
@@ -121,7 +120,7 @@ export default function PatchNoteCard({ note, onOpenAgentHistory }: PatchNoteCar
         <div className="bg-card-alt/70 border border-border/80 p-3 clip-badge mb-3 flex flex-wrap items-center justify-between gap-3">
           {note.property && (
             <div className="text-xs">
-              <span className="text-muted-fg font-mono uppercase text-[10px] block">
+              <span className="text-muted-fg font-mono uppercase text-xs block">
                 {t.patches.property}
               </span>
               <span className="text-white font-semibold">{note.property}</span>
@@ -131,7 +130,7 @@ export default function PatchNoteCard({ note, onOpenAgentHistory }: PatchNoteCar
           <div className="flex items-center gap-2.5 font-mono text-sm ml-auto">
             {/* Before */}
             <div className="text-right">
-              <span className="text-[9px] text-muted-fg uppercase block">
+              <span className="text-xs text-muted-fg uppercase block">
                 {t.patches.before}
               </span>
               <span className="text-muted-fg line-through">{note.before}</span>
@@ -141,7 +140,7 @@ export default function PatchNoteCard({ note, onOpenAgentHistory }: PatchNoteCar
 
             {/* After */}
             <div>
-              <span className="text-[9px] text-muted-fg uppercase block">
+              <span className="text-xs text-muted-fg uppercase block">
                 {t.patches.after}
               </span>
               <span className={`font-bold ${config.afterColor}`}>
@@ -150,7 +149,7 @@ export default function PatchNoteCard({ note, onOpenAgentHistory }: PatchNoteCar
             </div>
 
             {note.unit && (
-              <span className="text-[11px] text-muted-fg self-end mb-0.5">
+              <span className="text-xs text-muted-fg self-end mb-0.5">
                 {note.unit}
               </span>
             )}

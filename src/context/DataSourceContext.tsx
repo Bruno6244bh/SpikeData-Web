@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from "react";
 
-export type DataSourceStatus = "live" | "mock";
+export type DataSourceStatus = "live" | "mock" | "pending" | "offline";
 
 export interface DataSourceItem {
   id: string;
@@ -21,6 +21,8 @@ interface DataSourceContextType {
   hasMockData: boolean;
   liveCount: number;
   mockCount: number;
+  offlineCount: number;
+  pendingCount: number;
   totalCount: number;
 }
 
@@ -29,7 +31,7 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "comps",
     name: { en: "Team Compositions", pt: "Composições de Equipe (Comps)" },
     module: { en: "Comps Page", pt: "Página de Comps" },
-    status: "live",
+    status: "pending",
     endpoint: "/api/v1/stats/compositions",
     details: {
       en: "Aggregated 5-agent team comps from match maps",
@@ -40,7 +42,7 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "tournaments",
     name: { en: "VCT Tournaments & Filters", pt: "Torneios VCT & Filtros" },
     module: { en: "Filter Bar / Schedule", pt: "Filtros e Agenda" },
-    status: "live",
+    status: "pending",
     endpoint: "/api/v1/tournaments",
     details: {
       en: "Official VCT tournaments, Kickoffs and Stages from database",
@@ -51,7 +53,7 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "matches",
     name: { en: "Recent Matches & Results", pt: "Partidas Recentes & Resultados" },
     module: { en: "Overview Page", pt: "Página Inicial" },
-    status: "live",
+    status: "pending",
     endpoint: "/api/v1/matches",
     details: {
       en: "Official VCT match scores and completed series",
@@ -62,7 +64,7 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "schedule",
     name: { en: "Schedule & Today Matches", pt: "Agenda & Partidas do Dia" },
     module: { en: "Header Schedule Strip", pt: "Barra Superior de Agenda" },
-    status: "live",
+    status: "pending",
     endpoint: "/api/v1/matches/schedule",
     details: {
       en: "Live and upcoming scheduled matches",
@@ -73,7 +75,7 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "leaderboard",
     name: { en: "Player Leaderboard (ACS)", pt: "Classificação de Jogadores (ACS)" },
     module: { en: "Overview Page", pt: "Página Inicial" },
-    status: "live",
+    status: "pending",
     endpoint: "/api/v1/stats/players",
     details: {
       en: "Player performance ranking across matches",
@@ -84,7 +86,7 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "agentsStats",
     name: { en: "Individual Agent Metrics", pt: "Estatísticas Individuais de Agentes" },
     module: { en: "Agents Page", pt: "Página de Agentes" },
-    status: "live",
+    status: "pending",
     endpoint: "/api/v1/stats/agents",
     details: {
       en: "Live individual agent pick, win, K/D and ACS aggregation from the match database",
@@ -95,7 +97,7 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "mapsStats",
     name: { en: "Map Pick & Ban Metrics", pt: "Estatísticas de Mapas (Picks & Bans)" },
     module: { en: "Maps Page", pt: "Página de Mapas" },
-    status: "live",
+    status: "pending",
     endpoint: "/api/v1/stats/maps",
     details: {
       en: "Competitive pick, ban & decider rates per map and team in VCT",
@@ -106,7 +108,7 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "catalog",
     name: { en: "Agents, Maps & Teams Roster", pt: "Catálogo de Agentes, Mapas & Times" },
     module: { en: "Filters / Search", pt: "Filtros e Busca" },
-    status: "live",
+    status: "pending",
     endpoint: "/api/v1/agents, /api/v1/maps, /api/v1/teams",
     details: {
       en: "Official Valorant agents, competitive maps and tracked pro teams",
@@ -117,18 +119,18 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "heroStats",
     name: { en: "Global Counters", pt: "Contadores Globais (Hero Bar)" },
     module: { en: "Hero Bar", pt: "Barra Hero" },
-    status: "live",
-    endpoint: "/api/v1/tournaments, /api/v1/players",
+    status: "pending",
+    endpoint: "/api/v1/stats/overview",
     details: {
-      en: "Total tracked tournaments and players in database",
-      pt: "Total de torneios e jogadores cadastrados no banco de dados",
+      en: "Total tracked tournaments, matches and players in database",
+      pt: "Total de torneios, partidas e jogadores cadastrados no banco de dados",
     },
   },
   patches: {
     id: "patches",
     name: { en: "Agent Patch Notes & Balance", pt: "Notas de Atualização & Balanceamento" },
     module: { en: "Patches Page", pt: "Página de Patches" },
-    status: "live",
+    status: "pending",
     endpoint: "/api/v1/patches",
     details: {
       en: "Agent ability changes, buffs, nerfs and reworks across versions",
@@ -139,7 +141,7 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "patchTimeline",
     name: { en: "Pick Rate Evolution by Patch", pt: "Evolução de Pick Rate por Patch" },
     module: { en: "Patches Page", pt: "Página de Patches" },
-    status: "live",
+    status: "pending",
     endpoint: "/api/v1/stats/agents/history",
     details: {
       en: "Historical per-patch pick rate curve aggregated from match data",
@@ -150,7 +152,7 @@ const INITIAL_SOURCES: Record<string, DataSourceItem> = {
     id: "teams",
     name: { en: "Pro Teams & Rosters", pt: "Times Pro & Elencos" },
     module: { en: "Filters / Search", pt: "Filtros e Busca" },
-    status: "live",
+    status: "pending",
     endpoint: "/api/v1/teams",
     details: {
       en: "Tracked professional teams with country, logo and roster",
@@ -194,6 +196,8 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
   const valuesArray = useMemo(() => Object.values(sources), [sources]);
   const liveCount = useMemo(() => valuesArray.filter((s) => s.status === "live").length, [valuesArray]);
   const mockCount = useMemo(() => valuesArray.filter((s) => s.status === "mock").length, [valuesArray]);
+  const offlineCount = useMemo(() => valuesArray.filter((s) => s.status === "offline").length, [valuesArray]);
+  const pendingCount = useMemo(() => valuesArray.filter((s) => s.status === "pending").length, [valuesArray]);
   const hasMockData = useMemo(() => mockCount > 0, [mockCount]);
   const totalCount = useMemo(() => valuesArray.length, [valuesArray]);
 
@@ -205,6 +209,8 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
         hasMockData,
         liveCount,
         mockCount,
+        offlineCount,
+        pendingCount,
         totalCount,
       }}
     >

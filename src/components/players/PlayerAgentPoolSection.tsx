@@ -2,6 +2,8 @@ import { Users } from "lucide-react";
 import type { AgentBreakdownItem } from "@/api/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { formatRating } from "@/lib/formatters";
+import { getAgentIconUrl, getAgentCdnFallbackIcon } from "@/lib/assets";
+import AssetImage from "@/components/ui/AssetImage";
 
 interface PlayerAgentPoolSectionProps {
   agentPool: AgentBreakdownItem[];
@@ -24,8 +26,8 @@ export default function PlayerAgentPoolSection({ agentPool }: PlayerAgentPoolSec
           <h2 className="font-display text-2xl sm:text-3xl font-black text-white tracking-wide uppercase">
             {t.players.agentPoolTitle}
           </h2>
-          <span className="font-mono text-[11px] text-muted-fg px-2 py-0.5 rounded-xs bg-white/5 border border-white/10">
-            {agentPool.length} agentes
+          <span className="font-mono text-xs text-muted-fg px-2 py-0.5 rounded-xs bg-white/5 border border-white/10">
+            {agentPool.length} {t.players.agentsCount}
           </span>
         </div>
         <p className="font-body text-[13.5px] text-muted-fg max-w-2xl">
@@ -52,15 +54,12 @@ export default function PlayerAgentPoolSection({ agentPool }: PlayerAgentPoolSec
                   {/* Agent Icon + Name + Role */}
                   <div className="flex items-center gap-3">
                     <div className="relative w-12 h-12 rounded-xs overflow-hidden bg-black/50 border border-white/10 flex-shrink-0 flex items-center justify-center p-1">
-                      {item.agent.icon_url ? (
-                        <img
-                          src={item.agent.icon_url}
-                          alt={item.agent.name}
-                          className="w-full h-full object-contain"
-                        />
-                      ) : (
-                        <Users className="w-5 h-5 text-primary" />
-                      )}
+                      <AssetImage
+                        src={item.agent.icon_url || getAgentIconUrl(item.agent.name)}
+                        fallbackSrc={getAgentCdnFallbackIcon(item.agent.name)}
+                        alt={item.agent.name}
+                        className="w-full h-full object-contain"
+                      />
                     </div>
 
                     <div className="flex flex-col">
@@ -68,12 +67,12 @@ export default function PlayerAgentPoolSection({ agentPool }: PlayerAgentPoolSec
                         <span className="font-display text-xl font-black text-white tracking-wide uppercase">
                           {item.agent.name}
                         </span>
-                        <span className="clip-badge px-2 py-0.5 bg-primary/10 border border-primary/30 font-mono text-[9px] font-bold text-primary uppercase">
+                        <span className="clip-badge px-2 py-0.5 bg-primary/10 border border-primary/30 font-mono text-xs font-bold text-primary uppercase">
                           {item.agent.role}
                         </span>
                       </div>
-                      <span className="font-mono text-[11px] text-muted-fg mt-0.5">
-                        {item.maps_played} {item.maps_played === 1 ? "mapa jogado" : "mapas jogados"}
+                      <span className="font-mono text-xs text-muted-fg mt-0.5">
+                        {item.maps_played} {item.maps_played === 1 ? t.players.mapPlayed : t.players.mapsPlayedUnit}
                       </span>
                     </div>
                   </div>
@@ -83,7 +82,7 @@ export default function PlayerAgentPoolSection({ agentPool }: PlayerAgentPoolSec
                     <span className="font-display text-2xl font-black text-white leading-none">
                       {usagePercent}%
                     </span>
-                    <span className="font-mono text-[9px] text-muted-fg uppercase tracking-wider font-bold">
+                    <span className="font-mono text-xs text-muted-fg uppercase tracking-wider font-bold">
                       {t.players.usageRate}
                     </span>
                   </div>
@@ -100,7 +99,7 @@ export default function PlayerAgentPoolSection({ agentPool }: PlayerAgentPoolSec
                 {/* Numeric Metrics Row */}
                 <div className="grid grid-cols-4 gap-2 pt-3 border-t border-white/5 text-center">
                   <div className="flex flex-col">
-                    <span className="font-mono text-[9px] text-muted-fg uppercase font-bold">
+                    <span className="font-mono text-xs text-muted-fg uppercase font-bold">
                       {t.players.statRating}
                     </span>
                     <span className="font-display text-[16px] font-black text-amber-400 mt-0.5">
@@ -109,7 +108,7 @@ export default function PlayerAgentPoolSection({ agentPool }: PlayerAgentPoolSec
                   </div>
 
                   <div className="flex flex-col">
-                    <span className="font-mono text-[9px] text-muted-fg uppercase font-bold">
+                    <span className="font-mono text-xs text-muted-fg uppercase font-bold">
                       {t.players.statAcs}
                     </span>
                     <span className="font-display text-[16px] font-black text-white mt-0.5">
@@ -118,7 +117,7 @@ export default function PlayerAgentPoolSection({ agentPool }: PlayerAgentPoolSec
                   </div>
 
                   <div className="flex flex-col">
-                    <span className="font-mono text-[9px] text-muted-fg uppercase font-bold">
+                    <span className="font-mono text-xs text-muted-fg uppercase font-bold">
                       {t.players.statKd}
                     </span>
                     <span className="font-display text-[16px] font-black text-emerald-400 mt-0.5">
@@ -127,10 +126,10 @@ export default function PlayerAgentPoolSection({ agentPool }: PlayerAgentPoolSec
                   </div>
 
                   <div className="flex flex-col">
-                    <span className="font-mono text-[9px] text-muted-fg uppercase font-bold">
+                    <span className="font-mono text-xs text-muted-fg uppercase font-bold">
                       {t.players.statAdr}
                     </span>
-                    <span className="font-display text-[16px] font-black text-purple-400 mt-0.5">
+                    <span className="font-display text-[16px] font-black text-sky-300 mt-0.5 tabular-nums">
                       {adr}
                     </span>
                   </div>
@@ -141,7 +140,7 @@ export default function PlayerAgentPoolSection({ agentPool }: PlayerAgentPoolSec
         </div>
       ) : (
         <div className="clip-card bg-card border border-border p-10 text-center text-muted-fg font-mono text-sm">
-          Sem dados de agent breakdown disponíveis.
+          {t.players.noAgentBreakdown}
         </div>
       )}
     </div>

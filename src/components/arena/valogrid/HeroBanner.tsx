@@ -1,13 +1,19 @@
 import React from "react";
-import { ArrowLeft, Crosshair, Flag } from "lucide-react";
+import { ArrowLeft, Crosshair, Flag, X } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useLanguage } from "@/context/LanguageContext";
+import Card from "@/components/ui/Card";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
 
 interface HeroBannerProps {
   solvedCount: number;
   ammoRemaining: number;
   maxAmmo: number;
   gameOver: boolean;
+  confirmFinish?: boolean;
   onFinishGame: () => void;
+  onCancelConfirm?: () => void;
 }
 
 export const HeroBanner: React.FC<HeroBannerProps> = ({
@@ -15,75 +21,93 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   ammoRemaining,
   maxAmmo,
   gameOver,
+  confirmFinish = false,
   onFinishGame,
+  onCancelConfirm,
 }) => {
+  const { t } = useLanguage();
+  const s = t.arena.subpages;
+
   return (
-    <header className="hero-crimson-glow border border-[#2a1215] bg-[#0b0d11] clip-card">
+    <Card variant="accent" className="hero-crimson-glow">
       <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
         <div className="flex items-center gap-3.5">
           <Link
             to="/arena"
-            className="flex h-9 w-9 items-center justify-center border border-border bg-white/[0.03] text-muted-fg hover:text-white hover:border-primary/60 transition-colors no-underline"
-            title="Voltar para Arena"
+            className="clip-badge flex h-9 w-9 items-center justify-center border border-border bg-card-alt text-muted-fg hover:text-white hover:border-primary transition-colors no-underline"
+            title={s.backToArena}
+            aria-label={s.backToArena}
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <div className="flex h-10 w-10 items-center justify-center border border-[#ff4655]/60 bg-[#1a0d11]">
-            <Crosshair className="h-5 w-5 text-[#ff4655]" />
+          <div className="clip-badge flex h-10 w-10 items-center justify-center border border-border-red bg-primary-dim">
+            <Crosshair className="h-5 w-5 text-primary" />
           </div>
           <div>
-            <div className="flex items-baseline gap-2.5">
+            <div className="flex items-center gap-2.5">
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold uppercase leading-none tracking-tight text-white">
-                VALO<span className="text-[#ff4655]">GRID</span>
+                VALO<span className="text-primary">GRID</span>
               </h1>
-              <span className="border border-[#591b22] bg-[#1b0d11] px-2 py-0.5 font-mono-tech text-[10px] font-bold uppercase tracking-[0.18em] text-[#ff4655]">
-                BY SPIKEDATA
-              </span>
+              <Badge variant="primary" size="sm">
+                SPIKEDATA
+              </Badge>
             </div>
-            <p className="mt-1 font-mono-tech text-[10px] uppercase tracking-[0.2em] text-[#8b949e]">
-              COMPETITIVE INTEL • BINGO TÁTICO 3×3
+            <p className="mt-1 font-mono text-xs uppercase tracking-[0.14em] text-muted-fg">
+              {s.vgSubtitle}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-6 tabular-nums">
           <div className="text-right">
             <div className="font-display text-2xl font-extrabold leading-none text-white sm:text-3xl">
               {solvedCount}
-              <span className="text-[#6b7280]">/9</span>
+              <span className="text-muted-fg">/9</span>
             </div>
-            <div className="mt-0.5 font-mono-tech text-[9px] uppercase tracking-[0.18em] text-[#6b7280]">
-              ACERTOS
+            <div className="mt-0.5 font-mono text-xs uppercase tracking-[0.14em] text-muted-fg">
+              {s.vgHits}
             </div>
           </div>
 
           <div className="text-right">
             <div
               className={`font-display text-2xl font-extrabold leading-none sm:text-3xl ${
-                ammoRemaining <= 3 ? "text-[#ff4655]" : "text-white"
+                ammoRemaining <= 3 ? "text-primary" : "text-white"
               }`}
             >
               {ammoRemaining}
-              <span className="text-[#6b7280]">/{maxAmmo}</span>
+              <span className="text-muted-fg">/{maxAmmo}</span>
             </div>
-            <div className="mt-0.5 font-mono-tech text-[9px] uppercase tracking-[0.18em] text-[#6b7280]">
-              TENTATIVAS
+            <div className="mt-0.5 font-mono text-xs uppercase tracking-[0.14em] text-muted-fg">
+              {s.vgTries}
             </div>
           </div>
 
           {!gameOver && (
-            <button
-              type="button"
-              onClick={onFinishGame}
-              className="flex items-center gap-1.5 border border-[#4a1e24] bg-[#1b0d11] px-3 py-2 font-mono-tech text-[10px] font-bold uppercase tracking-wider text-[#ff4655] transition-colors hover:bg-[#ff4655] hover:text-white cursor-pointer"
-              title="Encerrar partida atual para reiniciar ou ver as respostas"
-            >
-              <Flag className="h-3 w-3" />
-              <span>ENCERRAR</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={onFinishGame}
+                title={s.vgFinishTitle}
+              >
+                <Flag className="h-3.5 w-3.5" />
+                <span>{confirmFinish ? s.vgConfirmFinish : s.vgFinishBtn}</span>
+              </Button>
+              {confirmFinish && onCancelConfirm && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onCancelConfirm}
+                  aria-label={s.vgCancel}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </Button>
+              )}
+            </div>
           )}
         </div>
       </div>
-    </header>
+    </Card>
   );
 };

@@ -1,7 +1,10 @@
-import { useState } from "react";
 import type { AgentStatMetrics } from "@/api/mockAgentsData";
 import { getAgentCdnFallbackIcon } from "@/lib/assets";
+import { getRoleColor, ROLE_COLORS } from "@/lib/constants";
 import { useLanguage } from "@/context/LanguageContext";
+import Card from "@/components/ui/Card";
+import Badge from "@/components/ui/Badge";
+import AssetImage from "@/components/ui/AssetImage";
 import {
   ResponsiveContainer,
   BarChart,
@@ -19,26 +22,10 @@ interface MostPickedChartSectionProps {
 
 export default function MostPickedChartSection({ agentStats }: MostPickedChartSectionProps) {
   const { t } = useLanguage();
-  const [_hoveredAgent, setHoveredAgent] = useState<AgentStatMetrics | null>(null);
 
   const sortedByPick = [...agentStats].sort((a, b) => b.pickRate - a.pickRate);
   const top10 = sortedByPick.slice(0, 10);
   const top3 = sortedByPick.slice(0, 3);
-
-  const getRoleColor = (role: string) => {
-    switch (role) {
-      case "Duelist":
-        return "#ff7300";
-      case "Initiator":
-        return "#38bdf8";
-      case "Controller":
-        return "#a855f7";
-      case "Sentinel":
-        return "#facc15";
-      default:
-        return "#ff4655";
-    }
-  };
 
   // Custom Recharts Tooltip showing rich numerical hold/hover data
   const CustomChartTooltip = ({ active, payload }: any) => {
@@ -47,7 +34,7 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
     const roleLabel = (t.roles as any)[data.role] || data.role;
 
     return (
-      <div className="bg-card/95 border-2 border-primary p-3 shadow-2xl backdrop-blur-md rounded-xs max-w-[260px] font-mono text-[11px] animate-fade-in z-50">
+      <div className="clip-card bg-card border-2 border-primary p-3 shadow-2xl max-w-[260px] font-mono text-xs fade-in z-50">
         <div className="flex items-center justify-between border-b border-border pb-1 mb-2">
           <div className="flex items-center gap-1.5">
             <span
@@ -56,10 +43,10 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
             />
             <span className="font-display text-[15px] font-black text-white uppercase">{data.name}</span>
           </div>
-          <span className="text-[10px] text-muted-fg uppercase">{roleLabel}</span>
+          <span className="text-xs text-muted-fg uppercase">{roleLabel}</span>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 tabular-nums">
           <div className="flex justify-between">
             <span className="text-muted-fg">{t.agents.tipPickRate}</span>
             <span className="text-accent font-bold">{data.pickRate}%</span>
@@ -82,7 +69,7 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
           </div>
         </div>
 
-        <div className="mt-2 pt-1 border-t border-border flex justify-between text-[9px] text-muted-fg">
+        <div className="mt-2 pt-1 border-t border-border flex justify-between text-xs text-muted-fg tabular-nums">
           <span>ATK: {data.atkWinRate}%</span>
           <span>DEF: {data.defWinRate}%</span>
         </div>
@@ -114,13 +101,12 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
           className="w-[26px] h-[26px] rounded-full overflow-hidden border-2 bg-card-alt flex items-center justify-center shadow-lg"
           style={{ borderColor: getRoleColor(agent.role) }}
         >
-          <img
+          <AssetImage
             src={agent.iconUrl}
+            fallbackSrc={getAgentCdnFallbackIcon(agent.name)}
             alt={agent.name}
             className="w-full h-full object-cover"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = getAgentCdnFallbackIcon(agent.name);
-            }}
+            fallbackMode="icon"
           />
         </div>
       </foreignObject>
@@ -132,47 +118,39 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
       {/* Top 3 Podium Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {top3.map((agent, index) => {
-          const medalColors = ["#f5a623", "#e2e8f0", "#b45309"];
+          const medalColors = ["#f5a623", "#e2e8f0", "#92400e"];
+          const medalTextColors = ["#0c0d10", "#0c0d10", "#ffffff"];
           const medalLabels = [t.agents.firstPlace, t.agents.secondPlace, t.agents.thirdPlace];
           const roleLabel = (t.roles as any)[agent.role] || agent.role;
 
           return (
-            <div
+            <Card
               key={agent.agentId}
-              onMouseEnter={() => setHoveredAgent(agent)}
-              onMouseLeave={() => setHoveredAgent(null)}
-              className="clip-card bg-card border border-border-red/40 p-4 relative overflow-hidden flex items-center gap-4 hover:border-primary transition-all duration-300 group cursor-pointer"
+              variant="accent"
+              interactive
+              className="p-4 flex items-center gap-4 group"
             >
-              <div
-                className="absolute top-0 right-0 w-24 h-24 rounded-full blur-2xl opacity-15 pointer-events-none group-hover:opacity-35 transition-opacity"
-                style={{ backgroundColor: getRoleColor(agent.role) }}
-              />
-
               <div className="relative z-10 w-16 h-16 rounded-full bg-card-alt border border-border flex items-center justify-center flex-shrink-0 overflow-hidden">
-                <img
+                <AssetImage
                   src={agent.iconUrl}
+                  fallbackSrc={getAgentCdnFallbackIcon(agent.name)}
                   alt={agent.name}
                   className="w-12 h-12 object-contain group-hover:scale-110 transition-transform"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = getAgentCdnFallbackIcon(agent.name);
-                  }}
+                  fallbackClassName="w-full h-full rounded-full text-sm"
                 />
               </div>
 
               <div className="flex-1 relative z-10">
-                <div className="flex items-center justify-between">
-                  <span
-                    className="font-mono text-[9px] font-bold px-2 py-0.5 rounded-xs uppercase tracking-widest text-black"
-                    style={{ backgroundColor: medalColors[index] }}
-                  >
+                <div className="flex items-center justify-between gap-2">
+                  <Badge color={medalColors[index]} textColor={medalTextColors[index]} size="sm">
                     {medalLabels[index]}
-                  </span>
-                  <span className="font-mono text-[10px] text-muted-fg">{roleLabel}</span>
+                  </Badge>
+                  <span className="font-mono text-xs text-muted-fg">{roleLabel}</span>
                 </div>
-                <h4 className="font-display text-[22px] font-black text-white uppercase tracking-wide leading-tight group-hover:text-primary transition-colors">
+                <h4 className="font-display text-[22px] font-black text-white uppercase tracking-wide leading-tight group-hover:text-primary transition-colors mt-1">
                   {agent.name}
                 </h4>
-                <div className="flex items-center gap-3 mt-1 font-mono text-[11px]">
+                <div className="flex items-center gap-3 mt-1 font-mono text-xs tabular-nums">
                   <div>
                     <span className="text-muted-fg">PICK: </span>
                     <span className="text-accent font-bold">{agent.pickRate}%</span>
@@ -183,13 +161,13 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
                   </div>
                 </div>
               </div>
-            </div>
+            </Card>
           );
         })}
       </div>
 
       {/* Main Visual Representation Chart Area */}
-      <div className="clip-card bg-card border border-border p-5 relative min-h-[380px] flex flex-col justify-between">
+      <Card className="p-5 relative min-h-[380px] flex flex-col justify-between">
         {top10.length > 0 ? (
           <div className="w-full h-[320px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -230,30 +208,30 @@ export default function MostPickedChartSection({ agentStats }: MostPickedChartSe
         )}
 
         {/* Bottom Legend */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border mt-2 font-mono text-[10px] text-muted-fg">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border mt-2 font-mono text-xs text-muted-fg">
+          <div className="flex flex-wrap items-center gap-4">
             <span className="text-white font-bold uppercase">{t.agents.legendTitle}</span>
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#ff7300]" />
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: ROLE_COLORS.Duelist }} />
               <span>{t.agents.legendDuelists}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#38bdf8]" />
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: ROLE_COLORS.Initiator }} />
               <span>{t.agents.legendInitiators}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#a855f7]" />
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: ROLE_COLORS.Controller }} />
               <span>{t.agents.legendControllers}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#facc15]" />
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: ROLE_COLORS.Sentinel }} />
               <span>{t.agents.legendSentinels}</span>
             </div>
           </div>
 
           <div>{t.agents.legendHint}</div>
         </div>
-      </div>
+      </Card>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import React from "react";
-import { CheckCircle2, Eye, Sparkles } from "lucide-react";
+import { CheckCircle2, Eye, Award } from "lucide-react";
 import type {
   BingoLine,
   CellState,
@@ -7,6 +7,8 @@ import type {
   LegendCategory,
 } from "@/types/arena";
 import { isCellInAnyBingo } from "./bingo";
+import { useLanguage } from "@/context/LanguageContext";
+import Card from "@/components/ui/Card";
 
 interface BingoBoardProps {
   board: GeneratedBoard;
@@ -23,24 +25,24 @@ const CategoryHeaderCard: React.FC<{
 }> = ({ cat, axisLabel, isComplete }) => {
   return (
     <div
-      className={`relative flex flex-col justify-between border p-3 sm:p-4 transition-colors ${
+      className={`clip-badge relative flex flex-col justify-between border p-3 sm:p-4 transition-colors ${
         isComplete
-          ? "border-[#10b981]/60 bg-[#0d1c18]"
-          : "border-[#252a34] bg-[#101319]/95"
+          ? "border-accent/60 bg-accent-dim"
+          : "border-border bg-card-alt"
       }`}
     >
       <span
         className="absolute top-0 left-0 right-0 h-[2px]"
-        style={{ backgroundColor: isComplete ? "#10b981" : cat.accentColor }}
+        style={{ backgroundColor: isComplete ? "var(--color-accent)" : cat.accentColor }}
       />
       <div className="flex items-center justify-between gap-1.5">
         <span
-          className="px-1.5 py-0.5 font-mono-tech text-[9px] font-bold uppercase tracking-wider text-black"
+          className="clip-badge px-1.5 py-0.5 font-mono text-xs font-bold uppercase tracking-wider text-background"
           style={{ backgroundColor: cat.accentColor }}
         >
           {cat.badgeText}
         </span>
-        <span className="font-mono-tech text-[9px] uppercase tracking-wider text-[#6b7280]">
+        <span className="font-mono text-xs uppercase tracking-wider text-muted-fg whitespace-nowrap shrink-0">
           {axisLabel}
         </span>
       </div>
@@ -48,7 +50,7 @@ const CategoryHeaderCard: React.FC<{
         <div className="font-display text-base sm:text-xl font-extrabold uppercase leading-tight tracking-wide text-white line-clamp-2">
           {cat.title}
         </div>
-        <div className="mt-1 font-mono-tech text-[10px] text-[#8b949e] line-clamp-2">
+        <div className="mt-1 font-mono text-xs text-fg-dim line-clamp-2">
           {cat.subtitle}
         </div>
       </div>
@@ -63,26 +65,31 @@ export const BingoBoard: React.FC<BingoBoardProps> = ({
   gameOver,
   onSelectCell,
 }) => {
+  const { t } = useLanguage();
+  const s = t.arena.subpages;
   const solvedCount = grid.flat().filter((c) => c.status === "CORRECT").length;
 
   return (
-    <div className="w-full max-w-[840px] mx-auto border border-[#2a151a] bg-[#101319] shadow-2xl">
-      <div className="tactical-red-grid p-3 sm:p-6">
+    <Card variant="accent" className="w-full max-w-[840px] mx-auto shadow-2xl overflow-x-auto">
+      <div className="sm:hidden px-3 pt-3 font-mono text-xs text-muted-fg">
+        {s.vgSwipeHint}
+      </div>
+      <div className="p-3 sm:p-6 min-w-[620px]">
         <div className="grid grid-cols-4 gap-2.5 sm:gap-3.5">
-          <div className="flex flex-col justify-between border border-[#2a151a] bg-[#0b0d11]/95 p-3 sm:p-4">
-            <div className="font-mono-tech text-[9px] font-bold uppercase tracking-[0.2em] text-[#ff4655]">
-              LINHA × COLUNA
+          <div className="clip-badge flex flex-col justify-between border border-border-red bg-background p-3 sm:p-4">
+            <div className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-primary">
+              {s.vgRowColHeader}
             </div>
-            <div className="my-auto py-1">
+            <div className="my-auto py-1 tabular-nums">
               <div className="font-display text-3xl sm:text-4xl font-extrabold leading-none text-white">
                 {solvedCount}
-                <span className="text-[#6b7280]">/9</span>
+                <span className="text-muted-fg">/9</span>
               </div>
-              <div className="mt-1 font-mono-tech text-[9px] uppercase tracking-wider text-[#8b949e]">
+              <div className="mt-1 font-mono text-xs uppercase tracking-wider text-fg-dim">
                 {completedBingos.length} {completedBingos.length === 1 ? "BINGO" : "BINGOS"}
               </div>
             </div>
-            <div className="font-mono-tech text-[8px] uppercase tracking-widest text-[#6b7280]">
+            <div className="font-mono text-xs uppercase tracking-wider text-muted-fg">
               {board.seed}
             </div>
           </div>
@@ -95,7 +102,7 @@ export const BingoBoard: React.FC<BingoBoardProps> = ({
               <CategoryHeaderCard
                 key={`col-${colCat.id}-${cIdx}`}
                 cat={colCat}
-                axisLabel={`COL ${cIdx + 1}`}
+                axisLabel={`${s.vgColPrefix} ${cIdx + 1}`}
                 isComplete={colComplete}
               />
             );
@@ -111,7 +118,7 @@ export const BingoBoard: React.FC<BingoBoardProps> = ({
               <React.Fragment key={`row-${rowCat.id}-${rIdx}`}>
                 <CategoryHeaderCard
                   cat={rowCat}
-                  axisLabel={`LIN ${rIdx + 1}`}
+                  axisLabel={`${s.vgRowPrefix} ${rIdx + 1}`}
                   isComplete={rowComplete}
                 />
 
@@ -126,90 +133,90 @@ export const BingoBoard: React.FC<BingoBoardProps> = ({
                       key={`cell-${rIdx}-${cIdx}`}
                       type="button"
                       onClick={() => onSelectCell(rIdx, cIdx)}
-                      className={`group relative flex min-h-[116px] sm:min-h-[144px] flex-col justify-between border p-3 sm:p-4 text-left transition-all cursor-pointer ${
+                      className={`clip-badge group relative flex min-h-[124px] sm:min-h-[144px] flex-col justify-between border p-3 sm:p-4 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                         cell.status === "CORRECT"
                           ? inBingo
-                            ? "border-[#10b981] bg-[#0e261f] shadow-[0_0_20px_rgba(16,185,129,0.22)]"
-                            : "border-[#10b981]/65 bg-[#0c1c17]"
+                            ? "border-accent bg-accent-dim"
+                            : "border-accent/60 bg-card-alt"
                           : cell.status === "REVEALED"
-                          ? "border-[#f59e0b]/40 bg-[#17120c]"
-                          : "border-[#2a303d] bg-[#0b0e14]/92 hover:border-[#ff4655] hover:bg-[#161015]"
+                          ? "border-warn/50 bg-card-alt"
+                          : "border-border bg-background hover:border-primary hover:bg-card-alt"
                       }`}
                     >
                       {cell.status === "EMPTY" && (
                         <>
-                          <div className="flex items-center justify-between">
-                            <span className="font-mono-tech text-[9px] text-[#6b7280] group-hover:text-[#ff4655]">
+                          <div className="flex items-center justify-between w-full">
+                            <span className="font-mono text-xs text-muted-fg group-hover:text-primary">
                               L{rIdx + 1}×C{cIdx + 1}
                             </span>
-                            <span className="border border-[#232834] bg-[#131720] px-1.5 py-0.5 font-mono-tech text-[8px] font-bold text-[#8b949e]">
+                            <span className="border border-border bg-card px-1.5 py-0.5 font-mono text-xs font-bold text-fg-dim tabular-nums">
                               {validCount}
                             </span>
                           </div>
 
-                          <div className="my-auto flex flex-col items-center justify-center py-2">
-                            <span className="font-display text-lg sm:text-xl font-extrabold uppercase tracking-wider text-[#6b7280] transition-colors group-hover:text-white">
-                              ESCALAR
+                          <div className="my-auto flex flex-col items-center justify-center py-2 w-full">
+                            <span className="font-display text-lg sm:text-xl font-extrabold uppercase tracking-wider text-fg-dim transition-colors group-hover:text-white">
+                              {s.vgAssignCell}
                             </span>
-                            <span className="mt-0.5 font-mono-tech text-[9px] text-[#525866] group-hover:text-[#ff4655]">
-                              + selecionar pro
+                            <span className="mt-0.5 font-mono text-xs text-muted-fg group-hover:text-primary">
+                              {s.vgSelectPro}
                             </span>
                           </div>
 
-                          <div className="h-[2px] w-full bg-[#1a1f29] transition-colors group-hover:bg-[#ff4655]" />
+                          <div className="h-[2px] w-full bg-border transition-colors group-hover:bg-primary" />
                         </>
                       )}
 
                       {cell.status === "CORRECT" && cell.guessedPlayer && (
                         <>
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="inline-flex items-center gap-1 bg-[#10b981]/15 px-1.5 py-0.5 font-mono-tech text-[9px] font-bold text-[#10b981]">
-                              <CheckCircle2 className="h-2.5 w-2.5" />
+                          <div className="flex items-center justify-between gap-1 w-full">
+                            <span className="inline-flex items-center gap-1 bg-accent-dim px-1.5 py-0.5 font-mono text-xs font-bold text-accent">
+                              <CheckCircle2 className="h-3 w-3" />
                               {cell.guessedPlayer.countryCode}
                             </span>
-                            <span className="font-mono-tech text-[10px] font-bold text-[#10b981]">
+                            <span className="font-mono text-xs font-bold text-accent tabular-nums">
                               +{cell.rarityScore}
                             </span>
                           </div>
 
-                          <div className="my-auto py-1">
+                          <div className="my-auto py-1 w-full">
                             <div className="truncate font-display text-xl sm:text-2xl font-extrabold uppercase leading-none text-white">
                               {cell.guessedPlayer.handle}
                             </div>
-                            <div className="mt-1 truncate font-mono-tech text-[9px] text-[#9ca3af]">
+                            <div className="mt-1 truncate font-mono text-xs text-fg-dim">
                               {cell.guessedPlayer.orgs.slice(0, 3).join(" · ") || "PRO"}
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-between font-mono-tech text-[8px] text-[#10b981]">
-                            <span>{inBingo ? "BINGO!" : "CONFIRMADO"}</span>
-                            {inBingo && <Sparkles className="h-2.5 w-2.5" />}
+                          <div className="flex items-center justify-between w-full font-mono text-xs font-bold text-accent">
+                            <span>{inBingo ? s.vgBingoTag : s.vgConfirmedTag}</span>
+                            {inBingo && <Award className="h-3.5 w-3.5" />}
                           </div>
                         </>
                       )}
 
                       {cell.status === "REVEALED" && (
                         <>
-                          <div className="flex items-center justify-between">
-                            <span className="inline-flex items-center gap-1 font-mono-tech text-[8px] font-bold uppercase text-[#f59e0b]">
-                              <Eye className="h-2.5 w-2.5" />
-                              OPÇÕES: {validCount}
+                          <div className="flex items-center justify-between w-full">
+                            <span className="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase text-warn">
+                              <Eye className="h-3 w-3" />
+                              {s.vgOptionsCount} {validCount}
                             </span>
                           </div>
 
-                          <div className="my-auto py-1">
-                            <div className="truncate font-display text-lg sm:text-xl font-extrabold uppercase leading-none text-[#fbbf24]">
+                          <div className="my-auto py-1 w-full">
+                            <div className="truncate font-display text-lg sm:text-xl font-extrabold uppercase leading-none text-warn">
                               {topFallback ? topFallback.handle : "—"}
                             </div>
-                            <div className="mt-1 truncate font-mono-tech text-[9px] text-[#9ca3af]">
+                            <div className="mt-1 truncate font-mono text-xs text-fg-dim">
                               {validCount > 1
-                                ? `+${validCount - 1} outras respostas`
-                                : "única opção"}
+                                ? (validCount - 1 === 1 ? s.vgOtherAnswer : s.vgOtherAnswers).replace("{count}", String(validCount - 1))
+                                : s.vgUniqueOption}
                             </div>
                           </div>
 
-                          <div className="font-mono-tech text-[8px] uppercase text-[#6b7280]">
-                            {gameOver ? "ver todas" : ""}
+                          <div className="font-mono text-xs uppercase text-muted-fg">
+                            {gameOver ? s.vgViewAllMini : ""}
                           </div>
                         </>
                       )}
@@ -221,6 +228,6 @@ export const BingoBoard: React.FC<BingoBoardProps> = ({
           })}
         </div>
       </div>
-    </div>
+    </Card>
   );
 };

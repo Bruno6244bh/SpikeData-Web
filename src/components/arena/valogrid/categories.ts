@@ -5,26 +5,37 @@ import type {
   ValoGridOrganization,
   ValoGridPlayer,
 } from "@/types/arena";
+import { ROLE_COLORS } from "@/lib/constants";
 
 const REGION_META: Record<RegionId, { label: string; color: string }> = {
   AMERICAS: { label: "VCT Americas", color: "#ff4655" },
   EMEA: { label: "VCT EMEA", color: "#00d4aa" },
-  PACIFIC: { label: "VCT Pacific", color: "#b39ddb" },
+  PACIFIC: { label: "VCT Pacific", color: "#38bdf8" },
   CN: { label: "VCT China", color: "#f5a623" },
 };
 
 const ROLE_META: Record<RoleId, { color: string }> = {
-  Duelista: { color: "#ff7300" },
-  Controlador: { color: "#a855f7" },
-  Iniciador: { color: "#38bdf8" },
-  Sentinela: { color: "#facc15" },
-  Flex: { color: "#10b981" },
+  Duelista: { color: ROLE_COLORS.Duelist },
+  Controlador: { color: ROLE_COLORS.Controller },
+  Iniciador: { color: ROLE_COLORS.Initiator },
+  Sentinela: { color: ROLE_COLORS.Sentinel },
+  Flex: { color: "#e2e5ef" },
+};
+
+const ROLE_LABELS_EN: Record<RoleId, string> = {
+  Duelista: "Duelist",
+  Controlador: "Controller",
+  Iniciador: "Initiator",
+  Sentinela: "Sentinel",
+  Flex: "Flex",
 };
 
 export function buildLegendCategories(
   players: ValoGridPlayer[],
-  orgs: ValoGridOrganization[]
+  orgs: ValoGridOrganization[],
+  language: "en" | "pt" = "pt"
 ): LegendCategory[] {
+  const isEn = language === "en";
   const categories: LegendCategory[] = [];
 
   // 1. Organizações (apenas orgs com >= 2 jogadores no pool)
@@ -35,7 +46,7 @@ export function buildLegendCategories(
       id: `org_${org.id}`,
       family: "ORG",
       title: org.name,
-      subtitle: `Atuou pela ${org.shortName}`,
+      subtitle: isEn ? `Played for ${org.shortName}` : `Atuou pela ${org.shortName}`,
       tagLabel: "ORG",
       badgeText: org.shortName,
       accentColor: org.accentColor || "#ff4655",
@@ -53,8 +64,8 @@ export function buildLegendCategories(
       id: `region_${regId}`,
       family: "REGION",
       title: meta.label,
-      subtitle: `Competiu na liga ${regId}`,
-      tagLabel: "LIGA",
+      subtitle: isEn ? `Competed in ${regId}` : `Competiu na liga ${regId}`,
+      tagLabel: isEn ? "LEAGUE" : "LIGA",
       badgeText: regId,
       accentColor: meta.color,
       allowSameFamilyIntersection: true,
@@ -66,13 +77,14 @@ export function buildLegendCategories(
   for (const [roleId, meta] of Object.entries(ROLE_META) as [RoleId, { color: string }][]) {
     const count = players.filter((p) => p.roles.includes(roleId)).length;
     if (count < 2) continue;
+    const displayRole = isEn ? ROLE_LABELS_EN[roleId] : roleId;
     categories.push({
       id: `role_${roleId}`,
       family: "ROLE",
-      title: roleId,
-      subtitle: `Função principal: ${roleId}`,
-      tagLabel: "FUNÇÃO",
-      badgeText: roleId.slice(0, 4).toUpperCase(),
+      title: displayRole,
+      subtitle: isEn ? `Primary role: ${displayRole}` : `Função principal: ${roleId}`,
+      tagLabel: isEn ? "ROLE" : "FUNÇÃO",
+      badgeText: displayRole.slice(0, 4).toUpperCase(),
       accentColor: meta.color,
       roleId,
       allowSameFamilyIntersection: false,
@@ -96,8 +108,8 @@ export function buildLegendCategories(
       id: `nat_${code}`,
       family: "NATIONALITY",
       title: info.name,
-      subtitle: `Nacionalidade: ${info.name}`,
-      tagLabel: "NAÇÃO",
+      subtitle: isEn ? `Nationality: ${info.name}` : `Nacionalidade: ${info.name}`,
+      tagLabel: isEn ? "NATION" : "NAÇÃO",
       badgeText: code,
       accentColor: "#38bdf8",
       countryCode: code,
@@ -122,8 +134,8 @@ export function buildLegendCategories(
       id: `agent_${agent}`,
       family: "AGENT",
       title: agent,
-      subtitle: `Assinatura com ${agent}`,
-      tagLabel: "AGENTE",
+      subtitle: isEn ? `Signature: ${agent}` : `Assinatura com ${agent}`,
+      tagLabel: isEn ? "AGENT" : "AGENTE",
       badgeText: agent.slice(0, 5).toUpperCase(),
       accentColor: "#f59e0b",
       allowSameFamilyIntersection: true,
@@ -136,8 +148,8 @@ export function buildLegendCategories(
     categories.push({
       id: "igl",
       family: "IGL",
-      title: "Capitão / IGL",
-      subtitle: "Liderou elenco como IGL",
+      title: isEn ? "Captain / IGL" : "Capitão / IGL",
+      subtitle: isEn ? "Led roster as IGL" : "Liderou elenco como IGL",
       tagLabel: "IGL",
       badgeText: "IGL",
       accentColor: "#f5a623",
@@ -150,8 +162,8 @@ export function buildLegendCategories(
     categories.push({
       id: "champions_win",
       family: "CHAMPIONS_WIN",
-      title: "Campeão Champions",
-      subtitle: "Venceu um VALORANT Champions",
+      title: isEn ? "Champions Winner" : "Campeão Champions",
+      subtitle: isEn ? "Won VALORANT Champions" : "Venceu um VALORANT Champions",
       tagLabel: "WORLD",
       badgeText: "CHAMP",
       accentColor: "#f59e0b",
@@ -164,8 +176,8 @@ export function buildLegendCategories(
     categories.push({
       id: "masters_win",
       family: "MASTERS_WIN",
-      title: "Campeão Masters",
-      subtitle: "Venceu Masters ou LOCK//IN",
+      title: isEn ? "Masters Winner" : "Campeão Masters",
+      subtitle: isEn ? "Won Masters or LOCK//IN" : "Venceu Masters ou LOCK//IN",
       tagLabel: "MASTERS",
       badgeText: "MSTR",
       accentColor: "#ff4655",
@@ -178,11 +190,11 @@ export function buildLegendCategories(
     categories.push({
       id: "regional_win",
       family: "ASCENSION_REGIONAL_WIN",
-      title: "Campeão Regional",
-      subtitle: "Venceu Stage / Kickoff / Ascension",
-      tagLabel: "TÍTULO",
+      title: isEn ? "Regional Champion" : "Campeão Regional",
+      subtitle: isEn ? "Won Stage / Kickoff / Ascension" : "Venceu Stage / Kickoff / Ascension",
+      tagLabel: isEn ? "TITLE" : "TÍTULO",
       badgeText: "REG",
-      accentColor: "#10b981",
+      accentColor: "#00d4aa",
       allowSameFamilyIntersection: false,
       match: (p) =>
         p.achievements.includes("REGIONAL_WINNER") || p.achievements.includes("ASCENSION_WINNER"),
@@ -194,10 +206,10 @@ export function buildLegendCategories(
       id: "journeyman",
       family: "JOURNEYMAN_3ORGS",
       title: "Multi-Orgs (2+)",
-      subtitle: "Atuou por 2 ou mais organizações",
-      tagLabel: "CARREIRA",
+      subtitle: isEn ? "Played for 2 or more organizations" : "Atuou por 2 ou mais organizações",
+      tagLabel: isEn ? "CAREER" : "CARREIRA",
       badgeText: "2+ ORGS",
-      accentColor: "#a855f7",
+      accentColor: "#38bdf8",
       allowSameFamilyIntersection: false,
       match: (p) => p.orgs.length >= 2,
     });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, RefreshCw, Trophy } from "lucide-react";
 import { useValoGridPool } from "@/api/hooks/useArena";
+import { useLanguage } from "@/context/LanguageContext";
 import type {
   CellState,
   GameMode,
@@ -9,6 +10,7 @@ import type {
   ValoGridPlayer,
 } from "@/types/arena";
 import { generateTacticalGrid } from "@/components/arena/valogrid/gridGenerator";
+import { buildLegendCategories } from "@/components/arena/valogrid/categories";
 import {
   calculateCellRarityScore,
   getCompletedBingos,
@@ -17,6 +19,9 @@ import { HeroBanner } from "@/components/arena/valogrid/HeroBanner";
 import { BingoBoard } from "@/components/arena/valogrid/BingoBoard";
 import { PlayerSearchModal } from "@/components/arena/valogrid/PlayerSearchModal";
 import { AllAnswersModal } from "@/components/arena/valogrid/AllAnswersModal";
+import Button from "@/components/ui/Button";
+import RulesDisclosure from "@/components/arena/RulesDisclosure";
+import Card from "@/components/ui/Card";
 
 const MAX_AMMO = 11;
 
@@ -34,6 +39,8 @@ function createEmptyGrid(board: GeneratedBoard): CellState[][] {
 }
 
 export default function ValoGridPage() {
+  const { t, language } = useLanguage();
+  const s = t.arena.subpages;
   const { data: pool, isLoading } = useValoGridPool();
   const [mode, setMode] = useState<GameMode>("NORMAL");
   const [board, setBoard] = useState<GeneratedBoard | null>(null);
@@ -45,6 +52,13 @@ export default function ValoGridPage() {
     col: number;
   } | null>(null);
   const [showAllAnswers, setShowAllAnswers] = useState<boolean>(false);
+  const [confirmAction, setConfirmAction] = useState<"finish" | "reset" | null>(null);
+
+  useEffect(() => {
+    if (!confirmAction) return;
+    const timer = window.setTimeout(() => setConfirmAction(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [confirmAction]);
 
   const orgMap = useMemo(() => {
     const map: Record<string, ValoGridOrganization> = {};
@@ -61,6 +75,7 @@ export default function ValoGridPage() {
         mode: nextMode,
         players: pool.players,
         orgs: pool.orgs,
+        language,
       });
       setBoard(nextBoard);
       setGrid(createEmptyGrid(nextBoard));
@@ -69,7 +84,7 @@ export default function ValoGridPage() {
       setSearchModalCell(null);
       setShowAllAnswers(false);
     },
-    [pool]
+    [pool, language]
   );
 
   useEffect(() => {
@@ -77,6 +92,22 @@ export default function ValoGridPage() {
       startBoard(mode);
     }
   }, [pool, board, mode, startBoard]);
+
+  // Keep category headers localized when user switches EN/PT mid-game
+  useEffect(() => {
+    if (!pool) return;
+    const localized = new Map(
+      buildLegendCategories(pool.players, pool.orgs, language).map((c) => [c.id, c])
+    );
+    setBoard((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        rows: prev.rows.map((r) => localized.get(r.id) ?? r) as typeof prev.rows,
+        cols: prev.cols.map((c) => localized.get(c.id) ?? c) as typeof prev.cols,
+      };
+    });
+  }, [language, pool]);
 
   const solvedCount = useMemo(
     () => grid.flat().filter((c) => c.status === "CORRECT").length,
@@ -165,102 +196,129 @@ export default function ValoGridPage() {
       handleFinishGame();
       return {
         ok: false,
-        reason: `${player.handle} não satisfaz os dois critérios. Suas tentativas acabaram!`,
+        reason: s.vgNoTwoCriteriaEnd.replace("{handle}", player.handle),
       };
     }
 
     return {
       ok: false,
-      reason: `${player.handle} não cumpre "${rowCat.title}" + "${colCat.title}". (-1 tentativa)`,
+      reason: s.vgNoTwoCriteriaTry
+        .replace("{handle}", player.handle)
+        .replace("{row}", rowCat.title)
+        .replace("{col}", colCat.title),
     };
   };
 
   if (isLoading || !board || !pool) {
     return (
-      <div className="py-16 text-center font-mono-tech text-xs uppercase tracking-widest text-muted-fg">
-        Carregando pool de jogadores da API...
+      <div className="py-16 text-center font-mono text-xs uppercase tracking-widest text-muted-fg">
+        {s.loadingPool}
       </div>
     );
   }
 
+  const hasActiveProgress = !gameOver && (solvedCount > 0 || ammoRemaining < MAX_AMMO);
+
+  const requestFinishGame = () => {
+    if (!hasActiveProgress || confirmAction === "finish") {
+      setConfirmAction(null);
+      handleFinishGame();
+      return;
+    }
+    setConfirmAction("finish");
+  };
+
+  const requestNewBoard = (nextMode: GameMode) => {
+    if (!hasActiveProgress || confirmAction === "reset") {
+      setConfirmAction(null);
+      setMode(nextMode);
+      startBoard(nextMode);
+      return;
+    }
+    setConfirmAction("reset");
+  };
+
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6 fade-in">
       <HeroBanner
         solvedCount={solvedCount}
         ammoRemaining={ammoRemaining}
         maxAmmo={MAX_AMMO}
         gameOver={gameOver}
-        onFinishGame={handleFinishGame}
+        confirmFinish={confirmAction === "finish"}
+        onFinishGame={requestFinishGame}
+        onCancelConfirm={() => setConfirmAction(null)}
+      />
+
+      <RulesDisclosure
+        title={s.howToPlayTitle}
+        rules={[s.vgRule1, s.vgRule2, s.vgRule3]}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           {(["NORMAL", "DAILY"] as GameMode[]).map((m) => (
-            <button
+            <Button
               key={m}
-              type="button"
-              onClick={() => {
-                setMode(m);
-                startBoard(m);
-              }}
-              className={`clip-btn px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors ${
-                mode === m
-                  ? "bg-primary text-white"
-                  : "bg-card border border-border text-muted-fg hover:text-white"
-              }`}
+              variant={mode === m ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => requestNewBoard(m)}
             >
-              {m === "DAILY" ? "DESAFIO DIÁRIO" : "MODO LIVRE"}
-            </button>
+              {m === "DAILY" ? s.vgModeDaily : s.vgModeNormal}
+            </Button>
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() => startBoard(mode)}
-          className="clip-btn inline-flex items-center gap-1.5 border border-border bg-card px-3 py-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-fg-dim hover:border-primary hover:text-white cursor-pointer"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          NOVO TABULEIRO
-        </button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant={confirmAction === "reset" ? "danger" : "secondary"}
+            size="sm"
+            onClick={() => requestNewBoard(mode)}
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            {confirmAction === "reset" ? s.vgConfirmNewBoard : s.vgNewBoard}
+          </Button>
+          {confirmAction === "reset" && (
+            <Button variant="ghost" size="sm" onClick={() => setConfirmAction(null)}>
+              {s.vgCancel}
+            </Button>
+          )}
+        </div>
       </div>
 
       {gameOver && (
-        <div className="mx-auto max-w-[840px] flex flex-wrap items-center justify-between gap-4 border border-[#ff4655]/50 bg-[#150c10] px-5 py-4">
+        <Card
+          variant="accent"
+          padding="md"
+          className="mx-auto max-w-[840px] flex flex-wrap items-center justify-between gap-4 bg-primary-dim"
+        >
           <div className="flex items-center gap-3">
-            <Trophy className="h-6 w-6 text-[#f59e0b]" />
+            <Trophy className="h-6 w-6 text-warn" />
             <div>
               <div className="font-display text-xl font-extrabold uppercase text-white">
                 {solvedCount === 9
-                  ? "CARTELA COMPLETA!"
-                  : `FIM DE JOGO • ${solvedCount}/9 ACERTOS`}
+                  ? s.vgBoardComplete
+                  : s.vgGameOver.replace("{count}", String(solvedCount))}
               </div>
-              <div className="font-mono-tech text-[11px] text-[#9ca3af]">
+              <div className="font-mono text-xs text-fg-dim">
                 {completedBingos.length}{" "}
-                {completedBingos.length === 1 ? "bingo completo" : "bingos completos"}
+                {completedBingos.length === 1 ? s.vgBingoSingular : s.vgBingoPlural}
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setShowAllAnswers(true)}
-              className="flex items-center gap-1.5 border border-[#2d3340] bg-[#141821] px-4 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white hover:border-[#10b981] cursor-pointer"
-            >
-              <Eye className="h-3.5 w-3.5 text-[#10b981]" />
-              VER TODAS AS RESPOSTAS
-            </button>
+            <Button variant="secondary" size="sm" onClick={() => setShowAllAnswers(true)}>
+              <Eye className="h-3.5 w-3.5 text-accent" />
+              {s.vgViewAllAnswers}
+            </Button>
 
-            <button
-              type="button"
-              onClick={() => startBoard(mode)}
-              className="flex items-center gap-1.5 border border-[#ff4655] bg-[#ff4655] px-4 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white hover:bg-[#e13c4a] cursor-pointer"
-            >
+            <Button variant="primary" size="sm" onClick={() => startBoard(mode)}>
               <RefreshCw className="h-3.5 w-3.5" />
-              NOVO TABULEIRO
-            </button>
+              {s.vgNewBoard}
+            </Button>
           </div>
-        </div>
+        </Card>
       )}
 
       <BingoBoard

@@ -1,204 +1,188 @@
 import { useState } from "react";
 import type { TeamComposition } from "@/api/mockAgentsData";
 import { getAgentCdnFallbackIcon } from "@/lib/assets";
-import { Users, MapPin, Trophy, Shield, Target, Compass, Cloud, Info, ChevronRight, Swords } from "lucide-react";
+import { getRoleColor } from "@/lib/constants";
+import { useLanguage } from "@/context/LanguageContext";
+import Card from "@/components/ui/Card";
+import Badge from "@/components/ui/Badge";
+import AssetImage from "@/components/ui/AssetImage";
+import { Users, MapPin, ChevronDown, ChevronUp } from "lucide-react";
 
 interface TopCompositionsSectionProps {
   compositions: TeamComposition[];
 }
 
 export default function TopCompositionsSection({ compositions }: TopCompositionsSectionProps) {
-  const [activeHoldComp, setActiveHoldComp] = useState<TeamComposition | null>(null);
+  const { t } = useLanguage();
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
 
-  const getRoleColor = (role: string) => {
-    switch (role) {
-      case "Duelist":
-        return "#ff7300";
-      case "Initiator":
-        return "#38bdf8";
-      case "Controller":
-        return "#a855f7";
-      case "Sentinel":
-        return "#facc15";
-      default:
-        return "#ff4655";
-    }
+  const toggleExpand = (compId: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(compId)) {
+        next.delete(compId);
+      } else {
+        next.add(compId);
+      }
+      return next;
+    });
   };
 
   return (
     <section className="flex flex-col gap-4">
-      {/* Section Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-red pb-3">
         <div className="flex items-center gap-3">
-          <div className="w-2.5 h-6 bg-purple-500" />
+          <div className="w-2.5 h-6 bg-primary" />
           <div>
             <h2 className="font-display text-[22px] font-extrabold tracking-[0.06em] text-white uppercase leading-none">
-              COMPOSIÇÕES (COMPS) MAIS UTILIZADAS
+              {t.agents.topCompsTitle}
             </h2>
-            <p className="font-mono text-[11px] text-muted-fg mt-1">
-              Esquadrões de 5 agentes mais populares no meta • Passe o mouse ou segure (hold) para estatísticas numéricas avançadas
+            <p className="font-mono text-xs text-muted-fg mt-1">
+              {t.agents.topCompsSubtitle}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 bg-card-alt border border-border px-3 py-1.5 rounded-sm font-mono text-[11px] text-fg-dim">
-          <Users className="w-3.5 h-3.5 text-purple-400" />
-          <span>{compositions.length} Comps Catalogadas</span>
-        </div>
+        <Badge variant="neutral" size="md">
+          <Users className="w-3.5 h-3.5 text-primary" />
+          <span>{t.agents.catalogedCount.replace("{count}", String(compositions.length))}</span>
+        </Badge>
       </div>
 
-      {/* Comps List */}
       <div className="flex flex-col gap-3">
         {compositions.map((comp, index) => {
-          const isHolding = activeHoldComp?.id === comp.id;
+          const isExpanded = expandedIds.has(comp.id);
 
           return (
-            <div
-              key={comp.id}
-              onMouseEnter={() => setActiveHoldComp(comp)}
-              onMouseLeave={() => setActiveHoldComp(null)}
-              onTouchStart={() => setActiveHoldComp(comp)}
-              onTouchEnd={() => setActiveHoldComp(null)}
-              className="group relative clip-card bg-card border border-border hover:border-purple-500/70 p-4 transition-all duration-300 flex flex-col lg:flex-row lg:items-center justify-between gap-4 cursor-pointer"
-              style={{
-                boxShadow: isHolding ? "0 0 25px rgba(168, 85, 247, 0.25)" : undefined,
-              }}
-            >
-              {/* Rank & Comp Name */}
-              <div className="flex items-center gap-3 min-w-[240px]">
-                <div className="w-8 h-8 clip-badge bg-card-alt border border-border flex items-center justify-center font-display text-[16px] font-extrabold text-primary flex-shrink-0">
-                  #{index + 1}
-                </div>
-
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 clip-badge bg-purple-500/20 border border-purple-500/40 text-purple-300 font-mono text-[9px] font-bold uppercase tracking-wider flex items-center gap-1">
-                      <MapPin className="w-2.5 h-2.5" />
-                      MAPA: {comp.bestMap}
-                    </span>
+            <Card key={comp.id} className="overflow-hidden">
+              <div className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-[240px]">
+                  <div className="w-9 h-9 clip-badge bg-card-alt border border-border-red flex items-center justify-center font-display text-[16px] font-extrabold text-primary flex-shrink-0 tabular-nums">
+                    #{index + 1}
                   </div>
-                  <h3 className="font-display text-[19px] font-black text-white uppercase tracking-wide group-hover:text-purple-300 transition-colors leading-tight mt-1">
-                    {comp.name}
-                  </h3>
-                </div>
-              </div>
 
-              {/* 5 Agents Display */}
-              <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                {comp.agents.map((agent) => {
-                  const roleColor = getRoleColor(agent.role);
-                  return (
-                    <div
-                      key={agent.id}
-                      className="flex items-center gap-2 bg-card-alt/90 border border-border/80 px-2.5 py-1.5 clip-badge transition-transform group-hover:scale-105"
-                      style={{ borderLeftColor: roleColor, borderLeftWidth: "3px" }}
-                    >
-                      <img
-                        src={agent.iconUrl}
-                        alt={agent.name}
-                        className="w-6 h-6 object-contain"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = getAgentCdnFallbackIcon(agent.name);
-                        }}
-                      />
-                      <div className="flex flex-col">
-                        <span className="font-display text-[13px] font-bold text-white uppercase leading-none">
-                          {agent.name}
-                        </span>
-                        <span className="font-mono text-[8px] text-muted-fg leading-none mt-0.5">
-                          {agent.rolePt}
-                        </span>
+                  <div>
+                    <Badge variant="primary" size="sm">
+                      <MapPin className="w-3.5 h-3.5" />
+                      {t.comps.modalMap} {comp.bestMap}
+                    </Badge>
+                    <h3 className="font-display text-[19px] font-black text-white uppercase tracking-wide leading-tight mt-1">
+                      {comp.name}
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                  {comp.agents.map((agent) => {
+                    const roleColor = getRoleColor(agent.role);
+                    return (
+                      <div
+                        key={agent.id}
+                        className="flex items-center gap-2 bg-card-alt border border-border px-2.5 py-1.5 clip-badge"
+                        style={{ borderLeftColor: roleColor, borderLeftWidth: "3px" }}
+                      >
+                        <AssetImage
+                          src={agent.iconUrl}
+                          fallbackSrc={getAgentCdnFallbackIcon(agent.name)}
+                          alt={agent.name}
+                          className="w-6 h-6 object-contain flex-shrink-0"
+                          fallbackClassName="rounded-xs"
+                        />
+                        <div className="flex flex-col">
+                          <span className="font-display text-[13px] font-bold text-white uppercase leading-none">
+                            {agent.name}
+                          </span>
+                          <span className="font-mono text-xs text-muted-fg leading-none mt-0.5">
+                            {(t.roles as Record<string, string>)[agent.role] || agent.role}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Stats & Progress Bars */}
-              <div className="flex items-center gap-5 font-mono text-[12px] flex-shrink-0">
-                <div className="flex flex-col items-end">
-                  <span className="text-[9px] text-muted-fg uppercase tracking-widest">PICK RATE</span>
-                  <span className="font-bold text-accent text-[15px]">{comp.pickRate}%</span>
-                  <div className="w-20 stat-bar-track mt-1">
-                    <div className="progress-green h-full" style={{ width: `${comp.pickRate}%` }} />
-                  </div>
+                    );
+                  })}
                 </div>
 
-                <div className="h-8 w-px bg-border hidden sm:block" />
-
-                <div className="flex flex-col items-end">
-                  <span className="text-[9px] text-muted-fg uppercase tracking-widest">WIN RATE</span>
-                  <span className="font-bold text-white text-[15px]">{comp.winRate}%</span>
-                  <div className="w-20 stat-bar-track mt-1">
-                    <div className="progress-red h-full" style={{ width: `${comp.winRate}%` }} />
+                <div className="flex items-center gap-5 font-mono text-xs flex-shrink-0 tabular-nums">
+                  <div className="flex flex-col items-end">
+                    <span className="text-xs text-muted-fg uppercase tracking-wider">PICK RATE</span>
+                    <span className="font-bold text-accent text-[15px]">{comp.pickRate}%</span>
+                    <div className="w-20 stat-bar-track mt-1">
+                      <div className="progress-green h-full" style={{ width: `${comp.pickRate}%` }} />
+                    </div>
                   </div>
+
+                  <div className="h-8 w-px bg-border hidden sm:block" />
+
+                  <div className="flex flex-col items-end">
+                    <span className="text-xs text-muted-fg uppercase tracking-wider">WIN RATE</span>
+                    <span className="font-bold text-white text-[15px]">{comp.winRate}%</span>
+                    <div className="w-20 stat-bar-track mt-1">
+                      <div className="progress-red h-full" style={{ width: `${comp.winRate}%` }} />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    aria-controls={`comp-details-${comp.id}`}
+                    onClick={() => toggleExpand(comp.id)}
+                    className="clip-btn inline-flex items-center gap-1 px-3 py-1.5 bg-card-alt border border-border hover:border-primary text-xs font-display font-bold uppercase tracking-wider text-fg-dim hover:text-white cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <span>{isExpanded ? t.agents.hide : t.agents.details}</span>
+                    {isExpanded ? (
+                      <ChevronUp className="w-3.5 h-3.5 text-primary" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5 text-primary" />
+                    )}
+                  </button>
                 </div>
               </div>
 
-              {/* OVERLAY NUMÉRICO DETALHADO (HOLD / HOVER) */}
-              <div
-                className={`absolute inset-0 bg-background/95 backdrop-blur-md p-4 z-20 flex flex-col justify-between transition-all duration-300 border border-purple-500 ${
-                  isHolding ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none translate-y-3"
-                }`}
-              >
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between border-b border-border pb-2">
-                    <div className="flex items-center gap-2">
-                      <Swords className="w-4 h-4 text-purple-400" />
-                      <span className="font-display text-[17px] font-extrabold text-white uppercase">
-                        {comp.name}
-                      </span>
-                    </div>
-                    <span className="font-mono text-[10px] text-purple-300 font-bold px-2 py-0.5 bg-purple-500/20 border border-purple-500/40">
-                      SPIKEDATA COMP INTEL
-                    </span>
-                  </div>
-
-                  {/* Comp Numeric Metrics Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[11px]">
-                    <div className="bg-card-alt p-2 border border-border">
-                      <div className="text-[9px] text-muted-fg">PARTIDAS DISPUTADAS</div>
-                      <div className="text-white font-bold">{comp.matchesPlayed} partidas</div>
+              {isExpanded && (
+                <div
+                  id={`comp-details-${comp.id}`}
+                  className="p-4 bg-background/70 border-t border-border space-y-3 fade-in"
+                >
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs tabular-nums">
+                    <div className="bg-card-alt p-2.5 border border-border">
+                      <div className="text-xs text-muted-fg">{t.agents.matchesPlayedShort}</div>
+                      <div className="text-white font-bold">{comp.matchesPlayed} {t.agents.matchesCountLabel}</div>
                     </div>
 
-                    <div className="bg-card-alt p-2 border border-border">
-                      <div className="text-[9px] text-muted-fg">RODADAS VENCIDAS</div>
-                      <div className="text-accent font-bold">{comp.roundsWon} rounds</div>
+                    <div className="bg-card-alt p-2.5 border border-border">
+                      <div className="text-xs text-muted-fg">{t.agents.roundsWonShort}</div>
+                      <div className="text-accent font-bold">{comp.roundsWon} {t.agents.roundsUnit}</div>
                     </div>
 
-                    <div className="bg-card-alt p-2 border border-border">
-                      <div className="text-[9px] text-muted-fg">DIFERENCIAL DE ROUNDS</div>
+                    <div className="bg-card-alt p-2.5 border border-border">
+                      <div className="text-xs text-muted-fg">{t.agents.roundDiffShort}</div>
                       <div className={`font-bold ${comp.roundDiff >= 0 ? "text-accent" : "text-primary"}`}>
                         {comp.roundDiff >= 0 ? `+${comp.roundDiff}` : comp.roundDiff}
                       </div>
                     </div>
 
-                    <div className="bg-card-alt p-2 border border-border">
-                      <div className="text-[9px] text-muted-fg">MAPA PREFERIDO</div>
+                    <div className="bg-card-alt p-2.5 border border-border">
+                      <div className="text-xs text-muted-fg">{t.agents.bestMapShort}</div>
                       <div className="text-warn font-bold">{comp.bestMap}</div>
                     </div>
                   </div>
 
-                  {/* Top Teams using Comp */}
-                  <div className="flex items-center gap-2 font-mono text-[10px]">
-                    <span className="text-muted-fg uppercase">EQUIPES PRO EM DESTAQUE:</span>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {comp.topTeams.map((team) => (
-                        <span
-                          key={team}
-                          className="px-2 py-0.5 bg-white/5 border border-white/10 text-fg-dim font-bold rounded-xs"
-                        >
-                          {team}
-                        </span>
-                      ))}
+                  {comp.topTeams.length > 0 && (
+                    <div className="flex items-center gap-2 font-mono text-xs flex-wrap">
+                      <span className="text-muted-fg uppercase">{t.agents.featuredProTeams}</span>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {comp.topTeams.map((team) => (
+                          <Badge key={team} variant="neutral" size="sm">
+                            {team}
+                          </Badge>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
-                  {/* Attack / Defense Split Bar */}
-                  <div className="flex flex-col gap-1">
-                    <div className="flex justify-between font-mono text-[9px] text-muted-fg uppercase">
-                      <span className="text-primary">ATAQUE ({comp.atkWinRate}%)</span>
-                      <span className="text-sky-400">DEFESA ({comp.defWinRate}%)</span>
+                  <div className="flex flex-col gap-1 tabular-nums">
+                    <div className="flex justify-between font-mono text-xs uppercase">
+                      <span className="text-primary">{t.agents.atk} ({comp.atkWinRate}%)</span>
+                      <span className="text-sky-300">{t.agents.def} ({comp.defWinRate}%)</span>
                     </div>
                     <div className="h-2 bg-muted rounded-full overflow-hidden flex">
                       <div className="bg-primary h-full" style={{ width: `${comp.atkWinRate}%` }} />
@@ -206,13 +190,8 @@ export default function TopCompositionsSection({ compositions }: TopCompositions
                     </div>
                   </div>
                 </div>
-
-                <div className="pt-2 border-t border-border flex items-center justify-between text-[10px] font-mono text-muted-fg">
-                  <span>HOLD ATIVO PARA DETALHES</span>
-                  <span className="text-purple-400">VALORANT META ANALYSIS</span>
-                </div>
-              </div>
-            </div>
+              )}
+            </Card>
           );
         })}
       </div>

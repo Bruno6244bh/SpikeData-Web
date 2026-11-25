@@ -15,10 +15,13 @@ import { useLanguage } from "@/context/LanguageContext";
 import {
   getMapImageUrl,
   getMapCdnFallbackSplash,
+  getAgentIconUrl,
   getAgentCdnFallbackIcon,
   getTeamLogoUrl,
 } from "@/lib/assets";
-import { formatDate, formatRating } from "@/lib/formatters";
+import AssetImage from "@/components/ui/AssetImage";
+import InfoTooltip from "@/components/ui/InfoTooltip";
+import { formatRating } from "@/lib/formatters";
 
 interface PlayerMatchesSectionProps {
   matches: PlayerMatchCardData[];
@@ -31,7 +34,7 @@ export default function PlayerMatchesSection({
   playerIgn,
   isLoading = false,
 }: PlayerMatchesSectionProps) {
-  const { t } = useLanguage();
+  const { t, formatDate } = useLanguage();
 
   const [activeFilter, setActiveFilter] = useState<"all" | "completed" | "upcoming">("all");
   const [expandedMatches, setExpandedMatches] = useState<Record<string, boolean>>({});
@@ -74,7 +77,7 @@ export default function PlayerMatchesSection({
           <h2 className="font-display text-2xl sm:text-3xl font-black text-white tracking-wide uppercase">
             {t.players.tabMatches}
           </h2>
-          <span className="font-mono text-[11px] text-muted-fg px-2 py-0.5 rounded-xs bg-white/5 border border-white/10">
+          <span className="font-mono text-xs text-muted-fg px-2 py-0.5 rounded-xs bg-white/5 border border-white/10">
             {matches.length}
           </span>
         </div>
@@ -84,21 +87,21 @@ export default function PlayerMatchesSection({
           <button
             type="button"
             onClick={() => setActiveFilter("all")}
-            className={`font-display text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-xs transition-colors cursor-pointer ${
+            className={`font-display text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               activeFilter === "all"
-                ? "bg-primary text-white shadow-xs"
-                : "text-muted-fg hover:text-white"
+                ? "bg-[var(--color-primary-btn)] text-white"
+                : "text-fg-dim hover:text-white"
             }`}
           >
-            Todos ({matches.length})
+            {t.players.allFilter} ({matches.length})
           </button>
           <button
             type="button"
             onClick={() => setActiveFilter("completed")}
-            className={`font-display text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-xs transition-colors cursor-pointer ${
+            className={`font-display text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               activeFilter === "completed"
-                ? "bg-primary text-white shadow-xs"
-                : "text-muted-fg hover:text-white"
+                ? "bg-[var(--color-primary-btn)] text-white"
+                : "text-fg-dim hover:text-white"
             }`}
           >
             {t.players.matchHistory} ({completedMatches.length})
@@ -106,10 +109,10 @@ export default function PlayerMatchesSection({
           <button
             type="button"
             onClick={() => setActiveFilter("upcoming")}
-            className={`font-display text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-xs transition-colors cursor-pointer ${
+            className={`font-display text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               activeFilter === "upcoming"
-                ? "bg-primary text-white shadow-xs"
-                : "text-muted-fg hover:text-white"
+                ? "bg-[var(--color-primary-btn)] text-white"
+                : "text-fg-dim hover:text-white"
             }`}
           >
             {t.players.upcomingMatches} ({upcomingMatches.length})
@@ -141,7 +144,7 @@ export default function PlayerMatchesSection({
             const teamLogo = getTeamLogoUrl(match.team?.logo_url);
             const opponentLogo = getTeamLogoUrl(match.opponent.logo_url);
 
-            const teamName = match.team?.name || "Meu Time";
+            const teamName = match.team?.name || t.players.playerTeamBadge;
             const teamTag = match.team?.tag || teamName.slice(0, 3).toUpperCase();
 
             const oppName = match.opponent.name;
@@ -164,14 +167,14 @@ export default function PlayerMatchesSection({
                       {match.stage_name && (
                         <>
                           <span className="text-white/20">•</span>
-                          <span className="font-mono text-[11px] text-muted-fg truncate">
+                          <span className="font-mono text-xs text-muted-fg truncate">
                             {match.stage_name}
                           </span>
                         </>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-fg">
+                    <div className="flex items-center gap-1.5 font-mono text-xs text-muted-fg">
                       <Calendar className="w-3 h-3 text-muted-fg" />
                       <span>{formatDate(match.date)}</span>
                     </div>
@@ -203,11 +206,11 @@ export default function PlayerMatchesSection({
                             {teamName}
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-[9px] text-primary uppercase font-bold tracking-wider px-1.5 py-0.2 rounded-xs bg-primary/10 border border-primary/20">
-                              Time do Jogador
+                            <span className="font-mono text-xs text-primary uppercase font-bold tracking-wider px-1.5 py-0.2 rounded-xs bg-primary/10 border border-primary/20">
+                              {t.players.playerTeamBadge}
                             </span>
                             {teamTag && (
-                              <span className="font-mono text-[9.5px] text-muted-fg">
+                              <span className="font-mono text-xs text-muted-fg">
                                 {teamTag}
                               </span>
                             )}
@@ -217,7 +220,7 @@ export default function PlayerMatchesSection({
 
                       {/* VS Divider */}
                       <div className="flex flex-col items-center justify-center px-1">
-                        <span className="font-mono text-[11px] text-muted-fg/60 font-black tracking-widest">
+                        <span className="font-mono text-xs text-muted-fg font-black tracking-widest">
                           VS
                         </span>
                       </div>
@@ -243,7 +246,7 @@ export default function PlayerMatchesSection({
                           <span className="font-display text-lg sm:text-xl font-black text-white tracking-wide truncate">
                             {oppName}
                           </span>
-                          <span className="font-mono text-[9.5px] text-muted-fg">
+                          <span className="font-mono text-xs text-muted-fg">
                             {oppTag}
                           </span>
                         </div>
@@ -270,7 +273,7 @@ export default function PlayerMatchesSection({
                               <span className={isWin ? "text-emerald-400" : "text-white/80"}>
                                 {match.score_team}
                               </span>
-                              <span className="text-muted-fg/60 font-normal text-xl">-</span>
+                              <span className="text-muted-fg font-normal text-xl">-</span>
                               <span className={!isWin ? "text-rose-400" : "text-white/80"}>
                                 {match.score_opponent}
                               </span>
@@ -281,7 +284,7 @@ export default function PlayerMatchesSection({
                         {/* Player's Performance in this Series */}
                         <div className="flex items-center gap-3 sm:gap-4 pl-4 border-l border-white/10">
                           <div className="flex flex-col items-center">
-                            <span className="font-mono text-[9px] text-muted-fg uppercase font-bold">
+                            <span className="font-mono text-xs text-muted-fg uppercase font-bold">
                               {t.players.statRating}
                             </span>
                             <span className="font-display text-[17px] font-black text-amber-400 leading-tight">
@@ -290,7 +293,7 @@ export default function PlayerMatchesSection({
                           </div>
 
                           <div className="flex flex-col items-center">
-                            <span className="font-mono text-[9px] text-muted-fg uppercase font-bold">
+                            <span className="font-mono text-xs text-muted-fg uppercase font-bold">
                               {t.players.statAcs}
                             </span>
                             <span className="font-display text-[17px] font-black text-white leading-tight">
@@ -299,7 +302,7 @@ export default function PlayerMatchesSection({
                           </div>
 
                           <div className="flex flex-col items-center">
-                            <span className="font-mono text-[9px] text-muted-fg uppercase font-bold">
+                            <span className="font-mono text-xs text-muted-fg uppercase font-bold">
                               {t.players.statKd}
                             </span>
                             <span className="font-display text-[17px] font-black text-emerald-400 leading-tight">
@@ -308,19 +311,19 @@ export default function PlayerMatchesSection({
                           </div>
 
                           <div className="hidden sm:flex flex-col items-center">
-                            <span className="font-mono text-[9px] text-muted-fg uppercase font-bold">
+                            <span className="font-mono text-xs text-muted-fg uppercase font-bold">
                               {t.players.statAdr}
                             </span>
-                            <span className="font-display text-[17px] font-black text-purple-400 leading-tight">
+                            <span className="font-display text-[17px] font-black text-sky-300 leading-tight tabular-nums">
                               {match.avg_adr ? Math.round(match.avg_adr) : "—"}
                             </span>
                           </div>
                         </div>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xs bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono text-[11px] font-bold">
+                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xs bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono text-xs font-bold">
                         <Clock className="w-3.5 h-3.5" />
-                        <span>Partida Agendada</span>
+                        <span>{t.players.scheduledMatch}</span>
                       </div>
                     )}
                   </div>
@@ -328,17 +331,17 @@ export default function PlayerMatchesSection({
                   {/* Bottom Bar: Accordion Toggle Button */}
                   {!isUpcoming && match.maps && match.maps.length > 0 && (
                     <div className="flex items-center justify-between pt-1">
-                      <span className="font-mono text-[11px] text-muted-fg font-medium">
+                      <span className="font-mono text-xs text-muted-fg font-medium">
                         {match.maps.length}{" "}
                         {match.maps.length === 1
-                          ? "mapa disputado nesta série"
-                          : "mapas disputados nesta série"}
+                          ? t.players.mapPlayedSeries
+                          : t.players.mapsPlayedSeries}
                       </span>
 
                       <button
                         type="button"
                         onClick={() => toggleExpand(match.match_id)}
-                        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xs bg-white/5 hover:bg-primary/20 border border-white/10 hover:border-primary/50 text-fg-dim hover:text-white font-display text-[11px] font-bold tracking-wider uppercase transition-all cursor-pointer shadow-xs"
+                        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xs bg-white/5 hover:bg-primary/20 border border-white/10 hover:border-primary/50 text-fg-dim hover:text-white font-display text-xs font-bold tracking-wider uppercase transition-all cursor-pointer shadow-xs"
                       >
                         <span>
                           {isExpanded
@@ -357,17 +360,17 @@ export default function PlayerMatchesSection({
 
                 {/* EXPANDABLE ACCORDION: Individual Map Performance */}
                 {!isUpcoming && isExpanded && match.maps && match.maps.length > 0 && (
-                  <div className="bg-[#090c10] border-t border-border-red/40 p-4 sm:p-5 flex flex-col gap-4 animate-in slide-in-from-top-2 duration-200">
+                  <div className="bg-[#090c10] border-t border-border-red/40 p-4 sm:p-5 flex flex-col gap-4 fade-in">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Sparkles className="w-3.5 h-3.5 text-primary" />
                         <span className="font-display text-[12px] font-extrabold uppercase tracking-widest text-fg-dim">
-                          Detalhamento por Mapa & Agente · {playerIgn}
+                          {t.players.mapBreakdownHeader} · {playerIgn}
                         </span>
                       </div>
-                      <span className="font-mono text-[11px] text-muted-fg">
-                        Série {match.score_team} - {match.score_opponent} ({match.maps.length}{" "}
-                        {match.maps.length === 1 ? "mapa" : "mapas"})
+                      <span className="font-mono text-xs text-muted-fg">
+                        {t.players.seriesLabel} {match.score_team} - {match.score_opponent} ({match.maps.length}{" "}
+                        {match.maps.length === 1 ? t.players.mapSingular : t.players.mapsPlural})
                       </span>
                     </div>
 
@@ -386,17 +389,14 @@ export default function PlayerMatchesSection({
                               <div className="flex items-center gap-3.5">
                                 {/* Map Thumbnail with Verified CDN Splash */}
                                 <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xs overflow-hidden border border-white/10 flex-shrink-0 bg-black">
-                                  <img
+                                  <AssetImage
                                     src={mapImg}
+                                    fallbackSrc={getMapCdnFallbackSplash(mapItem.map_name)}
                                     alt={mapItem.map_name}
                                     className="w-full h-full object-cover brightness-90 contrast-105"
-                                    onError={(e) => {
-                                      (e.currentTarget as HTMLImageElement).src =
-                                        getMapCdnFallbackSplash(mapItem.map_name);
-                                    }}
                                   />
                                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-                                  <span className="absolute bottom-1 left-1.5 font-display text-[11px] font-black text-white uppercase tracking-wider drop-shadow-md">
+                                  <span className="absolute bottom-1 left-1.5 font-display text-xs font-black text-white uppercase tracking-wider drop-shadow-md">
                                     {mapItem.map_name}
                                   </span>
                                 </div>
@@ -404,8 +404,8 @@ export default function PlayerMatchesSection({
                                 {/* Map Score & Status */}
                                 <div className="flex flex-col min-w-0">
                                   <div className="flex items-center gap-2">
-                                    <span className="font-mono text-[10px] text-primary font-bold uppercase tracking-wider px-2 py-0.5 rounded-xs bg-primary/10 border border-primary/20">
-                                      MAPA {idx + 1}
+                                    <span className="font-mono text-xs text-primary font-bold uppercase tracking-wider px-2 py-0.5 rounded-xs bg-primary/10 border border-primary/20">
+                                      {t.players.mapNumber} {idx + 1}
                                     </span>
                                     <span className="font-display text-xl sm:text-2xl font-black text-white">
                                       <span className={mapWin ? "text-emerald-400" : "text-white"}>
@@ -417,33 +417,29 @@ export default function PlayerMatchesSection({
                                       </span>
                                     </span>
                                     <span
-                                      className={`font-mono text-[9px] font-extrabold px-2 py-0.5 rounded-xs uppercase ${
+                                      className={`font-mono text-xs font-extrabold px-2 py-0.5 rounded-xs uppercase ${
                                         mapWin
                                           ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
                                           : "bg-rose-500/20 text-rose-400 border border-rose-500/30"
                                       }`}
                                     >
-                                      {mapWin ? "Vitória" : "Derrota"}
+                                      {mapWin ? t.players.mapWin : t.players.mapLoss}
                                     </span>
                                   </div>
 
                                   {/* Agent Used Badge */}
                                   <div className="flex items-center gap-2 mt-1.5">
-                                    <span className="font-mono text-[10px] text-muted-fg">
+                                    <span className="font-mono text-xs text-muted-fg">
                                       {t.players.agentUsed}:
                                     </span>
                                     <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-xs bg-white/5 border border-white/10">
-                                      {mapItem.agent.icon_url && (
-                                        <img
-                                          src={mapItem.agent.icon_url}
-                                          alt={mapItem.agent.name}
-                                          className="w-4 h-4 object-contain"
-                                          onError={(e) => {
-                                            (e.currentTarget as HTMLImageElement).src =
-                                              getAgentCdnFallbackIcon(mapItem.agent.name);
-                                          }}
-                                        />
-                                      )}
+                                      <AssetImage
+                                        src={mapItem.agent.icon_url || getAgentIconUrl(mapItem.agent.name)}
+                                        fallbackSrc={getAgentCdnFallbackIcon(mapItem.agent.name)}
+                                        alt={mapItem.agent.name}
+                                        className="w-4 h-4 object-contain flex-shrink-0"
+                                        fallbackMode="icon"
+                                      />
                                       <span className="font-display text-[12px] font-bold text-white tracking-wide uppercase">
                                         {mapItem.agent.name}
                                       </span>
@@ -455,7 +451,7 @@ export default function PlayerMatchesSection({
                               {/* Per-map Detailed Numeric Metrics Table */}
                               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 lg:gap-3 py-2.5 px-3 rounded-xs bg-black/50 border border-white/5">
                                 <div className="flex flex-col items-center">
-                                  <span className="font-mono text-[8.5px] text-muted-fg uppercase font-bold">
+                                  <span className="font-mono text-xs text-muted-fg uppercase font-bold">
                                     {t.players.statKda}
                                   </span>
                                   <span className="font-display text-[15px] font-bold text-white">
@@ -464,7 +460,7 @@ export default function PlayerMatchesSection({
                                 </div>
 
                                 <div className="flex flex-col items-center">
-                                  <span className="font-mono text-[8.5px] text-muted-fg uppercase font-bold">
+                                  <span className="font-mono text-xs text-muted-fg uppercase font-bold">
                                     {t.players.statRating}
                                   </span>
                                   <span className="font-display text-[15px] font-black text-amber-400">
@@ -473,7 +469,7 @@ export default function PlayerMatchesSection({
                                 </div>
 
                                 <div className="flex flex-col items-center">
-                                  <span className="font-mono text-[8.5px] text-muted-fg uppercase font-bold">
+                                  <span className="font-mono text-xs text-muted-fg uppercase font-bold">
                                     {t.players.statAcs}
                                   </span>
                                   <span className="font-display text-[15px] font-black text-white">
@@ -482,7 +478,7 @@ export default function PlayerMatchesSection({
                                 </div>
 
                                 <div className="flex flex-col items-center">
-                                  <span className="font-mono text-[8.5px] text-muted-fg uppercase font-bold">
+                                  <span className="font-mono text-xs text-muted-fg uppercase font-bold">
                                     {t.players.statKd}
                                   </span>
                                   <span className="font-display text-[15px] font-black text-emerald-400">
@@ -491,22 +487,27 @@ export default function PlayerMatchesSection({
                                 </div>
 
                                 <div className="flex flex-col items-center">
-                                  <span className="font-mono text-[8.5px] text-muted-fg uppercase font-bold">
+                                  <span className="font-mono text-xs text-muted-fg uppercase font-bold">
                                     {t.players.statAdr}
                                   </span>
-                                  <span className="font-display text-[15px] font-black text-purple-400">
+                                  <span className="font-display text-[15px] font-black text-sky-300 tabular-nums">
                                     {Math.round(mapItem.adr)}
                                   </span>
                                 </div>
 
                                 <div className="flex flex-col items-center">
-                                  <span className="font-mono text-[8.5px] text-muted-fg uppercase font-bold">
-                                    {t.players.statFk}
+                                  <span className="font-mono text-xs text-muted-fg uppercase font-bold inline-flex items-center gap-1">
+                                    <span>{t.players.statFk}</span>
+                                    <InfoTooltip
+                                      title={t.common.glossary.fkDiffTitle}
+                                      description={t.common.glossary.fkDiffDesc}
+                                      align="right"
+                                    />
                                   </span>
                                   <span className="font-display text-[15px] font-bold text-sky-400">
                                     {mapItem.first_kills}
                                     {mapItem.fk_diff !== undefined && (
-                                      <span className="text-[10px] text-muted-fg font-mono ml-1">
+                                      <span className="text-xs text-muted-fg font-mono ml-1">
                                         ({mapItem.fk_diff >= 0 ? `+${mapItem.fk_diff}` : mapItem.fk_diff})
                                       </span>
                                     )}

@@ -5,7 +5,7 @@ import PatchTimelineBar from "@/components/patches/PatchTimelineBar";
 import PatchPickRateChart from "@/components/patches/PatchPickRateChart";
 import PatchDetailModal from "@/components/patches/PatchDetailModal";
 import AgentPatchHistoryModal from "@/components/patches/AgentPatchHistoryModal";
-import { GitBranch } from "lucide-react";
+import Card from "@/components/ui/Card";
 
 export default function PatchesPage() {
   const { t } = useLanguage();
@@ -23,10 +23,6 @@ export default function PatchesPage() {
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-6">
         <div>
-          <div className="flex items-center gap-2 text-primary font-display text-xs font-black tracking-widest uppercase mb-1">
-            <GitBranch className="w-4 h-4" />
-            <span>SPIKEDATA // INTELLIGENCE</span>
-          </div>
           <h1 className="font-display text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
             {t.patches.title}
           </h1>
@@ -36,14 +32,14 @@ export default function PatchesPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="clip-card bg-card border border-border px-4 py-2 text-right">
-            <span className="text-[10px] text-muted-fg uppercase font-mono block">
+          <Card padding="sm" className="px-4 py-2 text-right">
+            <span className="text-xs text-muted-fg uppercase font-mono block">
               {t.patches.totalChanges}
             </span>
-            <span className="font-display text-xl font-black text-white">
+            <span className="font-display text-xl font-black text-white tabular-nums">
               {total}
             </span>
-          </div>
+          </Card>
         </div>
       </div>
 

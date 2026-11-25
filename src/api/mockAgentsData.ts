@@ -6,6 +6,7 @@ import {
   getAgentIconUrl,
   getMapImageUrl,
 } from "@/lib/assets";
+import { ROLE_COLORS } from "@/lib/constants";
 
 export type AgentRole = "Duelist" | "Initiator" | "Controller" | "Sentinel";
 
@@ -120,8 +121,8 @@ const RAW_VALORANT_AGENTS: AgentDetails[] = [
     assetPath: "media/agents/reyna.png",
     portraitUrl: CDN_AGENT_PORTRAITS.reyna,
     iconUrl: CDN_AGENT_ICONS.reyna,
-    accentColor: "#d946ef",
-    accentGradient: "from-fuchsia-500/20 via-purple-500/10 to-transparent",
+    accentColor: "#ff4655",
+    accentGradient: "from-rose-500/20 via-red-500/10 to-transparent",
     abilities: ["Olhar Voraz", "Devorar", "Dispensar", "Imperatriz"],
   },
   {
@@ -176,8 +177,8 @@ const RAW_VALORANT_AGENTS: AgentDetails[] = [
     assetPath: "media/agents/iso.png",
     portraitUrl: CDN_AGENT_PORTRAITS.iso,
     iconUrl: CDN_AGENT_ICONS.iso,
-    accentColor: "#8b5cf6",
-    accentGradient: "from-violet-500/20 via-purple-500/10 to-transparent",
+    accentColor: "#ff4655",
+    accentGradient: "from-red-500/20 via-rose-500/10 to-transparent",
     abilities: ["Corte Duplo", "Fluxo Protetor", "Lança-Contorno", "Duelo das Sombras"],
   },
   {
@@ -306,8 +307,8 @@ const RAW_VALORANT_AGENTS: AgentDetails[] = [
     assetPath: "media/agents/omen.png",
     portraitUrl: CDN_AGENT_PORTRAITS.omen,
     iconUrl: CDN_AGENT_ICONS.omen,
-    accentColor: "#818cf8",
-    accentGradient: "from-indigo-600/20 via-purple-800/10 to-transparent",
+    accentColor: "#38bdf8",
+    accentGradient: "from-sky-600/20 via-blue-800/10 to-transparent",
     abilities: ["Passos das Sombras", "Paranoia", "Manto Sombrio", "Salto das Sombras"],
   },
   {
@@ -348,8 +349,8 @@ const RAW_VALORANT_AGENTS: AgentDetails[] = [
     assetPath: "media/agents/astra.png",
     portraitUrl: CDN_AGENT_PORTRAITS.astra,
     iconUrl: CDN_AGENT_ICONS.astra,
-    accentColor: "#a855f7",
-    accentGradient: "from-purple-500/20 via-fuchsia-600/10 to-transparent",
+    accentColor: "#38bdf8",
+    accentGradient: "from-sky-500/20 via-cyan-600/10 to-transparent",
     abilities: ["Poço Gravitacional", "Pulso Nova", "Nebulosa", "Divisão Cósmica"],
   },
   {
@@ -462,8 +463,8 @@ const RAW_VALORANT_AGENTS: AgentDetails[] = [
     assetPath: "media/agents/vyse.png",
     portraitUrl: CDN_AGENT_PORTRAITS.vyse,
     iconUrl: CDN_AGENT_ICONS.vyse,
-    accentColor: "#c084fc",
-    accentGradient: "from-purple-400/20 via-indigo-500/10 to-transparent",
+    accentColor: "#00d4aa",
+    accentGradient: "from-teal-400/20 via-emerald-500/10 to-transparent",
     abilities: ["Rosa de Aço", "Cisalhamento", "Espinho de Metal", "Jardim de Ferro"],
   },
   {
@@ -492,8 +493,8 @@ const RAW_VALORANT_AGENTS: AgentDetails[] = [
     assetPath: "media/agents/miks.png",
     portraitUrl: CDN_AGENT_PORTRAITS.miks,
     iconUrl: CDN_AGENT_ICONS.miks,
-    accentColor: "#a855f7",
-    accentGradient: "from-purple-500/20 via-fuchsia-600/10 to-transparent",
+    accentColor: "#38bdf8",
+    accentGradient: "from-sky-500/20 via-cyan-600/10 to-transparent",
     abilities: ["Fumaça Tática", "Carga Híbrida", "Barreira de Visão", "Sobrecarga de Função"],
   },
 ];
@@ -686,10 +687,10 @@ export const TOTAL_CATALOGED_COMPS_COUNT = 16;
 
 export const ROLE_OPTIONS = [
   { id: "all", label: "Todas as Funções", color: "#ff4655" },
-  { id: "Duelist", label: "Duelistas", color: "#ff7300" },
-  { id: "Initiator", label: "Iniciadores", color: "#38bdf8" },
-  { id: "Controller", label: "Controladores", color: "#a855f7" },
-  { id: "Sentinel", label: "Sentinelas", color: "#facc15" },
+  { id: "Duelist", label: "Duelistas", color: ROLE_COLORS.Duelist },
+  { id: "Initiator", label: "Iniciadores", color: ROLE_COLORS.Initiator },
+  { id: "Controller", label: "Controladores", color: ROLE_COLORS.Controller },
+  { id: "Sentinel", label: "Sentinelas", color: ROLE_COLORS.Sentinel },
 ];
 
 // Helper base stat generator per agent for realistic competitive metrics

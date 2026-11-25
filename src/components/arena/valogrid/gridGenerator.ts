@@ -100,11 +100,12 @@ export function generateTacticalGrid(params: {
   seed?: string;
   players: ValoGridPlayer[];
   orgs: ValoGridOrganization[];
+  language?: "en" | "pt";
 }): GeneratedBoard {
-  const { mode, players, orgs } = params;
+  const { mode, players, orgs, language = "pt" } = params;
   const seed = params.seed ?? (mode === "DAILY" ? getTodaySeed() : getRandomSeed());
   const rng = createRng(seed);
-  const allCategories = buildLegendCategories(players, orgs);
+  const allCategories = buildLegendCategories(players, orgs, language);
 
   const maxAttempts = 250;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {

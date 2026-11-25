@@ -7,6 +7,8 @@ import MapPickBanChartSection from "@/components/maps/MapPickBanChartSection";
 import MapCard from "@/components/maps/MapCard";
 import MapDetailModal from "@/components/maps/MapDetailModal";
 import type { MapMetrics } from "@/api/mockMapsData";
+import Card from "@/components/ui/Card";
+import Button from "@/components/ui/Button";
 import { SearchX } from "lucide-react";
 
 export default function MapsPage() {
@@ -58,7 +60,7 @@ export default function MapsPage() {
         <h3 className="font-display text-[15px] font-black text-white uppercase tracking-wider">
           {t.maps.title} ({maps.length})
         </h3>
-        <span className="font-mono text-[11px] text-muted-fg">
+        <span className="font-mono text-xs text-muted-fg">
           {t.maps.subtitle}
         </span>
       </div>
@@ -76,7 +78,7 @@ export default function MapsPage() {
           ))}
         </div>
       ) : (
-        <div className="clip-card bg-card border border-border p-12 flex flex-col items-center justify-center text-center gap-3">
+        <Card padding="lg" className="p-12 flex flex-col items-center justify-center text-center gap-3">
           <SearchX className="w-12 h-12 text-muted-fg" />
           <h3 className="font-display text-[20px] font-bold text-white uppercase">
             {t.maps.emptyTitle}
@@ -84,13 +86,10 @@ export default function MapsPage() {
           <p className="font-body text-[14px] text-muted-fg max-w-md">
             {t.maps.emptyDesc}
           </p>
-          <button
-            onClick={resetFilters}
-            className="mt-2 clip-btn bg-primary hover:bg-primary/80 text-white font-display text-[12px] font-bold px-4 py-2 uppercase tracking-wider transition-colors cursor-pointer"
-          >
+          <Button variant="primary" size="md" onClick={resetFilters} className="mt-2">
             {t.maps.clearAll}
-          </button>
-        </div>
+          </Button>
+        </Card>
       )}
 
       {/* 5. Detailed Tactical Veto Modal */}

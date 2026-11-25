@@ -12,7 +12,7 @@ interface LanguageContextType {
 
 const STORAGE_KEY = "spikedata_lang";
 
-const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+export const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {

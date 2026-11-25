@@ -43,7 +43,7 @@ export default function PlayerTrophiesSection({ trophies }: PlayerTrophiesSectio
       case "champions":
         return { name: t.players.championsTier, color: "text-amber-400" };
       case "masters":
-        return { name: t.players.mastersTier, color: "text-purple-400" };
+        return { name: t.players.mastersTier, color: "text-sky-400" };
       case "regional":
         return { name: t.players.regionalTier, color: "text-primary" };
       case "kickoff":
@@ -68,7 +68,7 @@ export default function PlayerTrophiesSection({ trophies }: PlayerTrophiesSectio
             <h2 className="font-display text-2xl sm:text-3xl font-black text-white tracking-wide uppercase">
               {t.players.trophiesTitle}
             </h2>
-            <span className="font-mono text-[11px] text-muted-fg px-2 py-0.5 rounded-xs bg-white/5 border border-white/10">
+            <span className="font-mono text-xs text-muted-fg px-2 py-0.5 rounded-xs bg-white/5 border border-white/10">
               {trophies.length}
             </span>
           </div>
@@ -78,17 +78,17 @@ export default function PlayerTrophiesSection({ trophies }: PlayerTrophiesSectio
         </div>
 
         {/* Podium Counters */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xs bg-amber-400/10 border border-amber-400/30 font-display text-[13px] font-bold text-amber-300">
-            <span>🥇</span>
+        <div className="flex items-center gap-2 self-start sm:self-auto tabular-nums">
+          <div className="clip-badge flex items-center gap-1.5 px-3 py-1 bg-amber-400/10 border border-amber-400/30 font-display text-[13px] font-bold text-amber-300">
+            <Crown className="w-3.5 h-3.5 text-amber-400" />
             <span>{goldCount}</span>
           </div>
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xs bg-slate-400/10 border border-slate-400/30 font-display text-[13px] font-bold text-slate-300">
-            <span>🥈</span>
+          <div className="clip-badge flex items-center gap-1.5 px-3 py-1 bg-slate-400/10 border border-slate-400/30 font-display text-[13px] font-bold text-slate-300">
+            <Medal className="w-3.5 h-3.5 text-slate-300" />
             <span>{silverCount}</span>
           </div>
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xs bg-amber-700/10 border border-amber-700/30 font-display text-[13px] font-bold text-amber-500">
-            <span>🥉</span>
+          <div className="clip-badge flex items-center gap-1.5 px-3 py-1 bg-amber-700/10 border border-amber-700/30 font-display text-[13px] font-bold text-amber-500">
+            <Medal className="w-3.5 h-3.5 text-amber-600" />
             <span>{bronzeCount}</span>
           </div>
         </div>
@@ -111,7 +111,7 @@ export default function PlayerTrophiesSection({ trophies }: PlayerTrophiesSectio
                   <div className="flex items-center gap-2">
                     {place.icon}
                     <span
-                      className={`clip-badge px-2 py-0.5 font-display text-[11px] font-black uppercase tracking-wider border ${place.tagBg}`}
+                      className={`clip-badge px-2 py-0.5 font-display text-xs font-black uppercase tracking-wider border ${place.tagBg}`}
                     >
                       {place.label}
                     </span>
@@ -124,7 +124,7 @@ export default function PlayerTrophiesSection({ trophies }: PlayerTrophiesSectio
 
                 {/* Tournament Name */}
                 <div className="flex flex-col gap-1 my-1">
-                  <span className={`font-mono text-[10px] font-bold uppercase tracking-wider ${tier.color}`}>
+                  <span className={`font-mono text-xs font-bold uppercase tracking-wider ${tier.color}`}>
                     {tier.name}
                   </span>
                   <h3 className="font-display text-xl font-black text-white tracking-wide leading-tight">
@@ -136,8 +136,8 @@ export default function PlayerTrophiesSection({ trophies }: PlayerTrophiesSectio
                 <div className="flex items-center justify-between pt-3 border-t border-white/10">
                   <div className="flex items-center gap-2">
                     <Shield className="w-4 h-4 text-muted-fg" />
-                    <span className="font-mono text-[11px] text-muted-fg font-medium">
-                      Defendendo:
+                    <span className="font-mono text-xs text-muted-fg font-medium">
+                      {t.players.defendingTeam}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -145,7 +145,7 @@ export default function PlayerTrophiesSection({ trophies }: PlayerTrophiesSectio
                       {tr.team_name}
                     </span>
                     {tr.team_tag && (
-                      <span className="font-mono text-[10px] text-primary font-bold">
+                      <span className="font-mono text-xs text-primary font-bold">
                         [{tr.team_tag}]
                       </span>
                     )}

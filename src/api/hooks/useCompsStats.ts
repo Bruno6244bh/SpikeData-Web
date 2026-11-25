@@ -15,7 +15,9 @@ import {
 import type { TeamComposition, AgentDetails } from "../mockAgentsData";
 import { useApiTournaments } from "@/api/hooks/useApiTournaments";
 import { useDataSource } from "@/context/DataSourceContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { getAgentCdnFallbackIcon, getAgentCdnFallbackPortrait } from "@/lib/assets";
+import { getRoleColor } from "@/lib/constants";
 
 export interface CompFiltersState {
   tournament: string;
@@ -30,21 +32,6 @@ export interface CompFiltersState {
 const AGENTS_LOOKUP = new Map(
   VALORANT_AGENTS.map((a) => [a.name.toLowerCase(), a])
 );
-
-function getRoleColor(role: string): string {
-  switch (role.toLowerCase()) {
-    case "duelist":
-      return "#ff7300";
-    case "initiator":
-      return "#38bdf8";
-    case "controller":
-      return "#a855f7";
-    case "sentinel":
-      return "#facc15";
-    default:
-      return "#ff4655";
-  }
-}
 
 function getRolePt(role: string): string {
   switch (role.toLowerCase()) {
@@ -63,6 +50,7 @@ function getRolePt(role: string): string {
 
 export function useCompsStats() {
   const { setSourceStatus } = useDataSource();
+  const { language } = useLanguage();
   const [searchParams] = useSearchParams();
   const urlSearch = searchParams.get("search") || searchParams.get("q") || "";
 
@@ -192,9 +180,17 @@ export function useCompsStats() {
           region: filters.region,
           regionLabel: filters.region === "all" ? "Global" : filters.region.toUpperCase(),
           tournamentId: filters.tournament,
-          tournamentName: filters.tournament === "all" ? "Todos os Torneios" : filters.tournament,
+          tournamentName:
+            filters.tournament === "all"
+              ? language === "pt"
+                ? "Todos os Torneios"
+                : "All Tournaments"
+              : filters.tournament,
           archetype: c.archetype,
-          synergyNotes: "Composição registrada oficialmente no banco de dados do VCT.",
+          synergyNotes:
+            language === "pt"
+              ? "Composição registrada oficialmente no banco de dados do VCT."
+              : "Official composition recorded in the VCT database.",
         };
       });
     }
@@ -214,7 +210,7 @@ export function useCompsStats() {
       timeRange: filters.timeRange,
       sortBy: filters.sortBy,
     });
-  }, [isLiveDb, apiData, filters]);
+  }, [isLiveDb, apiData, filters, language]);
 
   const statsSummary = useMemo(() => {
     if (isLiveDb && apiData?.summary) {
@@ -264,12 +260,12 @@ export function useCompsStats() {
   const dynamicTournaments = useMemo(() => {
     if (apiTournaments && apiTournaments.length > 0) {
       return [
-        { id: "all", name: "Todos os Torneios", year: "all" },
+        { id: "all", name: language === "pt" ? "Todos os Torneios" : "All Tournaments", year: "all" },
         ...apiTournaments.map((t) => ({ id: t.id, name: t.name, year: t.year })),
       ];
     }
     return TOURNAMENTS_LIST;
-  }, [apiTournaments]);
+  }, [apiTournaments, language]);
 
   return {
     filters,

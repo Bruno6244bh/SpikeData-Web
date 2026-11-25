@@ -98,10 +98,10 @@ export default function LanguageSwitch() {
         onClick={() => setLanguage("en")}
         title="Switch to English"
         aria-pressed={language === "en"}
-        className={`flex items-center gap-1.5 px-2 py-1 rounded-xs transition-all duration-200 cursor-pointer font-mono text-[10px] font-bold tracking-wider ${
+        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xs transition-colors duration-200 cursor-pointer font-mono text-xs font-bold tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
           language === "en"
-            ? "bg-primary text-white shadow-[0_0_8px_rgba(255,70,85,0.4)]"
-            : "text-muted-fg hover:text-white hover:bg-white/5 opacity-70 hover:opacity-100"
+            ? "bg-[var(--color-primary-btn)] text-white"
+            : "text-fg-dim hover:text-white hover:bg-white/5"
         }`}
       >
         <UsaFlag className="w-3.5 h-2.5" />
@@ -114,10 +114,10 @@ export default function LanguageSwitch() {
         onClick={() => setLanguage("pt")}
         title="Mudar para Português (Brasil)"
         aria-pressed={language === "pt"}
-        className={`flex items-center gap-1.5 px-2 py-1 rounded-xs transition-all duration-200 cursor-pointer font-mono text-[10px] font-bold tracking-wider ${
+        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xs transition-colors duration-200 cursor-pointer font-mono text-xs font-bold tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
           language === "pt"
-            ? "bg-primary text-white shadow-[0_0_8px_rgba(255,70,85,0.4)]"
-            : "text-muted-fg hover:text-white hover:bg-white/5 opacity-70 hover:opacity-100"
+            ? "bg-[var(--color-primary-btn)] text-white"
+            : "text-fg-dim hover:text-white hover:bg-white/5"
         }`}
       >
         <BrazilFlag className="w-3.5 h-2.5" />

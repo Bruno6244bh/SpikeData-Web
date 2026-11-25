@@ -6,6 +6,7 @@ import type { AgentStatsItem, AgentStatsListResponse } from "@/api/types";
 import { getCalculatedAgentStats } from "../mockAgentsData";
 import type { AgentRole, AgentStatMetrics } from "../mockAgentsData";
 import { getAgentCdnFallbackIcon, getAgentCdnFallbackPortrait } from "@/lib/assets";
+import { getRoleColor } from "@/lib/constants";
 import { useDataSource } from "@/context/DataSourceContext";
 
 export interface FilterState {
@@ -15,21 +16,6 @@ export interface FilterState {
   region: string;
   search: string;
   timeRange: string;
-}
-
-function getRoleColor(role: string): string {
-  switch (role.toLowerCase()) {
-    case "duelist":
-      return "#ff7300";
-    case "initiator":
-      return "#38bdf8";
-    case "controller":
-      return "#a855f7";
-    case "sentinel":
-      return "#facc15";
-    default:
-      return "#ff4655";
-  }
 }
 
 function toAgentMetrics(item: AgentStatsItem): AgentStatMetrics {

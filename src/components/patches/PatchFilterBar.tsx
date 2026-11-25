@@ -38,31 +38,31 @@ export default function PatchFilterBar({
     {
       id: "all",
       label: t.patches.allTypes,
-      activeClass: "bg-primary text-white border-primary",
+      activeClass: "bg-[var(--color-primary-btn)] text-white border-primary",
     },
     {
       id: "Buff",
       label: t.patches.typeBuff,
       icon: TrendingUp,
-      activeClass: "bg-emerald-600 text-white border-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]",
+      activeClass: "bg-emerald-700 text-white border-emerald-400",
     },
     {
       id: "Nerf",
       label: t.patches.typeNerf,
       icon: TrendingDown,
-      activeClass: "bg-rose-600 text-white border-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.3)]",
+      activeClass: "bg-rose-700 text-white border-rose-400",
     },
     {
       id: "Rework",
       label: t.patches.typeRework,
       icon: RefreshCw,
-      activeClass: "bg-purple-600 text-white border-purple-500 shadow-[0_0_10px_rgba(168,85,247,0.3)]",
+      activeClass: "bg-sky-700 text-white border-sky-400",
     },
     {
       id: "Adjustment",
       label: t.patches.typeAdjustment,
       icon: SlidersHorizontal,
-      activeClass: "bg-amber-600 text-white border-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.3)]",
+      activeClass: "bg-amber-700 text-white border-amber-400",
     },
   ];
 
@@ -77,7 +77,7 @@ export default function PatchFilterBar({
             value={filters.search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t.patches.searchPlaceholder}
-            className="w-full bg-card-alt border border-border/80 pl-10 pr-4 py-2 text-xs text-white placeholder-muted-fg focus:outline-none focus:border-primary transition-colors clip-badge"
+            className="w-full bg-card-alt border border-border/80 pl-10 pr-4 py-2 text-xs text-white placeholder-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary transition-colors clip-badge"
           />
           {filters.search && (
             <button
@@ -96,7 +96,7 @@ export default function PatchFilterBar({
           <select
             value={filters.agent}
             onChange={(e) => onAgentChange(e.target.value)}
-            className="w-full bg-card-alt border border-border/80 pl-9 pr-8 py-2 text-xs text-white appearance-none cursor-pointer focus:outline-none focus:border-primary transition-colors clip-badge"
+            className="w-full bg-card-alt border border-border/80 pl-9 pr-8 py-2 text-xs text-white appearance-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary transition-colors clip-badge"
           >
             <option value="all">{t.patches.allAgents}</option>
             {availableAgents.map((ag) => (
@@ -105,7 +105,7 @@ export default function PatchFilterBar({
               </option>
             ))}
           </select>
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-fg text-[10px]">
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-fg text-xs">
             ▼
           </div>
         </div>

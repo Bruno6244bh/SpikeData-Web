@@ -17,13 +17,15 @@ import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
 import type { AgentPatchNoteResponse, PaginatedResponse } from "@/api/types";
 import { getAgentIconUrl, getAgentCdnFallbackIcon } from "@/lib/assets";
+import { useLanguage } from "@/context/LanguageContext";
+import { ROLE_COLORS } from "@/lib/constants";
+import AssetImage from "@/components/ui/AssetImage";
 import {
   TrendingUp,
   TrendingDown,
   Check,
   Search,
   RotateCcw,
-  Sparkles,
   Info,
 } from "lucide-react";
 
@@ -31,34 +33,34 @@ const AGENT_ROLE_MAP: Record<
   string,
   { role: "Duelist" | "Initiator" | "Controller" | "Sentinel"; color: string }
 > = {
-  Jett: { role: "Duelist", color: "#38bdf8" },
-  Reyna: { role: "Duelist", color: "#ff4655" },
+  Jett: { role: "Duelist", color: "#ff4655" },
+  Reyna: { role: "Duelist", color: "#ff7a85" },
   Raze: { role: "Duelist", color: "#f97316" },
-  Phoenix: { role: "Duelist", color: "#ef4444" },
-  Neon: { role: "Duelist", color: "#3b82f6" },
-  Yoru: { role: "Duelist", color: "#4f46e5" },
-  Iso: { role: "Duelist", color: "#818cf8" },
+  Phoenix: { role: "Duelist", color: "#fb7185" },
+  Neon: { role: "Duelist", color: "#38bdf8" },
+  Yoru: { role: "Duelist", color: "#60a5fa" },
+  Iso: { role: "Duelist", color: "#fca5a5" },
 
-  Sova: { role: "Initiator", color: "#60a5fa" },
+  Sova: { role: "Initiator", color: "#f5a623" },
   Breach: { role: "Initiator", color: "#fb923c" },
   Skye: { role: "Initiator", color: "#4ade80" },
-  Fade: { role: "Initiator", color: "#94a3b8" },
+  Fade: { role: "Initiator", color: "#9aa2b8" },
   Gekko: { role: "Initiator", color: "#a3e635" },
   "KAY/O": { role: "Initiator", color: "#22d3ee" },
 
-  Omen: { role: "Controller", color: "#c084fc" },
-  Viper: { role: "Controller", color: "#10b981" },
+  Omen: { role: "Controller", color: "#38bdf8" },
+  Viper: { role: "Controller", color: "#00d4aa" },
   Brimstone: { role: "Controller", color: "#f59e0b" },
-  Astra: { role: "Controller", color: "#a855f7" },
+  Astra: { role: "Controller", color: "#7dd3fc" },
   Harbor: { role: "Controller", color: "#0ea5e9" },
-  Clove: { role: "Controller", color: "#f472b6" },
+  Clove: { role: "Controller", color: "#fb7185" },
 
   Killjoy: { role: "Sentinel", color: "#facc15" },
   Cypher: { role: "Sentinel", color: "#eab308" },
   Sage: { role: "Sentinel", color: "#2dd4bf" },
   Chamber: { role: "Sentinel", color: "#d97706" },
   Deadlock: { role: "Sentinel", color: "#cbd5e1" },
-  Vyse: { role: "Sentinel", color: "#e879f9" },
+  Vyse: { role: "Sentinel", color: "#5eead4" },
 };
 
 const ALL_AGENTS_LIST = Object.keys(AGENT_ROLE_MAP);
@@ -68,6 +70,7 @@ interface PatchPickRateChartProps {
 }
 
 export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateChartProps) {
+  const { t } = useLanguage();
   // Agentes selecionados inicialmente (como no esboço do usuário: Jett e Reyna, mais Omen e Viper)
   const [selectedAgents, setSelectedAgents] = useState<string[]>([
     "Jett",
@@ -148,16 +151,16 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
     const patchPoint = timelinePoints.find((p) => p.label === label || p.patch === label);
 
     return (
-      <div className="bg-card/95 border-2 border-primary p-3.5 shadow-2xl backdrop-blur-md clip-card max-w-[320px] font-mono text-xs z-50 animate-fade-in">
+      <div className="bg-card border-2 border-primary p-3.5 shadow-2xl clip-card max-w-[320px] font-mono text-xs z-50 fade-in">
         <div className="flex items-center justify-between border-b border-border pb-1.5 mb-2">
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-primary" />
             <span className="font-display text-sm font-black text-white uppercase">
               Patch {label}
             </span>
           </div>
           {patchPoint?.date && (
-            <span className="text-[10px] text-muted-fg">{patchPoint.date}</span>
+            <span className="text-xs text-muted-fg">{patchPoint.date}</span>
           )}
         </div>
 
@@ -172,7 +175,7 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
             const events = patchEventsMap.get(eventKey);
 
             return (
-              <div key={agentName} className="flex items-center justify-between gap-3 text-[11px]">
+              <div key={agentName} className="flex items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2">
                   <div
                     className="w-3.5 h-3.5 rounded-full flex-shrink-0 border border-border"
@@ -187,12 +190,12 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
                   {/* Mostra badge de buff/nerf caso o agente tenha mudado neste patch */}
                   {events && events.length > 0 && (
                     <span
-                      className={`inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 clip-badge border ${
+                      className={`inline-flex items-center gap-0.5 text-xs font-bold px-1.5 py-0.2 clip-badge border ${
                         events[0].change_type === "Buff"
                           ? "bg-emerald-950/80 text-emerald-400 border-emerald-700/60"
                           : events[0].change_type === "Nerf"
                           ? "bg-rose-950/80 text-rose-400 border-rose-700/60"
-                          : "bg-purple-950/80 text-purple-400 border-purple-700/60"
+                          : "bg-sky-950/80 text-sky-300 border-sky-700/60"
                       }`}
                     >
                       {events[0].change_type === "Buff" ? (
@@ -217,15 +220,11 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
       {/* Title & Role Filter Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <div className="flex items-center gap-2 text-primary font-display text-xs font-bold tracking-wider uppercase mb-1">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>META DYNAMICS // COMPETITIVE TIMELINE</span>
-          </div>
           <h2 className="font-display text-xl sm:text-2xl font-black text-white tracking-tight uppercase">
-            EVOLUÇÃO DE PICK RATE POR PATCH
+            {t.patches.chartTitle}
           </h2>
           <p className="text-xs text-muted-fg mt-0.5">
-            Compare o impacto de cada atualização na taxa de escolha competitiva dos agentes ao longo do tempo.
+            {t.patches.chartSubtitle}
           </p>
         </div>
 
@@ -234,64 +233,51 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
           <button
             type="button"
             onClick={() => selectByRole("all")}
-            className={`px-3 py-1.5 text-xs font-semibold clip-badge border transition-all ${
+            className={`px-3 py-1.5 text-xs font-semibold clip-badge border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               activeRoleFilter === "all"
-                ? "bg-primary text-white border-primary"
-                : "bg-card-alt border-border text-muted-fg hover:text-white hover:border-primary/60"
+                ? "bg-[var(--color-primary-btn)] text-white border-primary"
+                : "bg-card-alt border-border text-fg-dim hover:text-white hover:border-primary/60"
             }`}
           >
-            Todos
+            {t.roles.all}
           </button>
-          <button
-            type="button"
-            onClick={() => selectByRole("duelist")}
-            className={`px-3 py-1.5 text-xs font-semibold clip-badge border transition-all ${
-              activeRoleFilter === "duelist"
-                ? "bg-orange-600 text-white border-orange-500 shadow-[0_0_10px_rgba(249,115,22,0.3)]"
-                : "bg-card-alt border-border text-muted-fg hover:text-orange-400 hover:border-orange-500/60"
-            }`}
-          >
-            Duelistas
-          </button>
-          <button
-            type="button"
-            onClick={() => selectByRole("initiator")}
-            className={`px-3 py-1.5 text-xs font-semibold clip-badge border transition-all ${
-              activeRoleFilter === "initiator"
-                ? "bg-sky-600 text-white border-sky-500 shadow-[0_0_10px_rgba(56,189,248,0.3)]"
-                : "bg-card-alt border-border text-muted-fg hover:text-sky-400 hover:border-sky-500/60"
-            }`}
-          >
-            Iniciadores
-          </button>
-          <button
-            type="button"
-            onClick={() => selectByRole("controller")}
-            className={`px-3 py-1.5 text-xs font-semibold clip-badge border transition-all ${
-              activeRoleFilter === "controller"
-                ? "bg-purple-600 text-white border-purple-500 shadow-[0_0_10px_rgba(168,85,247,0.3)]"
-                : "bg-card-alt border-border text-muted-fg hover:text-purple-400 hover:border-purple-500/60"
-            }`}
-          >
-            Controladores
-          </button>
-          <button
-            type="button"
-            onClick={() => selectByRole("sentinel")}
-            className={`px-3 py-1.5 text-xs font-semibold clip-badge border transition-all ${
-              activeRoleFilter === "sentinel"
-                ? "bg-amber-600 text-white border-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.3)]"
-                : "bg-card-alt border-border text-muted-fg hover:text-amber-400 hover:border-amber-500/60"
-            }`}
-          >
-            Sentinelas
-          </button>
+          {(
+            [
+              { key: "duelist", role: "Duelist" as const, label: t.roles.Duelists },
+              { key: "initiator", role: "Initiator" as const, label: t.roles.Initiators },
+              { key: "controller", role: "Controller" as const, label: t.roles.Controllers },
+              { key: "sentinel", role: "Sentinel" as const, label: t.roles.Sentinels },
+            ] as const
+          ).map(({ key, role, label }) => {
+            const isActive = activeRoleFilter === key;
+            const roleColor = ROLE_COLORS[role];
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => selectByRole(key)}
+                className={`px-3 py-1.5 text-xs font-semibold clip-badge border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  isActive
+                    ? "font-extrabold text-background"
+                    : "bg-card-alt border-border text-fg-dim hover:text-white"
+                }`}
+                style={
+                  isActive
+                    ? { backgroundColor: roleColor, borderColor: roleColor }
+                    : { borderColor: `${roleColor}35` }
+                }
+              >
+                {label}
+              </button>
+            );
+          })}
 
           <button
             type="button"
             onClick={clearAll}
-            title="Desmarcar todos"
-            className="p-1.5 text-xs font-semibold clip-badge bg-card-alt border border-border text-muted-fg hover:text-rose-400 hover:border-rose-600 transition-colors ml-1"
+            title={t.patches.clearAllTooltip}
+            aria-label={t.patches.clearAllTooltip}
+            className="p-1.5 text-xs font-semibold clip-badge bg-card-alt border border-border text-muted-fg hover:text-rose-400 hover:border-rose-600 transition-colors ml-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -305,14 +291,14 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
           <div>
             <div className="flex items-center justify-between mb-2 pb-2 border-b border-border/60">
               <span className="text-xs font-bold text-white uppercase font-display tracking-wider">
-                Agentes ({selectedAgents.length}/{ALL_AGENTS_LIST.length})
+                {t.nav.agents} ({selectedAgents.length}/{ALL_AGENTS_LIST.length})
               </span>
               <button
                 type="button"
                 onClick={selectAll}
-                className="text-[10px] text-primary hover:underline font-mono"
+                className="text-xs text-primary hover:underline font-mono cursor-pointer"
               >
-                Selecionar Todos
+                {t.patches.selectAll}
               </button>
             </div>
 
@@ -323,80 +309,102 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar agente..."
-                className="w-full bg-background border border-border pl-8 pr-2 py-1 text-xs text-white placeholder-muted-fg focus:outline-none focus:border-primary clip-badge"
+                placeholder={t.patches.searchAgentPlaceholder}
+                className="w-full bg-background border border-border pl-8 pr-2 py-1 text-xs text-white placeholder-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary clip-badge"
               />
             </div>
 
-            {/* Scrollable Agent Checkboxes */}
-            <div className="space-y-1.5 overflow-y-auto max-h-[360px] pr-1 scrollbar-thin scrollbar-thumb-border-red">
-              {filteredAgentsList.map((agentName) => {
-                const isSelected = selectedAgents.includes(agentName);
-                const info = AGENT_ROLE_MAP[agentName];
-                const color = info?.color || "#ff4655";
+            {/* Scrollable Agent Checkboxes Grouped by Role */}
+            <div className="space-y-3 overflow-y-auto max-h-[360px] pr-1 scrollbar-thin scrollbar-thumb-border-red">
+              {(
+                [
+                  { role: "Duelist" as const, label: t.roles.Duelists },
+                  { role: "Initiator" as const, label: t.roles.Initiators },
+                  { role: "Controller" as const, label: t.roles.Controllers },
+                  { role: "Sentinel" as const, label: t.roles.Sentinels },
+                ] as const
+              ).map(({ role, label }) => {
+                const groupAgents = filteredAgentsList.filter(
+                  (name) => AGENT_ROLE_MAP[name]?.role === role
+                );
+                if (groupAgents.length === 0) return null;
+                const roleColor = ROLE_COLORS[role];
 
                 return (
-                  <button
-                    key={agentName}
-                    type="button"
-                    onClick={() => toggleAgent(agentName)}
-                    className={`w-full flex items-center justify-between p-2 clip-badge border transition-all text-left group ${
-                      isSelected
-                        ? "bg-card border-l-4 border-r border-t border-b text-white shadow-sm"
-                        : "bg-background/40 border-border text-muted-fg hover:text-fg-dim hover:bg-background/80"
-                    }`}
-                    style={
-                      isSelected
-                        ? {
-                            borderLeftColor: color,
-                            borderColor: `${color}40`,
-                          }
-                        : {}
-                    }
-                  >
-                    <div className="flex items-center gap-2.5">
-                      {/* Checkbox Icon Indicator */}
-                      <div
-                        className={`w-4 h-4 rounded-sm flex items-center justify-center border transition-colors ${
-                          isSelected
-                            ? "border-transparent text-white"
-                            : "border-border bg-card-alt group-hover:border-primary"
-                        }`}
-                        style={isSelected ? { backgroundColor: color } : {}}
-                      >
-                        {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
-                      </div>
-
-                      {/* Avatar */}
-                      <img
-                        src={getAgentIconUrl(agentName)}
-                        alt={agentName}
-                        className="w-5 h-5 rounded-full object-cover bg-background"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = getAgentCdnFallbackIcon(agentName);
-                        }}
-                      />
-
-                      {/* Agent Name */}
-                      <span className="text-xs font-semibold">{agentName}</span>
+                  <div key={role} className="space-y-1.5">
+                    <div
+                      className="flex items-center justify-between px-1.5 py-0.5 font-mono text-xs font-bold uppercase tracking-wider border-b border-border/50"
+                      style={{ color: roleColor }}
+                    >
+                      <span>{label}</span>
+                      <span className="text-muted-fg">{groupAgents.length}</span>
                     </div>
 
-                    {/* Role Label */}
-                    <span
-                      className="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded-xs"
-                      style={{ color, backgroundColor: `${color}15` }}
-                    >
-                      {info?.role.slice(0, 3)}
-                    </span>
-                  </button>
+                    {groupAgents.map((agentName) => {
+                      const isSelected = selectedAgents.includes(agentName);
+                      const info = AGENT_ROLE_MAP[agentName];
+                      const color = info?.color || roleColor;
+
+                      return (
+                        <button
+                          key={agentName}
+                          type="button"
+                          onClick={() => toggleAgent(agentName)}
+                          className={`w-full flex items-center justify-between p-2 clip-badge border transition-all text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                            isSelected
+                              ? "bg-card border-l-4 border-r border-t border-b text-white shadow-sm"
+                              : "bg-background/40 border-border text-muted-fg hover:text-fg-dim hover:bg-background/80"
+                          }`}
+                          style={
+                            isSelected
+                              ? {
+                                  borderLeftColor: color,
+                                  borderColor: `${color}40`,
+                                }
+                              : {}
+                          }
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <div
+                              className={`w-4 h-4 rounded-sm flex items-center justify-center border transition-colors ${
+                                isSelected
+                                  ? "border-transparent text-white"
+                                  : "border-border bg-card-alt group-hover:border-primary"
+                              }`}
+                              style={isSelected ? { backgroundColor: color } : {}}
+                            >
+                              {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                            </div>
+
+                            <AssetImage
+                              src={getAgentIconUrl(agentName)}
+                              fallbackSrc={getAgentCdnFallbackIcon(agentName)}
+                              alt={agentName}
+                              className="w-5 h-5 rounded-full object-cover bg-background flex-shrink-0"
+                              fallbackMode="icon"
+                            />
+
+                            <span className="text-xs font-semibold">{agentName}</span>
+                          </div>
+
+                          <span
+                            className="text-xs uppercase font-mono px-1.5 py-0.5 rounded-xs"
+                            style={{ color: roleColor, backgroundColor: `${roleColor}18` }}
+                          >
+                            {label.slice(0, 3)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 );
               })}
             </div>
           </div>
 
-          <div className="mt-2 pt-2 border-t border-border/60 text-[10px] text-muted-fg font-mono flex items-center gap-1">
+          <div className="mt-2 pt-2 border-t border-border/60 text-xs text-muted-fg font-mono flex items-center gap-1">
             <Info className="w-3 h-3 text-primary flex-shrink-0" />
-            <span>Passe o mouse nas curvas para ver detalhes dos buffs e nerfs.</span>
+            <span>{t.patches.hoverCurvesHint}</span>
           </div>
         </div>
 
@@ -482,11 +490,11 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
           <div className="flex items-center justify-between gap-2 pt-3 border-t border-border/60 text-xs text-muted-fg font-mono flex-wrap">
             <span className="flex items-center gap-1 text-fg-dim font-bold">
               <span className="w-3 h-0.5 bg-primary inline-block" />
-              Linhas tracejadas verticais representam os lançamentos de patches oficiais da Riot.
+              {t.patches.riotVerticalLines}
             </span>
             {onOpenPatchModal && (
-              <span className="text-[11px] text-muted-fg">
-                Clique nos cards da linha do tempo superior para abrir as notas completas.
+              <span className="text-xs text-muted-fg">
+                {t.patches.clickTimelineHint}
               </span>
             )}
           </div>

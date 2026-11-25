@@ -6,16 +6,18 @@
   --color-card: #13151b;
   --color-card-alt: #1a1d26;
   --color-primary: #ff4655;
+  --color-primary-btn: #cf2234;
   --color-primary-dim: rgba(255,70,85,0.12);
   --color-accent: #00d4aa;
   --color-accent-dim: rgba(0,212,170,0.12);
   --color-warn: #f5a623;
-  --color-border: rgba(255,255,255,0.07);
-  --color-border-red: rgba(255,70,85,0.3);
+  --color-info: #38bdf8;
+  --color-border: rgba(255,255,255,0.08);
+  --color-border-red: rgba(255,70,85,0.32);
   --color-muted: #3d4255;
-  --color-muted-fg: #7a839a;
+  --color-muted-fg: #9aa2b8;
   --color-fg: #e2e5ef;
-  --color-fg-dim: #a8b0c8;
+  --color-fg-dim: #b6bdd3;
 
   --font-display: 'Barlow Condensed', sans-serif;
   --font-body: 'Barlow', sans-serif;
@@ -38,6 +40,20 @@ body {
   margin: 0;
 }
 
+::selection {
+  background: rgba(255, 70, 85, 0.28);
+  color: #ffffff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 ::-webkit-scrollbar {
   width: 4px;
   height: 4px;
@@ -46,7 +62,7 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 70, 85, 0.3);
+  background: rgba(255, 70, 85, 0.35);
   border-radius: 2px;
 }
 
@@ -62,13 +78,6 @@ body {
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
 }
 
-.grid-bg {
-  background-image:
-    linear-gradient(rgba(255,70,85,0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,70,85,0.04) 1px, transparent 1px);
-  background-size: 40px 40px;
-}
-
 .stat-bar-track {
   height: 3px;
   background: rgba(255,255,255,0.08);
@@ -76,13 +85,9 @@ body {
   overflow: hidden;
 }
 
-.rank-glow {
-  box-shadow: 0 0 20px rgba(255,70,85,0.15), inset 0 0 20px rgba(255,70,85,0.03);
-}
-
 .tab-active {
-  color: #ff4655;
-  border-bottom: 2px solid #ff4655;
+  color: var(--color-primary);
+  border-bottom: 2px solid var(--color-primary);
 }
 
 .tab-inactive {
@@ -109,8 +114,9 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
-.fade-in {
-  animation: count-up 0.4s ease-out both;
+.fade-in,
+.animate-fade-in {
+  animation: count-up 0.32s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 .agent-card:hover .agent-img {
@@ -153,14 +159,6 @@ body {
   text-shadow:
     0 0 8px rgba(255, 70, 85, 0.85),
     0 0 22px rgba(255, 70, 85, 0.45);
-}
-
-.arcade-grid-drift {
-  background-image:
-    linear-gradient(rgba(255, 70, 85, 0.1) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 70, 85, 0.1) 1px, transparent 1px);
-  background-size: 28px 28px;
-  animation: arena-grid-drift 16s linear infinite;
 }
 
 .arena-sheen {
@@ -256,7 +254,6 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .arcade-marquee,
-  .arcade-grid-drift,
   .arena-ring,
   .arena-radar,
   .arena-feed-in {
@@ -269,6 +266,50 @@ body {
 }
 
 /* ── SPIKE ARENA · lobby motion ───────────────────────────── */
+
+@keyframes arena-speedlines {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 52px 52px;
+  }
+}
+
+@keyframes arena-ember-rise {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-200px) scale(0.45);
+    opacity: 0;
+  }
+}
+
+@keyframes arena-scan {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes arena-stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
 .arena-speedlines {
   background-image: repeating-linear-gradient(
@@ -295,90 +336,15 @@ body {
   animation: arena-stage-in 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
-.arena-blur-pulse {
-  animation: arena-blur-pulse 3.6s ease-in-out infinite;
-}
-
-@keyframes arena-speedlines {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: 260px 0;
-  }
-}
-
-@keyframes arena-ember-rise {
-  0% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-  12% {
-    opacity: 0.85;
-  }
-  100% {
-    transform: translateY(-1400px);
-    opacity: 0;
-  }
-}
-
-@keyframes arena-scan {
-  0%,
-  100% {
-    transform: translateY(-45%);
-    opacity: 0;
-  }
-  50% {
-    transform: translateY(45%);
-    opacity: 0.55;
-  }
-}
-
-@keyframes arena-stage-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.995);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes arena-blur-pulse {
-  0%,
-  100% {
-    filter: blur(16px) brightness(0.8);
-  }
-  50% {
-    filter: blur(10px) brightness(1.05);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .arena-speedlines,
   .arena-ember,
   .arena-scan,
-  .arena-stage-in,
-  .arena-blur-pulse {
+  .arena-stage-in {
     animation: none;
   }
 }
 
-/* ValoGrid tactical utilities */
-.font-mono-tech {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
-.tactical-red-grid {
-  background-color: #12090c;
-  background-image:
-    radial-gradient(circle at 50% 45%, rgba(255, 70, 85, 0.16) 0%, rgba(18, 9, 12, 0.96) 72%),
-    linear-gradient(to right, rgba(255, 70, 85, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 70, 85, 0.07) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px, 28px 28px;
-}
-
 .hero-crimson-glow {
-  background: linear-gradient(90deg, rgba(255, 70, 85, 0.08) 0%, rgba(16, 18, 24, 0.85) 45%, rgba(9, 10, 13, 1) 100%);
+  background: linear-gradient(90deg, rgba(255, 70, 85, 0.06) 0%, var(--color-card) 48%, var(--color-background) 100%);
 }

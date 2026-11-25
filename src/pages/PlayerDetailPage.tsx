@@ -8,6 +8,7 @@ import {
   Users,
   AlertCircle,
   Shield,
+  ArrowRight,
 } from "lucide-react";
 import { usePlayerDetail } from "@/api/hooks/usePlayerDetail";
 import { useLanguage } from "@/context/LanguageContext";
@@ -17,7 +18,10 @@ import PlayerTransfersSection from "@/components/players/PlayerTransfersSection"
 import PlayerTrophiesSection from "@/components/players/PlayerTrophiesSection";
 import PlayerAgentPoolSection from "@/components/players/PlayerAgentPoolSection";
 import Skeleton from "@/components/ui/Skeleton";
-import { getPlayerPhotoUrl } from "@/lib/assets";
+import AssetImage from "@/components/ui/AssetImage";
+import Button from "@/components/ui/Button";
+import { getPlayerPhotoUrl, getAgentIconUrl, getAgentCdnFallbackIcon } from "@/lib/assets";
+import { formatRating } from "@/lib/formatters";
 
 type DetailTab = "overview" | "matches" | "transfers" | "trophies" | "agentPool";
 
@@ -59,14 +63,14 @@ export default function PlayerDetailPage() {
       <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
         <AlertCircle className="w-12 h-12 text-primary" />
         <h2 className="font-display text-3xl font-black text-white uppercase">
-          Jogador Não Encontrado
+          {t.players.notFoundTitle}
         </h2>
         <p className="font-body text-muted-fg max-w-md">
-          Não foi possível localizar o atleta requisitado no banco de dados ou no cadastro simulado.
+          {t.players.notFoundDesc}
         </p>
         <Link
-          to="/"
-          className="mt-2 clip-btn bg-primary hover:bg-primary/90 text-white font-display text-[13px] font-bold px-5 py-2 uppercase tracking-wider"
+          to="/players"
+          className="mt-2 clip-btn bg-[var(--color-primary-btn)] hover:bg-[#b91c2c] text-white font-display text-[13px] font-bold px-5 py-2 uppercase tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {t.players.backToList}
         </Link>
@@ -108,7 +112,7 @@ export default function PlayerDetailPage() {
               <span>{tab.label}</span>
               {tab.count !== undefined && (
                 <span
-                  className={`font-mono text-[10px] px-1.5 py-0.2 rounded-xs ${
+                  className={`font-mono text-xs px-1.5 py-0.2 rounded-xs ${
                     isActive ? "bg-primary/20 text-primary" : "bg-white/5 text-muted-fg"
                   }`}
                 >
@@ -124,18 +128,18 @@ export default function PlayerDetailPage() {
       <div className="min-h-[400px]">
         {/* OVERVIEW TAB */}
         {activeTab === "overview" && (
-          <div className="flex flex-col gap-8 animate-in fade-in duration-200">
+          <div className="flex flex-col gap-8 fade-in">
             {/* Teammates Card + Quick summary */}
             {teammates && teammates.length > 0 && (
               <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Shield className="w-4 h-4 text-primary" />
-                    <h3 className="font-display text-xl font-bold text-white uppercase tracking-wide">
+                    <h2 className="font-display text-xl font-bold text-white uppercase tracking-wide">
                       {t.players.teammatesTitle} ({player.current_team?.name || "Roster"})
-                    </h3>
+                    </h2>
                   </div>
-                  <span className="font-mono text-[11px] text-muted-fg">
+                  <span className="font-mono text-xs text-muted-fg">
                     {t.players.teammatesSubtitle}
                   </span>
                 </div>
@@ -151,24 +155,19 @@ export default function PlayerDetailPage() {
                       }`}
                     >
                       <div className="w-12 h-12 rounded-full bg-card-alt border border-white/10 flex items-center justify-center overflow-hidden">
-                        {mate.photo_url ? (
-                          <img
-                            src={getPlayerPhotoUrl(mate.photo_url)}
-                            alt={mate.ign}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <span className="font-display text-lg font-black text-muted-fg">
-                            {mate.ign.charAt(0).toUpperCase()}
-                          </span>
-                        )}
+                        <AssetImage
+                          src={mate.photo_url ? getPlayerPhotoUrl(mate.photo_url) : null}
+                          alt={mate.ign}
+                          className="w-full h-full object-cover"
+                          fallbackClassName="rounded-full text-lg font-black"
+                        />
                       </div>
 
                       <div className="flex flex-col min-w-0 w-full">
                         <span className="font-display text-[15px] font-black text-white uppercase tracking-wide truncate">
                           {mate.ign}
                         </span>
-                        <span className="font-mono text-[9px] text-primary uppercase font-bold">
+                        <span className="font-mono text-xs text-[#ff8590] uppercase font-bold">
                           {mate.role || "Player"}
                         </span>
                       </div>
@@ -178,23 +177,82 @@ export default function PlayerDetailPage() {
               </div>
             )}
 
-            {/* Agent Pool Teaser */}
+            {/* Compact Top Agents Summary (full breakdown lives in Agent Pool tab) */}
             {agentPool && agentPool.length > 0 && (
-              <PlayerAgentPoolSection agentPool={agentPool} />
+              <section className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-primary" />
+                    <h2 className="font-display text-xl font-bold text-white uppercase tracking-wide">
+                      {t.players.topAgentsSummary}
+                    </h2>
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={() => setActiveTab("agentPool")}>
+                    <span>{t.players.viewFullAgentPool} ({agentPool.length})</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {[...agentPool]
+                    .sort((a, b) => b.maps_played - a.maps_played)
+                    .slice(0, 3)
+                    .map((item) => (
+                      <div
+                        key={item.agent.id}
+                        className="clip-card bg-card border border-border-red/50 p-3.5 flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <AssetImage
+                            src={item.agent.icon_url || getAgentIconUrl(item.agent.name)}
+                            fallbackSrc={getAgentCdnFallbackIcon(item.agent.name)}
+                            alt={item.agent.name}
+                            className="w-10 h-10 object-contain flex-shrink-0"
+                            fallbackMode="icon"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-display text-base font-black text-white uppercase truncate">
+                              {item.agent.name}
+                            </div>
+                            <div className="font-mono text-xs text-muted-fg">
+                              {item.maps_played} {item.maps_played === 1 ? t.players.mapPlayed : t.players.mapsPlayedUnit}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right font-mono tabular-nums flex-shrink-0">
+                          <div className="text-sm font-bold text-accent">
+                            {formatRating(item.avg_rating_3 ?? item.avg_rating)}
+                          </div>
+                          <div className="text-xs text-muted-fg">{t.players.statRating}</div>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </section>
             )}
 
-            {/* Recent Match History Section with Accordion */}
-            <PlayerMatchesSection
-              matches={matches}
-              playerIgn={player.ign}
-              isLoading={isMatchesLoading}
-            />
+            {/* Recent Matches Preview (last 2 series, full history lives in Matches tab) */}
+            <section className="flex flex-col gap-3">
+              <PlayerMatchesSection
+                matches={matches.slice(0, 2)}
+                playerIgn={player.ign}
+                isLoading={isMatchesLoading}
+              />
+              {matches.length > 2 && (
+                <div className="flex justify-end">
+                  <Button variant="secondary" size="sm" onClick={() => setActiveTab("matches")}>
+                    <span>{t.players.viewAllMatches} ({matches.length})</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              )}
+            </section>
           </div>
         )}
 
         {/* MATCHES TAB */}
         {activeTab === "matches" && (
-          <div className="animate-in fade-in duration-200">
+          <div className="fade-in">
             <PlayerMatchesSection
               matches={matches}
               playerIgn={player.ign}
@@ -205,21 +263,21 @@ export default function PlayerDetailPage() {
 
         {/* TRANSFERS TAB */}
         {activeTab === "transfers" && (
-          <div className="animate-in fade-in duration-200">
+          <div className="fade-in">
             <PlayerTransfersSection transfers={transfers} />
           </div>
         )}
 
         {/* TROPHIES TAB */}
         {activeTab === "trophies" && (
-          <div className="animate-in fade-in duration-200">
+          <div className="fade-in">
             <PlayerTrophiesSection trophies={trophies} />
           </div>
         )}
 
         {/* AGENT POOL TAB */}
         {activeTab === "agentPool" && (
-          <div className="animate-in fade-in duration-200">
+          <div className="fade-in">
             <PlayerAgentPoolSection agentPool={agentPool} />
           </div>
         )}

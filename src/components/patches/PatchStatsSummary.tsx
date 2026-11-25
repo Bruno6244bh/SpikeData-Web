@@ -2,6 +2,7 @@ import React from "react";
 import type { PatchSummaryResponse } from "@/api/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { getAgentIconUrl, getAgentCdnFallbackIcon } from "@/lib/assets";
+import AssetImage from "@/components/ui/AssetImage";
 import { TrendingUp, TrendingDown, RefreshCw, SlidersHorizontal, Users, BarChart3 } from "lucide-react";
 
 interface PatchStatsSummaryProps {
@@ -63,10 +64,10 @@ export default function PatchStatsSummary({
         <div className="clip-card bg-card border border-border p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs text-muted-fg uppercase font-bold tracking-wider mb-1">
             <span>{t.patches.reworks}</span>
-            <RefreshCw className="w-4 h-4 text-purple-400" />
+            <RefreshCw className="w-4 h-4 text-sky-400" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="font-display text-2xl sm:text-3xl font-black text-purple-400">
+            <span className="font-display text-2xl sm:text-3xl font-black text-sky-300">
               {summary.reworks}
             </span>
             <span className="text-xs text-muted-fg font-mono">({reworkPercent}%)</span>
@@ -89,10 +90,10 @@ export default function PatchStatsSummary({
 
         {/* Balance Ratio Distribution Bar */}
         <div className="col-span-2 sm:col-span-4 bg-card-alt/50 border border-border p-3 clip-badge">
-          <div className="flex items-center justify-between text-[11px] text-muted-fg font-mono mb-1.5">
+          <div className="flex items-center justify-between text-xs text-muted-fg font-mono mb-1.5">
             <span className="flex items-center gap-1 font-bold text-fg-dim">
               <BarChart3 className="w-3.5 h-3.5 text-primary" />
-              DISTRIBUIÇÃO DE IMPACTO NO META
+              {t.patches.metaImpactTitle}
             </span>
             <span>{summary.total_changes} {t.patches.changes}</span>
           </div>
@@ -114,7 +115,7 @@ export default function PatchStatsSummary({
             {summary.reworks > 0 && (
               <div
                 style={{ width: `${reworkPercent}%` }}
-                className="h-full bg-purple-500 transition-all duration-500"
+                className="h-full bg-sky-400 transition-all duration-500"
                 title={`${t.patches.reworks}: ${summary.reworks}`}
               />
             )}
@@ -141,7 +142,7 @@ export default function PatchStatsSummary({
               <button
                 type="button"
                 onClick={() => onSelectAgent("all")}
-                className="text-[10px] text-primary hover:underline"
+                className="text-xs text-primary hover:underline"
               >
                 {t.patches.allAgents}
               </button>
@@ -157,19 +158,18 @@ export default function PatchStatsSummary({
                     key={agName}
                     type="button"
                     onClick={() => onSelectAgent(isActive ? "all" : agName)}
-                    className={`inline-flex items-center gap-1.5 px-2 py-1 clip-badge text-xs font-semibold transition-all ${
+                    className={`inline-flex items-center gap-1.5 px-2 py-1 clip-badge text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                       isActive
-                        ? "bg-primary text-white border-primary shadow-[0_0_8px_rgba(255,70,85,0.4)]"
+                        ? "bg-[var(--color-primary-btn)] text-white border-primary"
                         : "bg-card-alt border border-border text-fg-dim hover:border-primary/60 hover:text-white"
                     }`}
                   >
-                    <img
+                    <AssetImage
                       src={getAgentIconUrl(agName)}
+                      fallbackSrc={getAgentCdnFallbackIcon(agName)}
                       alt={agName}
-                      className="w-4 h-4 rounded-full object-cover"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = getAgentCdnFallbackIcon(agName);
-                      }}
+                      className="w-4 h-4 rounded-full object-cover flex-shrink-0"
+                      fallbackMode="icon"
                     />
                     <span>{agName}</span>
                   </button>
@@ -181,7 +181,7 @@ export default function PatchStatsSummary({
           </div>
         </div>
 
-        <div className="mt-3 pt-2 border-t border-border/40 text-[11px] text-muted-fg font-mono flex items-center justify-between">
+        <div className="mt-3 pt-2 border-t border-border/40 text-xs text-muted-fg font-mono flex items-center justify-between">
           <span>{t.patches.showingResults}: <strong className="text-white">{totalFiltered}</strong></span>
           {summary.date && (
             <span>{t.patches.releasedOn}: {summary.date}</span>

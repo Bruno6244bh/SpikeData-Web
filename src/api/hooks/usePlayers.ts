@@ -8,6 +8,7 @@ import type {
   PlayerResponse,
 } from "@/api/types";
 import { useDataSource } from "@/context/DataSourceContext";
+import { MOCK_PLAYERS_RANKING } from "@/api/mockPlayersData";
 
 export interface UsePlayersFilters {
   search: string;
@@ -114,37 +115,38 @@ export function usePlayers() {
 
   // Atualiza status no DataSourceContext
   useEffect(() => {
-    if (statsQuery.data) {
-      const isLive = !statsQuery.isError && statsQuery.data.items.length > 0;
-      if (isLive) {
-        setSourceStatus("players", "live", {
-          name: { en: "Players Global Leaderboard", pt: "Ranking Global de Jogadores" },
-          module: { en: "Players Hub", pt: "Hub de Atletas" },
-          details: {
-            en: `Live database leaderboard: ${statsQuery.data.total || statsQuery.data.items.length} registered pro players from database`,
-            pt: `Ranking oficial ao vivo: ${statsQuery.data.total || statsQuery.data.items.length} pro players registrados no banco VCT`,
-          },
-        });
-      } else {
-        setSourceStatus("players", "mock", {
-          name: { en: "Players Directory", pt: "Diretório de Jogadores" },
-          module: { en: "Players Hub", pt: "Hub de Atletas" },
-          details: {
-            en: "No players returned from API",
-            pt: "Nenhum jogador retornado pela API",
-          },
-        });
-      }
+    if (statsQuery.isLoading) return;
+    const isLive = !statsQuery.isError && Boolean(statsQuery.data?.items?.length);
+    if (isLive && statsQuery.data) {
+      setSourceStatus("players", "live", {
+        name: { en: "Players Global Leaderboard", pt: "Ranking Global de Jogadores" },
+        module: { en: "Players Hub", pt: "Hub de Atletas" },
+        details: {
+          en: `Live database leaderboard: ${statsQuery.data.total || statsQuery.data.items.length} registered pro players from database`,
+          pt: `Ranking oficial ao vivo: ${statsQuery.data.total || statsQuery.data.items.length} pro players registrados no banco VCT`,
+        },
+      });
+    } else {
+      setSourceStatus("players", "mock", {
+        name: { en: "Players Directory", pt: "Diretório de Jogadores" },
+        module: { en: "Players Hub", pt: "Hub de Atletas" },
+        details: {
+          en: "API offline or unauthorized — using local fallback leaderboard (MOCK_PLAYERS_RANKING)",
+          pt: "API indisponível — usando classificação simulada local (MOCK_PLAYERS_RANKING)",
+        },
+      });
     }
-  }, [statsQuery.data, statsQuery.isError, setSourceStatus]);
+  }, [statsQuery.data, statsQuery.isError, statsQuery.isLoading, setSourceStatus]);
 
-  // Lista pura vinda diretamente da API
+  // Lista vinda da API com fallback transparente para MOCK_PLAYERS_RANKING
   const allPlayers = useMemo<PlayerRankingItem[]>(() => {
     let list: PlayerRankingItem[] = [];
 
-    // 1. Dados reais da API (/stats/players)
+    // 1. Dados reais da API (/stats/players) ou fallback MOCK_PLAYERS_RANKING
     if (statsQuery.data?.items && statsQuery.data.items.length > 0) {
       list = statsQuery.data.items.map(mapAggregatedStatsToRankingItem);
+    } else if (!statsQuery.isLoading) {
+      list = [...MOCK_PLAYERS_RANKING];
     }
 
     // 2. Se houver busca por texto e a rota de busca retornou atletas não listados no top 100
@@ -206,6 +208,7 @@ export function usePlayers() {
     return list;
   }, [
     statsQuery.data,
+    statsQuery.isLoading,
     searchQuery.data,
     filters.search,
     filters.region,

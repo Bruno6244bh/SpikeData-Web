@@ -5,6 +5,10 @@ import type {
   GeneratedBoard,
   ValoGridOrganization,
 } from "@/types/arena";
+import { useLanguage } from "@/context/LanguageContext";
+import Modal from "@/components/ui/Modal";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
 
 interface AllAnswersModalProps {
   isOpen: boolean;
@@ -21,117 +25,116 @@ export const AllAnswersModal: React.FC<AllAnswersModalProps> = ({
   orgMap,
   onClose,
 }) => {
-  if (!isOpen) return null;
+  const { t } = useLanguage();
+  const s = t.arena.subpages;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
-      onClick={onClose}
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="2xl"
+      ariaLabelledBy="valogrid-answers-title"
+      className="flex flex-col"
     >
-      <div
-        className="w-full max-w-5xl max-h-[90vh] flex flex-col border border-[#2d3340] bg-[#0e1117] shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-[#2a1215] bg-[#131720] px-5 py-4">
-          <div>
-            <div className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.2em] text-[#ff4655]">
-              GABARITO DA CARTELA • 9 CRUZAMENTOS
-            </div>
-            <h2 className="mt-0.5 font-display text-2xl font-extrabold uppercase tracking-wide text-white">
-              TODAS AS RESPOSTAS POSSÍVEIS
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="border border-[#262c38] bg-[#171c26] p-1.5 text-[#8b949e] hover:border-[#ff4655] hover:text-white cursor-pointer"
+      <div className="flex items-center justify-between border-b border-border-red bg-card-alt px-5 py-4">
+        <div>
+          <h2
+            id="valogrid-answers-title"
+            className="font-display text-2xl font-extrabold uppercase tracking-wide text-white"
           >
-            <X className="h-4 w-4" />
-          </button>
+            {s.vgModalAllTitle}
+          </h2>
+          <p className="font-mono text-xs text-muted-fg mt-0.5">
+            {s.vgModalAllSub}
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={s.vgCloseAnswers}
+          className="clip-badge border border-border bg-card p-2 text-muted-fg hover:border-primary hover:text-white cursor-pointer"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
 
-        <div className="overflow-y-auto p-5 grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          {[0, 1, 2].map((r) =>
-            [0, 1, 2].map((c) => {
-              const rowCat = board.rows[r];
-              const colCat = board.cols[c];
-              const validPlayers = board.validPlayersByCell[r][c];
-              const cell = grid[r][c];
-              const userPlayer = cell.guessedPlayer;
+      <div className="overflow-y-auto p-5 grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        {[0, 1, 2].map((r) =>
+          [0, 1, 2].map((c) => {
+            const rowCat = board.rows[r];
+            const colCat = board.cols[c];
+            const validPlayers = board.validPlayersByCell[r][c];
+            const cell = grid[r][c];
+            const userPlayer = cell.guessedPlayer;
 
-              return (
-                <div
-                  key={`${r}-${c}`}
-                  className="flex flex-col border border-[#232834] bg-[#0b0d12] p-3.5"
-                >
-                  <div className="flex items-center justify-between gap-2 border-b border-[#1a1f29] pb-2.5">
-                    <div className="min-w-0">
-                      <div className="font-mono-tech text-[9px] font-bold uppercase tracking-wider text-[#ff4655]">
-                        L{r + 1} × C{c + 1}
-                      </div>
-                      <div className="truncate font-display text-base font-extrabold uppercase text-white">
-                        {rowCat.title} <span className="text-[#ff4655]">×</span>{" "}
-                        {colCat.title}
-                      </div>
+            return (
+              <div
+                key={`${r}-${c}`}
+                className="clip-badge flex flex-col border border-border bg-background p-3.5"
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-border pb-2.5">
+                  <div className="min-w-0">
+                    <div className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
+                      L{r + 1} × C{c + 1}
                     </div>
-                    <span className="shrink-0 border border-[#272d3a] bg-[#141821] px-2 py-0.5 font-mono-tech text-[9px] font-bold text-[#10b981]">
-                      {validPlayers.length} {validPlayers.length === 1 ? "opção" : "opções"}
+                    <div className="truncate font-display text-base font-extrabold uppercase text-white">
+                      {rowCat.title} <span className="text-primary">×</span>{" "}
+                      {colCat.title}
+                    </div>
+                  </div>
+                  <Badge variant="accent" size="sm" className="shrink-0">
+                    {validPlayers.length} {validPlayers.length === 1 ? s.vgOptionSingular : s.vgOptionPlural}
+                  </Badge>
+                </div>
+
+                {userPlayer && (
+                  <div className="mt-2.5 clip-badge flex items-center gap-1.5 border border-accent/40 bg-accent-dim px-2.5 py-1.5 font-mono text-xs text-accent">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      {s.vgYourPickPrefix} <strong className="text-white">{userPlayer.handle}</strong>
                     </span>
                   </div>
+                )}
 
-                  {userPlayer && (
-                    <div className="mt-2.5 flex items-center gap-1.5 border border-[#10b981]/40 bg-[#0d1f1a] px-2.5 py-1.5 font-mono-tech text-[10px] text-[#10b981]">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                      <span>
-                        Seu acerto: <strong className="text-white">{userPlayer.handle}</strong>
+                <div className="mt-2.5 max-h-[170px] overflow-y-auto pr-1 flex flex-wrap gap-1.5">
+                  {validPlayers.map((p) => {
+                    const isUserPick = userPlayer?.id === p.id;
+                    return (
+                      <span
+                        key={p.id}
+                        title={`${p.realName} (${p.nationality}) • Orgs: ${p.orgs
+                          .map((o) => orgMap[o]?.shortName ?? o)
+                          .join(", ")}`}
+                        className={`clip-badge inline-flex items-center gap-1 border px-2 py-1 font-mono text-xs ${
+                          isUserPick
+                            ? "border-accent bg-accent-dim font-bold text-white"
+                            : "border-border bg-card-alt text-fg-dim"
+                        }`}
+                      >
+                        <span>{p.handle}</span>
+                        <span className="text-xs text-muted-fg">{p.countryCode}</span>
                       </span>
-                    </div>
-                  )}
-
-                  <div className="mt-2.5 max-h-[170px] overflow-y-auto pr-1 flex flex-wrap gap-1.5">
-                    {validPlayers.map((p) => {
-                      const isUserPick = userPlayer?.id === p.id;
-                      return (
-                        <span
-                          key={p.id}
-                          title={`${p.realName} (${p.nationality}) • Orgs: ${p.orgs
-                            .map((o) => orgMap[o]?.shortName ?? o)
-                            .join(", ")}`}
-                          className={`inline-flex items-center gap-1 border px-2 py-1 font-mono-tech text-[10px] ${
-                            isUserPick
-                              ? "border-[#10b981] bg-[#10b981]/20 font-bold text-white"
-                              : "border-[#222733] bg-[#131720] text-[#d1d5db]"
-                          }`}
-                        >
-                          <span>{p.handle}</span>
-                          <span className="text-[8px] text-[#6b7280]">{p.countryCode}</span>
-                        </span>
-                      );
-                    })}
-                  </div>
+                    );
+                  })}
                 </div>
-              );
-            })
-          )}
-        </div>
-
-        <div className="flex items-center justify-between border-t border-[#1f242d] bg-[#131720] px-5 py-3">
-          <div className="flex items-center gap-2 font-mono-tech text-[10px] text-[#8b949e]">
-            <Users className="h-3.5 w-3.5 text-[#ff4655]" />
-            <span>
-              Total de respostas válidas neste tabuleiro:{" "}
-              <strong className="text-white">{board.totalPossibleCombinations}</strong>
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="border border-[#ff4655] bg-[#ff4655] px-4 py-1.5 font-mono-tech text-[10px] font-bold uppercase tracking-wider text-white hover:bg-[#e13c4a] cursor-pointer"
-          >
-            FECHAR GABARITO
-          </button>
-        </div>
+              </div>
+            );
+          })
+        )}
       </div>
-    </div>
+
+      <div className="flex items-center justify-between border-t border-border bg-card-alt px-5 py-3">
+        <div className="flex items-center gap-2 font-mono text-xs text-fg-dim tabular-nums">
+          <Users className="h-3.5 w-3.5 text-primary" />
+          <span>
+            {s.vgTotalValidPrefix}{" "}
+            <strong className="text-white">{board.totalPossibleCombinations}</strong>
+          </span>
+        </div>
+        <Button variant="primary" size="sm" onClick={onClose}>
+          {s.vgCloseAnswers}
+        </Button>
+      </div>
+    </Modal>
   );
 };
