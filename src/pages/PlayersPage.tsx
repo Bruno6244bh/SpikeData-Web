@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search,
@@ -50,16 +50,127 @@ export default function PlayersPage() {
     { value: "China", label: "China" },
   ];
 
+  // Deduplicate spotlight leaders so the same player is not repeated across all 3 cards
+  type PlayerRow = (typeof players)[number];
+  const distinctSpotlights = useMemo(() => {
+    const usedIds = new Set<number>();
+
+    const pickDistinct = (
+      preferred: PlayerRow | null | undefined,
+      sortKey: "rating" | "acs" | "kd" | "adr" | "maps_played"
+    ): PlayerRow | null => {
+      if (preferred && !usedIds.has(preferred.id) && preferred[sortKey] > 0) {
+        usedIds.add(preferred.id);
+        return preferred;
+      }
+      const nonZeroCandidates = [...players]
+        .filter((p) => !usedIds.has(p.id) && p[sortKey] > 0)
+        .sort((a, b) => b[sortKey] - a[sortKey]);
+      if (nonZeroCandidates.length > 0) {
+        usedIds.add(nonZeroCandidates[0].id);
+        return nonZeroCandidates[0];
+      }
+      const anyUnused = players.find((p) => !usedIds.has(p.id));
+      if (anyUnused) {
+        usedIds.add(anyUnused.id);
+        return anyUnused;
+      }
+      return preferred ?? null;
+    };
+
+    const topRating = pickDistinct(spotlights.topRating, "rating");
+    const topAcs = pickDistinct(spotlights.topAcs, "acs");
+    const hasKdData = players.some((p) => p.kd > 0) || (spotlights.topKd?.kd ?? 0) > 0;
+    const topThird = hasKdData
+      ? pickDistinct(spotlights.topKd, "kd")
+      : pickDistinct(null, "adr");
+
+    return {
+      topRating,
+      topAcs,
+      topThird,
+      thirdMode: hasKdData ? ("kd" as const) : ("adr" as const),
+    };
+  }, [spotlights, players]);
+
   const handleRowClick = (playerId: number, vlrId: string) => {
     navigate(`/players/${vlrId || playerId}`);
   };
 
+  const renderMetric = (value: number, formatted: string, highlightClass = "text-fg") => {
+    if (!Number.isFinite(value) || value <= 0) {
+      return <span className="text-muted-fg/70">—</span>;
+    }
+    return <span className={highlightClass}>{formatted}</span>;
+  };
+
+  const spotlightCards = [
+    distinctSpotlights.topRating && {
+      key: "rating",
+      player: distinctSpotlights.topRating,
+      icon: Trophy,
+      label: t.players.spotlightRating,
+      metricLabel: t.players.avgRatingLabel,
+      metricValue:
+        distinctSpotlights.topRating.rating > 0
+          ? formatRating(distinctSpotlights.topRating.rating)
+          : "—",
+      accentClass: "text-primary",
+      borderClass: "border-border-red hover:border-primary",
+    },
+    distinctSpotlights.topAcs && {
+      key: "acs",
+      player: distinctSpotlights.topAcs,
+      icon: Flame,
+      label: t.players.spotlightAcs,
+      metricLabel: "Combat Score (ACS)",
+      metricValue:
+        distinctSpotlights.topAcs.acs > 0
+          ? String(Math.round(distinctSpotlights.topAcs.acs))
+          : "—",
+      accentClass: "text-white",
+      borderClass: "border-border hover:border-primary/70",
+    },
+    distinctSpotlights.topThird && {
+      key: distinctSpotlights.thirdMode,
+      player: distinctSpotlights.topThird,
+      icon: Target,
+      label:
+        distinctSpotlights.thirdMode === "kd"
+          ? t.players.spotlightKd
+          : t.players.thAdr,
+      metricLabel:
+        distinctSpotlights.thirdMode === "kd"
+          ? "K/D Ratio"
+          : "Damage / Round (ADR)",
+      metricValue:
+        distinctSpotlights.thirdMode === "kd"
+          ? distinctSpotlights.topThird.kd > 0
+            ? distinctSpotlights.topThird.kd.toFixed(2)
+            : "—"
+          : distinctSpotlights.topThird.adr > 0
+          ? String(Math.round(distinctSpotlights.topThird.adr))
+          : "—",
+      accentClass: "text-accent",
+      borderClass: "border-accent/35 hover:border-accent",
+    },
+  ].filter(Boolean) as Array<{
+    key: string;
+    player: PlayerRow;
+    icon: typeof Trophy;
+    label: string;
+    metricLabel: string;
+    metricValue: string;
+    accentClass: string;
+    borderClass: string;
+  }>;
+
   return (
-    <div className="flex flex-col gap-8 pb-12 fade-in">
+    <div className="flex flex-col gap-6 pb-12 fade-in">
       {/* Top Banner / Hero Info */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
-          <span className="clip-badge bg-[var(--color-primary-btn)] px-2.5 py-0.5 font-display text-xs font-extrabold text-white tracking-[0.12em]">
+          <span className="clip-badge bg-[var(--color-primary-btn)] px-2.5 py-0.5 font-display text-xs font-extrabold text-white tracking-[0.12em] uppercase">
             {t.players.badgeIntel}
           </span>
           <span className="font-mono text-xs text-muted-fg uppercase tracking-wider">
@@ -74,168 +185,71 @@ export default function PlayersPage() {
         </p>
       </div>
 
-      {/* TOP 3 SPOTLIGHT CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Spotlight 1: Highest Rating */}
-        {spotlights.topRating && (
-          <button
-            type="button"
-            onClick={() => handleRowClick(spotlights.topRating.id, spotlights.topRating.vlr_id)}
-            className="clip-card relative text-left w-full bg-card border border-amber-500/40 hover:border-amber-400 p-5 flex flex-col justify-between gap-4 cursor-pointer transition-colors duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <div className="flex items-center justify-between w-full">
-              <div className="flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-amber-400" />
-                <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-400">
-                  {t.players.spotlightRating}
-                </span>
-              </div>
-              <span className="font-mono text-xs text-muted-fg group-hover:text-white transition-colors">
-                {t.players.viewProfile}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-xs overflow-hidden bg-black/50 border border-amber-500/30 flex-shrink-0">
-                <AssetImage
-                  src={getPlayerPhotoUrl(spotlights.topRating.photo_url)}
-                  alt={spotlights.topRating.ign}
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
-
-              <div className="flex flex-col min-w-0">
-                <span className="font-display text-2xl font-black text-white uppercase tracking-wide truncate">
-                  {spotlights.topRating.ign}
-                </span>
-                <span className="font-mono text-xs text-muted-fg truncate">
-                  {spotlights.topRating.real_name || spotlights.topRating.country || "VCT Pro"}
-                </span>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="clip-badge px-2 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono text-xs font-bold uppercase">
-                    {spotlights.topRating.country || "PRO"}
+      {/* TOP 3 SPOTLIGHT CARDS (Deduplicated) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        {spotlightCards.map((item) => {
+          const Icon = item.icon;
+          const { player } = item;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => handleRowClick(player.id, player.vlr_id)}
+              className={`clip-card relative text-left w-full bg-card border ${item.borderClass} p-4 flex flex-col justify-between gap-3.5 cursor-pointer transition-colors duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+            >
+              <div className="flex items-center justify-between w-full">
+                <div className="flex items-center gap-1.5">
+                  <Icon className={`w-3.5 h-3.5 ${item.accentClass}`} />
+                  <span className={`font-mono text-[11px] font-bold uppercase tracking-wider ${item.accentClass}`}>
+                    {item.label}
                   </span>
                 </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between w-full pt-3 border-t border-white/10 font-mono text-xs tabular-nums">
-              <span className="text-muted-fg">{t.players.avgRatingLabel}</span>
-              <span className="font-display text-2xl font-black text-amber-400">
-                {formatRating(spotlights.topRating.rating)}
-              </span>
-            </div>
-          </button>
-        )}
-
-        {/* Spotlight 2: Top ACS */}
-        {spotlights.topAcs && (
-          <button
-            type="button"
-            onClick={() => handleRowClick(spotlights.topAcs.id, spotlights.topAcs.vlr_id)}
-            className="clip-card relative text-left w-full bg-card border border-border-red hover:border-primary p-5 flex flex-col justify-between gap-4 cursor-pointer transition-colors duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <div className="flex items-center justify-between w-full">
-              <div className="flex items-center gap-2">
-                <Flame className="w-4 h-4 text-primary" />
-                <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-primary">
-                  {t.players.spotlightAcs}
+                <span className="font-mono text-[11px] text-muted-fg group-hover:text-white transition-colors">
+                  {t.players.viewProfile}
                 </span>
               </div>
-              <span className="font-mono text-xs text-muted-fg group-hover:text-white transition-colors">
-                {t.players.viewProfile}
-              </span>
-            </div>
 
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-xs overflow-hidden bg-black/50 border border-primary/30 flex-shrink-0">
-                <AssetImage
-                  src={getPlayerPhotoUrl(spotlights.topAcs.photo_url)}
-                  alt={spotlights.topAcs.ign}
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
+              <div className="flex items-center gap-3.5">
+                <div className="w-14 h-14 clip-badge overflow-hidden bg-card-alt border border-border flex-shrink-0">
+                  <AssetImage
+                    src={getPlayerPhotoUrl(player.photo_url)}
+                    alt={player.ign}
+                    className="w-full h-full object-cover object-top"
+                    fallbackMode="icon"
+                    fallbackClassName="w-full h-full bg-card-alt text-muted-fg"
+                  />
+                </div>
 
-              <div className="flex flex-col min-w-0">
-                <span className="font-display text-2xl font-black text-white uppercase tracking-wide truncate">
-                  {spotlights.topAcs.ign}
-                </span>
-                <span className="font-mono text-xs text-muted-fg truncate">
-                  {spotlights.topAcs.real_name || spotlights.topAcs.country || "VCT Pro"}
-                </span>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="clip-badge px-2 py-0.5 bg-primary/20 text-[#ff8590] border border-primary/40 font-mono text-xs font-bold uppercase">
-                    {spotlights.topAcs.country || "PRO"}
+                <div className="flex flex-col min-w-0 flex-1">
+                  <span className="font-display text-2xl font-extrabold text-white uppercase tracking-wide truncate group-hover:text-primary transition-colors">
+                    {player.ign}
                   </span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="font-mono text-xs text-muted-fg truncate">
+                      {player.real_name || "VCT Pro"}
+                    </span>
+                    {player.country && (
+                      <span className="clip-badge px-1.5 py-0.5 bg-card-alt text-fg-dim border border-border font-mono text-[10px] font-semibold uppercase flex-shrink-0">
+                        {player.country}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex items-center justify-between w-full pt-3 border-t border-white/10 font-mono text-xs tabular-nums">
-              <span className="text-muted-fg">Combat Score (ACS):</span>
-              <span className="font-display text-2xl font-black text-white">
-                {Math.round(spotlights.topAcs.acs)}
-              </span>
-            </div>
-          </button>
-        )}
-
-        {/* Spotlight 3: Best K/D Ratio */}
-        {spotlights.topKd && (
-          <button
-            type="button"
-            onClick={() => handleRowClick(spotlights.topKd.id, spotlights.topKd.vlr_id)}
-            className="clip-card relative text-left w-full bg-card border border-emerald-500/40 hover:border-emerald-400 p-5 flex flex-col justify-between gap-4 cursor-pointer transition-colors duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <div className="flex items-center justify-between w-full">
-              <div className="flex items-center gap-2">
-                <Target className="w-4 h-4 text-emerald-400" />
-                <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-emerald-400">
-                  {t.players.spotlightKd}
+              <div className="flex items-center justify-between w-full pt-2.5 border-t border-border font-mono text-xs tabular-nums">
+                <span className="text-muted-fg">{item.metricLabel}</span>
+                <span className={`text-xl font-extrabold ${item.accentClass}`}>
+                  {item.metricValue}
                 </span>
               </div>
-              <span className="font-mono text-xs text-muted-fg group-hover:text-white transition-colors">
-                {t.players.viewProfile}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-xs overflow-hidden bg-black/50 border border-emerald-500/30 flex-shrink-0">
-                <AssetImage
-                  src={getPlayerPhotoUrl(spotlights.topKd.photo_url)}
-                  alt={spotlights.topKd.ign}
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
-
-              <div className="flex flex-col min-w-0">
-                <span className="font-display text-2xl font-black text-white uppercase tracking-wide truncate">
-                  {spotlights.topKd.ign}
-                </span>
-                <span className="font-mono text-xs text-muted-fg truncate">
-                  {spotlights.topKd.real_name || spotlights.topKd.country || "VCT Pro"}
-                </span>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="clip-badge px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-xs font-bold uppercase">
-                    {spotlights.topKd.country || "PRO"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between w-full pt-3 border-t border-white/10 font-mono text-xs tabular-nums">
-              <span className="text-muted-fg">K/D Ratio:</span>
-              <span className="font-display text-2xl font-black text-emerald-400">
-                {spotlights.topKd.kd.toFixed(2)}
-              </span>
-            </div>
-          </button>
-        )}
+            </button>
+          );
+        })}
       </div>
 
       {/* FILTER AND SEARCH BAR */}
-      <Card variant="accent" padding="md" className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        {/* Search Box */}
+      <Card variant="accent" padding="md" className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5">
         <div className="relative flex-1 min-w-[220px]">
           <label htmlFor={searchInputId} className="sr-only">
             {t.players.searchPlaceholder}
@@ -247,7 +261,7 @@ export default function PlayersPage() {
             value={filters.search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.players.searchPlaceholder}
-            className="w-full h-10 pl-9 pr-9 bg-card-alt border border-white/10 rounded-xs font-mono text-[12px] text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary transition-colors"
+            className="w-full h-[38px] pl-9 pr-9 bg-card-alt border border-border font-mono text-xs text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary transition-colors"
           />
           {filters.search && (
             <button
@@ -261,18 +275,16 @@ export default function PlayersPage() {
           )}
         </div>
 
-        {/* Region & Role Dropdowns */}
         <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
-          {/* Region Select */}
-          <div className="flex items-center gap-1.5 min-w-[140px]">
-            <label htmlFor={regionSelectId} className="font-mono text-xs text-muted-fg uppercase font-bold whitespace-nowrap">
+          <div className="flex items-center gap-2 min-w-[140px]">
+            <label htmlFor={regionSelectId} className="font-mono text-xs text-muted-fg uppercase font-semibold whitespace-nowrap">
               {t.players.filterRegion}
             </label>
             <select
               id={regionSelectId}
               value={filters.region}
-              onChange={(e) => setRegion(e.target.value as any)}
-              className="h-10 px-2.5 bg-card-alt border border-white/10 rounded-xs font-display text-[12px] font-bold text-white uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary cursor-pointer"
+              onChange={(e) => setRegion(e.target.value as UsePlayersFilters["region"])}
+              className="h-[38px] px-2.5 bg-card-alt border border-border font-display text-xs font-bold text-white uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary cursor-pointer"
             >
               {regions.map((r) => (
                 <option key={r.value} value={r.value} className="bg-card text-white">
@@ -282,9 +294,8 @@ export default function PlayersPage() {
             </select>
           </div>
 
-          {/* Reset Filters */}
           {(filters.search || filters.region !== "all") && (
-            <Button variant="secondary" size="md" onClick={resetFilters} className="h-10">
+            <Button variant="secondary" size="md" onClick={resetFilters} className="h-[38px]">
               {t.players.clearFilters}
             </Button>
           )}
@@ -292,16 +303,16 @@ export default function PlayersPage() {
       </Card>
 
       {/* RANKED PLAYERS LEADERBOARD TABLE */}
-      <Card variant="accent" padding="none" className="overflow-hidden">
+      <Card padding="none" className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-border-red/40 bg-card-alt/80 font-mono text-xs text-muted-fg uppercase tracking-wider">
-                <th className="py-3 px-4 w-12 text-center">{t.players.thRank}</th>
-                <th className="py-3 px-4">{t.players.thPlayer}</th>
-                <th className="py-3 px-4">{t.players.thCountry}</th>
-                <th className="py-3 px-4 text-center">
-                  <div className="inline-flex items-center justify-center gap-1">
+              <tr className="border-b border-border bg-card-alt/85 font-mono text-[11px] text-muted-fg uppercase tracking-wider">
+                <th className="py-3 px-3.5 w-12 text-center">{t.players.thRank}</th>
+                <th className="py-3 px-3.5">{t.players.thPlayer}</th>
+                <th className="py-3 px-3.5">{t.players.thCountry}</th>
+                <th className="py-3 px-3.5 text-right">
+                  <div className="inline-flex items-center justify-end gap-1">
                     <button
                       type="button"
                       onClick={() => setSortBy("rating")}
@@ -322,7 +333,7 @@ export default function PlayersPage() {
                     />
                   </div>
                 </th>
-                <th className="py-3 px-4 text-center">
+                <th className="py-3 px-3.5 text-right">
                   <button
                     type="button"
                     onClick={() => setSortBy("acs")}
@@ -338,7 +349,7 @@ export default function PlayersPage() {
                     )}
                   </button>
                 </th>
-                <th className="py-3 px-4 text-center">
+                <th className="py-3 px-3.5 text-right">
                   <button
                     type="button"
                     onClick={() => setSortBy("kd")}
@@ -354,9 +365,9 @@ export default function PlayersPage() {
                     )}
                   </button>
                 </th>
-                <th className="py-3 px-4 text-center hidden md:table-cell">{t.players.thHs}</th>
-                <th className="py-3 px-4 text-center hidden lg:table-cell">{t.players.thAdr}</th>
-                <th className="py-3 px-4 text-center hidden sm:table-cell">
+                <th className="py-3 px-3.5 text-right hidden md:table-cell">{t.players.thHs}</th>
+                <th className="py-3 px-3.5 text-right hidden lg:table-cell">{t.players.thAdr}</th>
+                <th className="py-3 px-3.5 text-right hidden sm:table-cell">
                   <button
                     type="button"
                     onClick={() => setSortBy("maps_played")}
@@ -372,10 +383,10 @@ export default function PlayersPage() {
                     )}
                   </button>
                 </th>
-                <th className="py-3 px-4 text-right">{t.players.thAction}</th>
+                <th className="py-3 px-3.5 text-right">{t.players.thAction}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-border font-mono tabular-nums">
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, idx) => (
                   <tr key={idx}>
@@ -399,80 +410,82 @@ export default function PlayersPage() {
                           handleRowClick(p.id, p.vlr_id);
                         }
                       }}
-                      className="hover:bg-primary/[0.04] transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="even:bg-white/[0.018] hover:bg-primary/[0.05] transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                     >
                       {/* Rank */}
-                      <td className="py-3 px-4 text-center font-display font-extrabold text-[15px] text-muted-fg group-hover:text-white">
+                      <td className="py-2.5 px-3.5 text-center text-xs font-bold text-muted-fg group-hover:text-white">
                         {rank <= 3 ? (
-                          <span className="w-6 h-6 mx-auto rounded-full bg-primary/20 text-[#ff8590] border border-primary/40 flex items-center justify-center font-black">
+                          <span className="w-6 h-6 mx-auto clip-badge bg-primary/15 text-primary border border-border-red flex items-center justify-center font-extrabold">
                             {rank}
                           </span>
                         ) : (
-                          rank
+                          String(rank).padStart(2, "0")
                         )}
                       </td>
 
                       {/* Player Info */}
-                      <td className="py-3 px-4">
+                      <td className="py-2.5 px-3.5">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xs bg-black/50 border border-white/10 overflow-hidden flex-shrink-0">
+                          <div className="w-9 h-9 clip-badge bg-card-alt border border-border overflow-hidden flex-shrink-0">
                             <AssetImage
                               src={getPlayerPhotoUrl(p.photo_url)}
                               alt={p.ign}
                               className="w-full h-full object-cover object-top"
+                              fallbackMode="icon"
+                              fallbackClassName="w-full h-full bg-card-alt text-muted-fg"
                             />
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <span className="font-display text-[16px] font-black text-white group-hover:text-primary tracking-wide uppercase transition-colors truncate">
+                            <span className="font-display text-[16px] font-extrabold text-white group-hover:text-primary tracking-wide uppercase transition-colors truncate">
                               {p.ign}
                             </span>
-                            <span className="font-mono text-xs text-muted-fg truncate">
-                              {p.real_name || p.country || "—"}
+                            <span className="font-mono text-[11px] text-muted-fg truncate">
+                              {p.real_name || "—"}
                             </span>
                           </div>
                         </div>
                       </td>
 
                       {/* Country */}
-                      <td className="py-3 px-4">
-                        <span className="clip-badge px-2.5 py-0.5 bg-white/5 border border-white/10 font-display text-xs font-bold text-fg-dim uppercase tracking-wider">
+                      <td className="py-2.5 px-3.5">
+                        <span className="clip-badge px-2 py-0.5 bg-card-alt border border-border font-mono text-[11px] font-semibold text-fg-dim uppercase tracking-wider">
                           {p.country || "—"}
                         </span>
                       </td>
 
                       {/* Rating */}
-                      <td className="py-3 px-4 text-center font-display text-[17px] font-black text-amber-400">
-                        {formatRating(p.rating)}
+                      <td className="py-2.5 px-3.5 text-right text-sm font-bold">
+                        {renderMetric(p.rating, formatRating(p.rating), "text-primary")}
                       </td>
 
                       {/* ACS */}
-                      <td className="py-3 px-4 text-center font-display text-[17px] font-black text-white">
-                        {Math.round(p.acs)}
+                      <td className="py-2.5 px-3.5 text-right text-sm font-bold">
+                        {renderMetric(p.acs, String(Math.round(p.acs)), "text-white")}
                       </td>
 
                       {/* K/D */}
-                      <td className="py-3 px-4 text-center font-display text-[17px] font-black text-emerald-400">
-                        {p.kd.toFixed(2)}
+                      <td className="py-2.5 px-3.5 text-right text-sm font-bold">
+                        {renderMetric(p.kd, p.kd.toFixed(2), p.kd >= 1.1 ? "text-accent" : "text-fg")}
                       </td>
 
                       {/* HS% */}
-                      <td className="py-3 px-4 text-center font-mono text-[12px] text-sky-400 hidden md:table-cell">
-                        {p.hs_percent.toFixed(1)}%
+                      <td className="py-2.5 px-3.5 text-right text-xs hidden md:table-cell">
+                        {renderMetric(p.hs_percent, `${p.hs_percent.toFixed(1)}%`, "text-fg-dim")}
                       </td>
 
                       {/* ADR */}
-                      <td className="py-3 px-4 text-center font-mono text-[12px] text-sky-300 hidden lg:table-cell">
-                        {Math.round(p.adr)}
+                      <td className="py-2.5 px-3.5 text-right text-xs hidden lg:table-cell">
+                        {renderMetric(p.adr, String(Math.round(p.adr)), "text-fg-dim")}
                       </td>
 
                       {/* Maps */}
-                      <td className="py-3 px-4 text-center font-mono text-[12px] text-muted-fg hidden sm:table-cell">
-                        {p.maps_played}
+                      <td className="py-2.5 px-3.5 text-right text-xs hidden sm:table-cell">
+                        {renderMetric(p.maps_played, String(p.maps_played), "text-muted-fg")}
                       </td>
 
                       {/* Action Button */}
-                      <td className="py-3 px-4 text-right">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xs bg-white/5 group-hover:bg-[var(--color-primary-btn)] group-hover:text-white border border-white/10 group-hover:border-primary font-display text-xs font-bold tracking-wider uppercase transition-colors">
+                      <td className="py-2.5 px-3.5 text-right">
+                        <span className="clip-btn inline-flex items-center gap-1 px-2.5 py-1 bg-card-alt group-hover:bg-[var(--color-primary-btn)] group-hover:text-white border border-border group-hover:border-primary font-display text-xs font-bold tracking-wider uppercase transition-colors">
                           <span>{t.players.viewProfile}</span>
                           <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
                         </span>
@@ -501,7 +514,7 @@ export default function PlayersPage() {
 
         {/* Pagination Footer */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between p-4 border-t border-border-red/40 bg-card-alt/50 font-mono text-xs tabular-nums">
+          <div className="flex items-center justify-between p-4 border-t border-border bg-card-alt/50 font-mono text-xs tabular-nums">
             <span className="text-muted-fg">
               {totalCount} {t.players.athletesCataloged} · {t.players.pageLabel} {filters.page} {t.players.pageOf} {totalPages}
             </span>

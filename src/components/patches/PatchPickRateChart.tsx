@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -9,9 +9,7 @@ import {
   CartesianGrid,
   ReferenceLine,
 } from "recharts";
-import {
-  MOCK_PATCH_NOTES,
-} from "@/api/mockPatchesData";
+import { MOCK_PATCH_NOTES } from "@/api/mockPatchesData";
 import { useAgentPickRateHistory } from "@/api/hooks/useAgentPickRateHistory";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
@@ -20,6 +18,7 @@ import { getAgentIconUrl, getAgentCdnFallbackIcon } from "@/lib/assets";
 import { useLanguage } from "@/context/LanguageContext";
 import { ROLE_COLORS } from "@/lib/constants";
 import AssetImage from "@/components/ui/AssetImage";
+import Card from "@/components/ui/Card";
 import {
   TrendingUp,
   TrendingDown,
@@ -34,33 +33,33 @@ const AGENT_ROLE_MAP: Record<
   { role: "Duelist" | "Initiator" | "Controller" | "Sentinel"; color: string }
 > = {
   Jett: { role: "Duelist", color: "#ff4655" },
-  Reyna: { role: "Duelist", color: "#ff7a85" },
-  Raze: { role: "Duelist", color: "#f97316" },
-  Phoenix: { role: "Duelist", color: "#fb7185" },
-  Neon: { role: "Duelist", color: "#38bdf8" },
-  Yoru: { role: "Duelist", color: "#60a5fa" },
-  Iso: { role: "Duelist", color: "#fca5a5" },
+  Reyna: { role: "Duelist", color: "#fb7185" },
+  Raze: { role: "Duelist", color: "#f87171" },
+  Phoenix: { role: "Duelist", color: "#fca5a5" },
+  Neon: { role: "Duelist", color: "#e2e5ef" },
+  Yoru: { role: "Duelist", color: "#cbd5e1" },
+  Iso: { role: "Duelist", color: "#fda4af" },
 
-  Sova: { role: "Initiator", color: "#f5a623" },
-  Breach: { role: "Initiator", color: "#fb923c" },
-  Skye: { role: "Initiator", color: "#4ade80" },
+  Sova: { role: "Initiator", color: "#eab308" },
+  Breach: { role: "Initiator", color: "#f5a623" },
+  Skye: { role: "Initiator", color: "#84cc16" },
   Fade: { role: "Initiator", color: "#9aa2b8" },
   Gekko: { role: "Initiator", color: "#a3e635" },
-  "KAY/O": { role: "Initiator", color: "#22d3ee" },
+  "KAY/O": { role: "Initiator", color: "#b6bdd3" },
 
   Omen: { role: "Controller", color: "#38bdf8" },
   Viper: { role: "Controller", color: "#00d4aa" },
-  Brimstone: { role: "Controller", color: "#f59e0b" },
+  Brimstone: { role: "Controller", color: "#facc15" },
   Astra: { role: "Controller", color: "#7dd3fc" },
-  Harbor: { role: "Controller", color: "#0ea5e9" },
-  Clove: { role: "Controller", color: "#fb7185" },
+  Harbor: { role: "Controller", color: "#2dd4bf" },
+  Clove: { role: "Controller", color: "#5eead4" },
 
-  Killjoy: { role: "Sentinel", color: "#facc15" },
+  Killjoy: { role: "Sentinel", color: "#00d4aa" },
   Cypher: { role: "Sentinel", color: "#eab308" },
   Sage: { role: "Sentinel", color: "#2dd4bf" },
-  Chamber: { role: "Sentinel", color: "#d97706" },
+  Chamber: { role: "Sentinel", color: "#f5a623" },
   Deadlock: { role: "Sentinel", color: "#cbd5e1" },
-  Vyse: { role: "Sentinel", color: "#5eead4" },
+  Vyse: { role: "Sentinel", color: "#9aa2b8" },
 };
 
 const ALL_AGENTS_LIST = Object.keys(AGENT_ROLE_MAP);
@@ -70,8 +69,7 @@ interface PatchPickRateChartProps {
 }
 
 export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateChartProps) {
-  const { t } = useLanguage();
-  // Agentes selecionados inicialmente (como no esboço do usuário: Jett e Reyna, mais Omen e Viper)
+  const { t, language } = useLanguage();
   const [selectedAgents, setSelectedAgents] = useState<string[]>([
     "Jett",
     "Reyna",
@@ -83,7 +81,6 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
 
   const { data: timelineData, timelinePoints } = useAgentPickRateHistory(selectedAgents);
 
-  // Notas reais de patch para montar os eventos (buff/nerf) do tooltip
   const { data: allNotesData } = useQuery<PaginatedResponse<AgentPatchNoteResponse>>({
     queryKey: ["patch-notes-events"],
     queryFn: async () => {
@@ -93,7 +90,6 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
     staleTime: 1000 * 60 * 5,
   });
 
-  // Mapeamento de eventos de patches por agente (para tooltips no gráfico)
   const patchEventsMap = useMemo(() => {
     const map = new Map<string, Array<{ change_type: string; ability: string | null }>>();
     const notes = allNotesData?.items?.length ? allNotesData.items : MOCK_PATCH_NOTES;
@@ -133,7 +129,6 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
     setSelectedAgents([]);
   };
 
-  // Agentes filtrados para a listagem de checkboxes
   const filteredAgentsList = useMemo(() => {
     return ALL_AGENTS_LIST.filter((ag) => {
       const matchesSearch = ag.toLowerCase().includes(search.trim().toLowerCase());
@@ -144,58 +139,58 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
     });
   }, [search, activeRoleFilter]);
 
-  // Tooltip customizada para Recharts
   const CustomChartTooltip = ({ active, payload, label }: any) => {
     if (!active || !payload || !payload.length) return null;
 
     const patchPoint = timelinePoints.find((p) => p.label === label || p.patch === label);
 
     return (
-      <div className="bg-card border-2 border-primary p-3.5 shadow-2xl clip-card max-w-[320px] font-mono text-xs z-50 fade-in">
-        <div className="flex items-center justify-between border-b border-border pb-1.5 mb-2">
+      <div className="clip-card bg-card border border-primary/70 p-3 shadow-2xl min-w-[230px] max-w-[320px] font-mono text-xs z-50 fade-in">
+        <div className="flex items-center justify-between border-b border-border pb-1.5 mb-2 gap-3">
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-primary" />
-            <span className="font-display text-sm font-black text-white uppercase">
+            <span className="font-display text-sm font-extrabold text-white uppercase tracking-wide">
               Patch {label}
             </span>
           </div>
           {patchPoint?.date && (
-            <span className="text-xs text-muted-fg">{patchPoint.date}</span>
+            <span className="text-[11px] text-muted-fg">{patchPoint.date}</span>
           )}
         </div>
 
-        <div className="space-y-2 max-h-56 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-border-red">
+        <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1 tabular-nums">
           {payload.map((entry: any) => {
             const agentName = entry.name;
             const pickRate = entry.value;
             const color = entry.color || AGENT_ROLE_MAP[agentName]?.color || "#ff4655";
 
-            const rawPatch = label.replace(/^v/, "");
+            const rawPatch = String(label).replace(/^v/, "");
             const eventKey = `${rawPatch}-${agentName.toLowerCase()}`;
             const events = patchEventsMap.get(eventKey);
 
             return (
               <div key={agentName} className="flex items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-2">
-                  <div
-                    className="w-3.5 h-3.5 rounded-full flex-shrink-0 border border-border"
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                     style={{ backgroundColor: color }}
                   />
-                  <span className="text-white font-bold">{agentName}:</span>
+                  <span className="text-white font-semibold truncate">{agentName}</span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-accent">{pickRate}%</span>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <span className="font-bold text-accent">
+                    {pickRate != null ? `${pickRate}%` : "—"}
+                  </span>
 
-                  {/* Mostra badge de buff/nerf caso o agente tenha mudado neste patch */}
                   {events && events.length > 0 && (
                     <span
-                      className={`inline-flex items-center gap-0.5 text-xs font-bold px-1.5 py-0.2 clip-badge border ${
+                      className={`inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 border ${
                         events[0].change_type === "Buff"
-                          ? "bg-emerald-950/80 text-emerald-400 border-emerald-700/60"
+                          ? "bg-accent-dim text-accent border-accent/40"
                           : events[0].change_type === "Nerf"
-                          ? "bg-rose-950/80 text-rose-400 border-rose-700/60"
-                          : "bg-sky-950/80 text-sky-300 border-sky-700/60"
+                          ? "bg-primary-dim text-primary border-border-red"
+                          : "bg-card-alt text-fg-dim border-border"
                       }`}
                     >
                       {events[0].change_type === "Buff" ? (
@@ -216,14 +211,14 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
   };
 
   return (
-    <div className="clip-card bg-card border border-border p-4 sm:p-6 shadow-xl space-y-5">
+    <Card className="p-4 sm:p-5 space-y-4">
       {/* Title & Role Filter Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border pb-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-border pb-3.5">
         <div>
-          <h2 className="font-display text-xl sm:text-2xl font-black text-white tracking-tight uppercase">
+          <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white tracking-wide uppercase leading-none">
             {t.patches.chartTitle}
           </h2>
-          <p className="text-xs text-muted-fg mt-0.5">
+          <p className="font-mono text-xs text-muted-fg mt-1">
             {t.patches.chartSubtitle}
           </p>
         </div>
@@ -233,7 +228,7 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
           <button
             type="button"
             onClick={() => selectByRole("all")}
-            className={`px-3 py-1.5 text-xs font-semibold clip-badge border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-wider clip-badge border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               activeRoleFilter === "all"
                 ? "bg-[var(--color-primary-btn)] text-white border-primary"
                 : "bg-card-alt border-border text-fg-dim hover:text-white hover:border-primary/60"
@@ -256,7 +251,7 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
                 key={key}
                 type="button"
                 onClick={() => selectByRole(key)}
-                className={`px-3 py-1.5 text-xs font-semibold clip-badge border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-wider clip-badge border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   isActive
                     ? "font-extrabold text-background"
                     : "bg-card-alt border-border text-fg-dim hover:text-white"
@@ -277,119 +272,110 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
             onClick={clearAll}
             title={t.patches.clearAllTooltip}
             aria-label={t.patches.clearAllTooltip}
-            className="p-1.5 text-xs font-semibold clip-badge bg-card-alt border border-border text-muted-fg hover:text-rose-400 hover:border-rose-600 transition-colors ml-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="p-1.5 clip-badge bg-card-alt border border-border text-muted-fg hover:text-primary hover:border-primary/60 transition-colors ml-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Main Layout: Left Checkbox Selection + Right Line Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Left Column: Agent Checkbox Selection Panel */}
-        <div className="lg:col-span-1 clip-card bg-card-alt/80 border border-border p-3.5 flex flex-col justify-between max-h-[520px]">
-          <div>
-            <div className="flex items-center justify-between mb-2 pb-2 border-b border-border/60">
+      {/* Main Layout: Compact Agent Selector Sidebar + Line Chart */}
+      <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4">
+        {/* Compact Agent Selection Sidebar */}
+        <div className="min-w-0 bg-card-alt/50 border border-border flex flex-col max-h-[490px]">
+          <div className="p-3 border-b border-border space-y-2.5">
+            <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-white uppercase font-display tracking-wider">
                 {t.nav.agents} ({selectedAgents.length}/{ALL_AGENTS_LIST.length})
               </span>
               <button
                 type="button"
                 onClick={selectAll}
-                className="text-xs text-primary hover:underline font-mono cursor-pointer"
+                className="text-[11px] text-primary hover:underline font-mono cursor-pointer"
               >
                 {t.patches.selectAll}
               </button>
             </div>
 
-            {/* Quick search input */}
-            <div className="relative mb-3">
+            <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-fg pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t.patches.searchAgentPlaceholder}
-                className="w-full bg-background border border-border pl-8 pr-2 py-1 text-xs text-white placeholder-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary clip-badge"
+                className="w-full h-8 bg-background border border-border pl-8 pr-2.5 text-xs font-mono text-white placeholder-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
               />
             </div>
+          </div>
 
-            {/* Scrollable Agent Checkboxes Grouped by Role */}
-            <div className="space-y-3 overflow-y-auto max-h-[360px] pr-1 scrollbar-thin scrollbar-thumb-border-red">
-              {(
-                [
-                  { role: "Duelist" as const, label: t.roles.Duelists },
-                  { role: "Initiator" as const, label: t.roles.Initiators },
-                  { role: "Controller" as const, label: t.roles.Controllers },
-                  { role: "Sentinel" as const, label: t.roles.Sentinels },
-                ] as const
-              ).map(({ role, label }) => {
-                const groupAgents = filteredAgentsList.filter(
-                  (name) => AGENT_ROLE_MAP[name]?.role === role
-                );
-                if (groupAgents.length === 0) return null;
-                const roleColor = ROLE_COLORS[role];
+          <div className="overflow-y-auto flex-1 divide-y divide-border/60">
+            {(
+              [
+                { role: "Duelist" as const, label: t.roles.Duelists },
+                { role: "Initiator" as const, label: t.roles.Initiators },
+                { role: "Controller" as const, label: t.roles.Controllers },
+                { role: "Sentinel" as const, label: t.roles.Sentinels },
+              ] as const
+            ).map(({ role, label }) => {
+              const groupAgents = filteredAgentsList.filter(
+                (name) => AGENT_ROLE_MAP[name]?.role === role
+              );
+              if (groupAgents.length === 0) return null;
+              const roleColor = ROLE_COLORS[role];
 
-                return (
-                  <div key={role} className="space-y-1.5">
-                    <div
-                      className="flex items-center justify-between px-1.5 py-0.5 font-mono text-xs font-bold uppercase tracking-wider border-b border-border/50"
-                      style={{ color: roleColor }}
-                    >
-                      <span>{label}</span>
-                      <span className="text-muted-fg">{groupAgents.length}</span>
-                    </div>
+              return (
+                <div key={role} className="py-1.5">
+                  <div className="flex items-center justify-between px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider">
+                    <span className="inline-flex items-center gap-1.5" style={{ color: roleColor }}>
+                      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: roleColor }} />
+                      {label}
+                    </span>
+                    <span className="text-muted-fg tabular-nums">{groupAgents.length}</span>
+                  </div>
 
+                  <div className="divide-y divide-border/30">
                     {groupAgents.map((agentName) => {
                       const isSelected = selectedAgents.includes(agentName);
-                      const info = AGENT_ROLE_MAP[agentName];
-                      const color = info?.color || roleColor;
+                      const color = AGENT_ROLE_MAP[agentName]?.color || roleColor;
 
                       return (
                         <button
                           key={agentName}
                           type="button"
                           onClick={() => toggleAgent(agentName)}
-                          className={`w-full flex items-center justify-between p-2 clip-badge border transition-all text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                          className={`w-full flex items-center justify-between px-3 py-1.5 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
                             isSelected
-                              ? "bg-card border-l-4 border-r border-t border-b text-white shadow-sm"
-                              : "bg-background/40 border-border text-muted-fg hover:text-fg-dim hover:bg-background/80"
+                              ? "bg-white/[0.04] text-white"
+                              : "text-muted-fg hover:text-fg hover:bg-white/[0.02]"
                           }`}
-                          style={
-                            isSelected
-                              ? {
-                                  borderLeftColor: color,
-                                  borderColor: `${color}40`,
-                                }
-                              : {}
-                          }
                         >
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex items-center gap-2 min-w-0">
                             <div
-                              className={`w-4 h-4 rounded-sm flex items-center justify-center border transition-colors ${
+                              className={`w-3.5 h-3.5 rounded-xs flex items-center justify-center border flex-shrink-0 transition-colors ${
                                 isSelected
-                                  ? "border-transparent text-white"
-                                  : "border-border bg-card-alt group-hover:border-primary"
+                                  ? "border-transparent text-background"
+                                  : "border-border bg-background"
                               }`}
                               style={isSelected ? { backgroundColor: color } : {}}
                             >
-                              {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                              {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                             </div>
 
                             <AssetImage
                               src={getAgentIconUrl(agentName)}
                               fallbackSrc={getAgentCdnFallbackIcon(agentName)}
                               alt={agentName}
-                              className="w-5 h-5 rounded-full object-cover bg-background flex-shrink-0"
+                              className="w-5 h-5 rounded-xs object-cover bg-background flex-shrink-0"
                               fallbackMode="icon"
                             />
 
-                            <span className="text-xs font-semibold">{agentName}</span>
+                            <span className="text-xs font-medium truncate">{agentName}</span>
                           </div>
 
                           <span
-                            className="text-xs uppercase font-mono px-1.5 py-0.5 rounded-xs"
-                            style={{ color: roleColor, backgroundColor: `${roleColor}18` }}
+                            className="text-[10px] uppercase font-mono px-1.5 py-0.5 border border-border/60 flex-shrink-0"
+                            style={{ color: roleColor }}
                           >
                             {label.slice(0, 3)}
                           </span>
@@ -397,64 +383,64 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
                       );
                     })}
                   </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })}
           </div>
 
-          <div className="mt-2 pt-2 border-t border-border/60 text-xs text-muted-fg font-mono flex items-center gap-1">
-            <Info className="w-3 h-3 text-primary flex-shrink-0" />
+          <div className="px-3 py-2 border-t border-border text-[11px] text-muted-fg font-mono flex items-start gap-1.5 leading-snug">
+            <Info className="w-3 h-3 text-primary flex-shrink-0 mt-0.5" />
             <span>{t.patches.hoverCurvesHint}</span>
           </div>
         </div>
 
         {/* Right Column: Recharts Line Chart */}
-        <div className="lg:col-span-3 clip-card bg-card-alt/40 border border-border p-4 flex flex-col justify-between">
-          <div className="h-[460px] w-full pt-2">
+        <div className="min-w-0 bg-card-alt/30 border border-border p-3.5 sm:p-4 flex flex-col justify-between">
+          <div className="h-[340px] sm:h-[430px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={timelineData}
-                margin={{ top: 20, right: 30, left: 10, bottom: 25 }}
+                margin={{ top: 16, right: 28, left: -16, bottom: 12 }}
               >
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="#262626"
+                  stroke="rgba(255,255,255,0.06)"
                   vertical={false}
                 />
 
-                {/* X Axis: Patches */}
                 <XAxis
                   dataKey="patchLabel"
-                  stroke="#a3a3a3"
-                  tick={{ fill: "#a3a3a3", fontSize: 11, fontFamily: "monospace" }}
-                  dy={10}
+                  stroke="#9aa2b8"
+                  tick={{ fill: "#9aa2b8", fontSize: 11, fontFamily: "'JetBrains Mono', monospace" }}
+                  tickLine={false}
+                  axisLine={{ stroke: "rgba(255,255,255,0.08)" }}
+                  interval="preserveStartEnd"
+                  minTickGap={28}
+                  dy={8}
                 />
 
-                {/* Y Axis: Pick Rate (0% - 100%) */}
                 <YAxis
                   domain={[0, 100]}
                   ticks={[0, 25, 50, 75, 100]}
-                  stroke="#a3a3a3"
-                  tick={{ fill: "#a3a3a3", fontSize: 11, fontFamily: "monospace" }}
+                  stroke="#9aa2b8"
+                  tick={{ fill: "#9aa2b8", fontSize: 11, fontFamily: "'JetBrains Mono', monospace" }}
+                  tickLine={false}
+                  axisLine={{ stroke: "rgba(255,255,255,0.08)" }}
                   tickFormatter={(val) => `${val}%`}
-                  dx={-5}
                 />
 
                 <RechartsTooltip content={<CustomChartTooltip />} />
 
-                {/* Vertical Reference Lines at each patch event (conforme o esboço do usuário) */}
                 {timelinePoints.map((pt) => (
                   <ReferenceLine
                     key={pt.patch}
                     x={pt.label}
-                    stroke="#ff4655"
-                    strokeDasharray="4 4"
-                    strokeWidth={1.5}
-                    opacity={0.6}
+                    stroke="rgba(255, 70, 85, 0.28)"
+                    strokeDasharray="3 3"
+                    strokeWidth={1}
                   />
                 ))}
 
-                {/* Agent Lines */}
                 {selectedAgents.map((agentName) => {
                   const color = AGENT_ROLE_MAP[agentName]?.color || "#ff4655";
 
@@ -465,20 +451,21 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
                       dataKey={agentName}
                       name={agentName}
                       stroke={color}
-                      strokeWidth={3}
+                      strokeWidth={2.25}
+                      connectNulls
                       dot={{
-                        r: 4,
-                        fill: color,
-                        stroke: "#0f1923",
+                        r: 3,
+                        fill: "#13151b",
+                        stroke: color,
                         strokeWidth: 2,
                       }}
                       activeDot={{
-                        r: 7,
-                        fill: "#ffffff",
-                        stroke: color,
-                        strokeWidth: 3,
+                        r: 5.5,
+                        fill: color,
+                        stroke: "#ffffff",
+                        strokeWidth: 2,
                       }}
-                      animationDuration={700}
+                      animationDuration={500}
                     />
                   );
                 })}
@@ -486,20 +473,24 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
             </ResponsiveContainer>
           </div>
 
-          {/* Bottom helper with clickable patch reference links */}
-          <div className="flex items-center justify-between gap-2 pt-3 border-t border-border/60 text-xs text-muted-fg font-mono flex-wrap">
-            <span className="flex items-center gap-1 text-fg-dim font-bold">
-              <span className="w-3 h-0.5 bg-primary inline-block" />
-              {t.patches.riotVerticalLines}
-            </span>
-            {onOpenPatchModal && (
-              <span className="text-xs text-muted-fg">
-                {t.patches.clickTimelineHint}
+          <div className="flex items-center justify-between gap-2 pt-3 border-t border-border text-[11px] text-muted-fg font-mono flex-wrap">
+            <div className="flex items-center gap-4 flex-wrap">
+              <span className="flex items-center gap-1.5 text-fg-dim">
+                <span className="w-3 h-0.5 bg-primary/60 inline-block" />
+                {t.patches.riotVerticalLines}
               </span>
+              <span className="text-muted-fg">
+                {language === "pt"
+                  ? "Lacunas sem amostra conectadas automaticamente"
+                  : "Missing-sample gaps bridged automatically"}
+              </span>
+            </div>
+            {onOpenPatchModal && (
+              <span className="text-muted-fg">{t.patches.clickTimelineHint}</span>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
