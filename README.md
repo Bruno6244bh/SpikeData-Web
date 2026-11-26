@@ -49,13 +49,6 @@ Para detalhes completos de arquitetura, rotas, hooks e componentes, consulte [`D
 
 ---
 
-## To-Do
-
-### Arena
-- [ ] **ValoGrid — Categoria `PRIOR_ESPORT` (ex-CS / ex-Overwatch):** Adicionar coluna/tabela auxiliar para metadados externos ao VLR.gg (não coletados pelo scraper atual) e reabilitar a categoria no gerador de tabuleiros.
-
----
-
 ## Changelog
 
 ### v1.02 — 2026-11-25
