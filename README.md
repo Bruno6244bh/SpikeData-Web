@@ -9,7 +9,8 @@ Frontend web do ecossistema **SpikeData** — plataforma de análise estatístic
 ## Visão Geral
 
 - **Hub de Visão Geral (`/`)**: Faixa de agenda (`AO VIVO`, `HOJE`, `AMANHÃ`, `COMPLETAS`), player integrado da Twitch com fallback automático para VODs quando offline, destaques semanais (*Player da Semana*, *Agente Mais Jogado*, *Mapa Mais Jogado*), campeonatos e rankings.
-- **Estatísticas Competitivas**: Páginas dedicadas para **Agentes**, **Comps**, **Mapas**, **Patches**, **Jogadores** (`/players/:id`) e **Partidas**.
+- **Central Competitiva VCT (`VCT ▾`)**: Menu dropdown e sub-navegação rápida (`VctSubNav`) ligando **Jogadores** (`/players`), **Times** (`/teams` & `/teams/:id` com Raio-X de Picks & Vetos), **Partidas** (`/matches` & `/matches/:id` com scoreboard e predição pré-jogo) e **Torneios** (`/tournaments` & `/tournaments/:id` com timeline, tabelas de grupos/Swiss e chaveamento).
+- **Estatísticas Competitivas**: Páginas dedicadas para **Agentes**, **Comps**, **Mapas** e **Patches**.
 - **Arena (`/arena/*`)**: Hub de minigames diários conectados à API (`ValoGrid`, `Guess Player`, `Guess Org`, `Daily Pick'em`, `Fantasy`).
 - **Suporte Bilíngue (EN / PT)** e alternância de fonte de dados (`DataSourceContext`).
 
@@ -50,6 +51,13 @@ Para detalhes completos de arquitetura, rotas, hooks e componentes, consulte [`D
 ---
 
 ## Changelog
+
+### v1.03 — 2026-11-26
+- **Layout Global (Navbar VCT & Rodapé)**: Removido o botão `Overview` da barra superior (logo `SPIKEDATA` navega para `/`), removida a `HeroBar` do topo e migrados os contadores de base (`Partidas`, `Jogadores`, `Torneios`) para o [`Footer.tsx`](./src/components/layout/Footer.tsx) junto do copyright `SPIKEDATA © 2026 · TODOS OS DIREITOS RESERVADOS`. Adicionado menu dropdown **`VCT ▾`** em [`Navbar.tsx`](./src/components/layout/Navbar.tsx) e barra [`VctSubNav.tsx`](./src/components/layout/VctSubNav.tsx) ligando **Jogadores**, **Times**, **Partidas** e **Torneios**.
+- **Hub de Jogadores (`/players`)**: Reformulada [`PlayersPage.tsx`](./src/pages/PlayersPage.tsx) com barra tática de descoberta (filtros por função, região, temporada/semana, ordenação por Rating 3.0/ACS/K-D/ADR e alternância entre Cards Visuais com time/agentes e Tabela), além de link da equipe atual em [`PlayerHeroHeader.tsx`](./src/components/players/PlayerHeroHeader.tsx).
+- **Central de Times (`/teams` & `/teams/:id`)**: Adicionadas [`TeamsPage.tsx`](./src/pages/TeamsPage.tsx), [`TeamDetailPage.tsx`](./src/pages/TeamDetailPage.tsx) e [`useTeams.ts`](./src/api/hooks/useTeams.ts) com catálogo por liga (campanha W/L, win rate, troféus e prévia do elenco), perfil completo, **Raio-X de Picks & Vetos** (permaban, 1st pick favorito, Win Rate no Próprio Pick / Pick do Adversário / Decider e rounds ATK/DEF), composições mais usadas e partidas.
+- **Central de Partidas & Predição (`/matches` & `/matches/:id`)**: Adicionadas [`MatchesPage.tsx`](./src/pages/MatchesPage.tsx), [`MatchDetailPage.tsx`](./src/pages/MatchDetailPage.tsx) e [`useMatches.ts`](./src/api/hooks/useMatches.ts) com scoreboard alinhado entre os dois times (`table-fixed` + `<colgroup>`), aba Geral e por Mapa, sequência de vetos para jogos concluídos e painel de **Predição de Picks & Bans + Placar/Vencedor** (4 pilares + elencos previstos + H2H) para confrontos futuros.
+- **Central de Torneios (`/tournaments` & `/tournaments/:id`)**: Adicionadas [`TournamentsPage.tsx`](./src/pages/TournamentsPage.tsx), [`TournamentDetailPage.tsx`](./src/pages/TournamentDetailPage.tsx), [`TournamentBracketTree.tsx`](./src/components/tournaments/TournamentBracketTree.tsx), [`TournamentGroupStandings.tsx`](./src/components/tournaments/TournamentGroupStandings.tsx) e [`useTournaments.ts`](./src/api/hooks/useTournaments.ts) com **Timeline cronológica por ano**, separação limpa em 2 abas (**Playoffs (Bracket)** mostrando apenas o chaveamento `Upper`/`Losers`/`Grand Final` e **Fase de Grupos & Classificação** consolidando sub-etapas GSL `Opening`/`Winner's`/`Elimination`/`Decider` nas tabelas `Group A..D` e formatos suíços em `Swiss Stage`).
 
 ### v1.02 — 2026-11-25
 - **ValoGrid & Autenticação API**: Configurado envio do header `X-API-Key` via `VITE_API_KEY` em [`client.ts`](./src/api/client.ts), timeout estendido e flag `isFallback` em [`useArena.ts`](./src/api/hooks/useArena.ts), banner de modo offline com botão de reconexão em [`ValoGridPage.tsx`](./src/pages/arena/ValoGridPage.tsx), ordenação por relevância na busca de jogadores em [`PlayerSearchModal.tsx`](./src/components/arena/valogrid/PlayerSearchModal.tsx), novas categorias baseadas na DB em [`categories.ts`](./src/components/arena/valogrid/categories.ts) e remoção de `priorEsport` / `PRIOR_ESPORT`.

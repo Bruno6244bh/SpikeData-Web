@@ -1,82 +1,86 @@
-import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
-import type { PaginatedResponse, MatchResponse } from "@/api/types";
-import { useDataSource } from "@/context/DataSourceContext";
+import type {
+  MatchDetailResponse,
+  MatchMapWithStatsResponse,
+  MatchPredictionResponse,
+  MatchResponse,
+  PaginatedResponse,
+} from "@/api/types";
 
-export interface UseMatchesParams {
-  status?: "completed" | "upcoming" | "ongoing" | string;
-  days_ago?: number;
-  region?: "americas" | "china" | "emea" | "pacific" | "pacifico" | "global" | string;
-  tournament?: string;
-  tournament_id?: number;
+export function useMatchesExplorer(params: {
+  status?: "all" | "upcoming" | "completed" | "ongoing";
+  region?: string;
+  tournamentId?: number;
+  search?: string;
   page?: number;
-  page_size?: number;
-}
+  pageSize?: number;
+}) {
+  const { status = "all", region = "all", tournamentId, search = "", page = 1, pageSize = 20 } = params;
 
-interface MatchesQueryResult {
-  payload: PaginatedResponse<MatchResponse>;
-  isMock: boolean;
-}
-
-export function useMatches(params: UseMatchesParams = {}) {
-  const { setSourceStatus } = useDataSource();
-  const { status, days_ago, region, tournament, tournament_id, page = 1, page_size = 20 } = params;
-
-  const query = useQuery<MatchesQueryResult>({
-    queryKey: ["matches", status, days_ago, region, tournament, tournament_id, page, page_size],
-    staleTime: 30000,
+  return useQuery<PaginatedResponse<MatchResponse>>({
+    queryKey: ["vct-matches-explorer", status, region, tournamentId, search, page, pageSize],
     queryFn: async () => {
-      try {
-        const queryParams: Record<string, string | number> = { page, page_size };
-        if (status) queryParams.status = status;
-        if (days_ago !== undefined) queryParams.days_ago = days_ago;
-        if (region) queryParams.region = region;
-        if (tournament) queryParams.tournament = tournament;
-        if (tournament_id !== undefined) queryParams.tournament_id = tournament_id;
-
-        const { data } = await api.get<PaginatedResponse<MatchResponse>>("/api/v1/matches", { params: queryParams });
-        return { payload: data, isMock: false };
-      } catch (err) {
-        console.warn("[SpikeData API] Fail fetching matches, using fallback mock data:", err);
-        const { MOCK_MATCHES } = await import("@/api/mockData");
-        let items = [...MOCK_MATCHES.items];
-        if (status) {
-          items = items.filter((m) => m.status === status);
-        }
-        return {
-          payload: {
-            ...MOCK_MATCHES,
-            items,
-            total: items.length,
-          },
-          isMock: true,
-        };
-      }
+      const { data } = await api.get<PaginatedResponse<MatchResponse>>("/api/v1/matches", {
+        params: {
+          status: status !== "all" ? status : undefined,
+          region: region !== "all" ? region.toLowerCase() : undefined,
+          tournament_id: tournamentId || undefined,
+          search: search.trim() || undefined,
+          page,
+          page_size: pageSize,
+        },
+      });
+      return data;
     },
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
+export function useMatchDetail(idOrVlr: string | undefined) {
+  const matchQuery = useQuery<MatchDetailResponse>({
+    queryKey: ["vct-match-detail", idOrVlr],
+    queryFn: async () => {
+      const { data } = await api.get<MatchDetailResponse>(`/api/v1/matches/${idOrVlr}`);
+      return data;
+    },
+    enabled: Boolean(idOrVlr),
+    staleTime: 1000 * 60 * 5,
   });
 
-  useEffect(() => {
-    if (!query.data) return;
-    if (!query.data.isMock && !query.isError) {
-      setSourceStatus("matches", "live", {
-        details: {
-          en: "Matches pulled live from Supabase database",
-          pt: "Partidas consultadas em tempo real do banco Supabase",
-        },
-      });
-    } else {
-      setSourceStatus("matches", "mock", {
-        details: {
-          en: "API error or offline - using fallback mock matches",
-          pt: "Erro na API ou offline - usando partidas mock locais",
-        },
-      });
-    }
-  }, [query.data, query.isError, setSourceStatus]);
+  const match = matchQuery.data;
+  const isCompleted =
+    match?.status === "completed" ||
+    (match?.winner_team_id != null && match?.status !== "ongoing");
+
+  const statsQuery = useQuery<MatchMapWithStatsResponse[]>({
+    queryKey: ["vct-match-stats", idOrVlr],
+    queryFn: async () => {
+      const { data } = await api.get<MatchMapWithStatsResponse[]>(`/api/v1/matches/${idOrVlr}/stats`);
+      return data;
+    },
+    enabled: Boolean(idOrVlr && match),
+    staleTime: 1000 * 60 * 10,
+  });
+
+  const predictionQuery = useQuery<MatchPredictionResponse>({
+    queryKey: ["vct-match-prediction", idOrVlr],
+    queryFn: async () => {
+      const { data } = await api.get<MatchPredictionResponse>(`/api/v1/matches/${idOrVlr}/prediction`);
+      return data;
+    },
+    enabled: Boolean(idOrVlr && match),
+    staleTime: 1000 * 60 * 5,
+  });
 
   return {
-    ...query,
-    data: query.data?.payload,
+    match,
+    isCompleted,
+    isLoading: matchQuery.isLoading,
+    isError: matchQuery.isError,
+    mapStats: statsQuery.data || [],
+    isStatsLoading: statsQuery.isLoading,
+    prediction: predictionQuery.data,
+    isPredictionLoading: predictionQuery.isLoading,
   };
 }

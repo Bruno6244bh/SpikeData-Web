@@ -16,17 +16,134 @@ export interface TeamInfo {
   logo_path?: string | null;
 }
 
+export interface TeamRosterPreviewPlayer {
+  id: number;
+  vlr_id: string | null;
+  ign: string;
+  photo_url: string | null;
+  country: string | null;
+}
+
 export interface TeamResponse {
   id: number;
   name: string;
   tag: string | null;
   logo_url: string | null;
   country: string | null;
+  region?: string | null;
   vlr_id?: string | null;
   vlr_url?: string | null;
   is_active?: boolean;
+  trophies_count?: number;
+  matches_played?: number;
+  wins?: number;
+  losses?: number;
+  win_rate?: number;
+  roster_preview?: TeamRosterPreviewPlayer[];
   created_at?: string;
   updated_at?: string;
+}
+
+export interface TeamDetailResponse extends TeamResponse {
+  trophies?: PlayerTrophyResponse[];
+}
+
+export interface VetoSplitRecord {
+  played: number;
+  wins: number;
+  win_rate: number;
+}
+
+export interface TeamMapVetoStat {
+  map_id: number;
+  map_name: string;
+  map_code: string | null;
+  map_image_url: string | null;
+  times_banned: number;
+  first_ban_count: number;
+  ban_rate: number;
+  times_picked: number;
+  first_pick_count: number;
+  pick_rate: number;
+  maps_played: number;
+  wins: number;
+  losses: number;
+  win_rate: number;
+  own_pick: VetoSplitRecord;
+  opponent_pick: VetoSplitRecord;
+  decider: VetoSplitRecord;
+  atk_rounds_won: number;
+  atk_rounds_total: number;
+  atk_win_rate: number;
+  def_rounds_won: number;
+  def_rounds_total: number;
+  def_win_rate: number;
+}
+
+export interface TeamVetoSeriesStep {
+  order: number;
+  action_type: "ban" | "pick" | "decider" | string;
+  team_id: number | null;
+  team_tag: string | null;
+  team_name: string | null;
+  is_this_team: boolean;
+  map_name: string;
+  map_code: string | null;
+}
+
+export interface TeamRecentSeriesVeto {
+  match_id: number;
+  match_vlr_id: string | null;
+  date: string | null;
+  tournament_name: string | null;
+  opponent_id: number | null;
+  opponent_name: string | null;
+  opponent_tag: string | null;
+  opponent_logo_url: string | null;
+  score_for: number;
+  score_against: number;
+  won: boolean;
+  best_of: number;
+  steps: TeamVetoSeriesStep[];
+}
+
+export interface TeamVetoAnalyticsResponse {
+  team_id: number;
+  team_name: string;
+  total_series_analyzed: number;
+  total_maps_played: number;
+  permaban_map: TeamMapVetoStat | null;
+  favorite_pick_map: TeamMapVetoStat | null;
+  best_winrate_map: TeamMapVetoStat | null;
+  overall_own_pick: VetoSplitRecord;
+  overall_opponent_pick: VetoSplitRecord;
+  overall_decider: VetoSplitRecord;
+  maps: TeamMapVetoStat[];
+  recent_series_vetoes: TeamRecentSeriesVeto[];
+}
+
+export interface TeamCompositionsListResponse {
+  team_id: number;
+  team_name: string;
+  total_maps_analyzed: number;
+  items: TeamCompositionResponse[];
+}
+
+export interface TeamRosterPlayerItem {
+  id: number;
+  player_id: number;
+  player: PlayerResponse;
+  role: string | null;
+  is_captain: boolean;
+  joined_date: string | null;
+  left_date: string | null;
+}
+
+export interface TeamRosterResponse {
+  team_id: number;
+  tournament_id: number | null;
+  roster_name: string | null;
+  players: TeamRosterPlayerItem[];
 }
 
 export interface PlayerInfo {
@@ -84,18 +201,41 @@ export interface TournamentResponse {
   id: number;
   name: string;
   region: string | null;
+  event_tier?: string;
   is_tracked: boolean;
   vlr_url: string | null;
   vlr_id: string | null;
   year: number | null;
   logo_url: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  matches_count?: number;
+  completed_matches_count?: number;
+  teams_count?: number;
+  champion_team?: TeamResponse | null;
   last_scraped_at: string | null;
   created_at: string;
   updated_at: string;
 }
 
+export interface MatchVetoItem {
+  id: number;
+  order: number;
+  action_type: "ban" | "pick" | "decider" | string;
+  team_id: number | null;
+  team_name: string | null;
+  team_tag: string | null;
+  team_logo_url: string | null;
+  map_id: number;
+  map_name: string;
+  map_code: string | null;
+  map_image_url: string | null;
+  was_played: boolean;
+}
+
 export interface MatchMapScore {
   id?: number;
+  map_id?: number | null;
   map_order?: number;
   map_name: string;
   map_code?: string;
@@ -103,10 +243,12 @@ export interface MatchMapScore {
   score_team_a: number;
   score_team_b: number;
   winner_team_id?: number | null;
+  pick_team_id?: number | null;
   score_team_a_t?: number | null;
   score_team_a_ct?: number | null;
   score_team_b_t?: number | null;
   score_team_b_ct?: number | null;
+  is_decider?: boolean;
 }
 
 export interface MatchTournament {
@@ -121,11 +263,15 @@ export interface MatchStage {
   id: number;
   name: string;
   type?: string | null;
+  format?: string | null;
+  best_of?: number | null;
+  sort_order?: number;
 }
 
 export interface MatchResponse {
   id: number;
   stage_id?: number;
+  tournament_id?: number | null;
   team_a_id?: number | null;
   team_b_id?: number | null;
   team_a: TeamResponse | null;
@@ -144,10 +290,179 @@ export interface MatchResponse {
   stage?: MatchStage | null;
   stage_name?: string | null;
   maps?: MatchMapScore[];
+  bracket_type?: string | null;
+  round_name?: string | null;
+  round_order?: number | null;
+  bracket_position?: number | null;
+  winner_next_match_id?: number | null;
+  loser_next_match_id?: number | null;
   vlr_url?: string | null;
   vlr_id?: string | null;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface MatchDetailResponse extends MatchResponse {
+  veto_summary?: string | null;
+  vetoes?: MatchVetoItem[];
+}
+
+export interface MatchMapWithStatsResponse {
+  map_id: number;
+  map: MapInfo;
+  map_order: number;
+  score_team_a: number;
+  score_team_b: number;
+  score_team_a_t?: number | null;
+  score_team_a_ct?: number | null;
+  score_team_b_t?: number | null;
+  score_team_b_ct?: number | null;
+  is_decider?: boolean;
+  player_stats: PlayerMapStatsResponse[];
+}
+
+export interface PredictedRosterPlayer {
+  player_id: number;
+  vlr_id: string | null;
+  ign: string;
+  real_name: string | null;
+  country: string | null;
+  photo_url: string | null;
+  role: string | null;
+  recent_rating: number;
+  recent_acs: number;
+  recent_kd: number;
+  recent_kast: number;
+  recent_adr: number;
+  maps_sample: number;
+  signature_agent: string | null;
+  signature_agent_icon: string | null;
+}
+
+export interface PredictedVetoStep {
+  order: number;
+  action_type: "ban" | "pick" | "decider" | string;
+  team_id: number | null;
+  team_name: string | null;
+  team_tag: string | null;
+  map_id: number;
+  map_name: string;
+  map_code: string | null;
+  map_image_url: string | null;
+  reason: string;
+  team_a_win_rate: number;
+  team_b_win_rate: number;
+  favored_team_id: number | null;
+}
+
+export interface PredictionFactorBreakdown {
+  key: string;
+  label: string;
+  weight: number;
+  team_a_score: number;
+  team_b_score: number;
+  detail: string;
+}
+
+export interface HeadToHeadMatchSummary {
+  match_id: number;
+  vlr_id: string | null;
+  date: string | null;
+  tournament_name: string | null;
+  team_a_score: number;
+  team_b_score: number;
+  winner_team_id: number | null;
+}
+
+export interface HeadToHeadSummary {
+  total_matches: number;
+  team_a_wins: number;
+  team_b_wins: number;
+  recent_matches: HeadToHeadMatchSummary[];
+}
+
+export interface MapPoolComparisonItem {
+  map_id: number;
+  map_name: string;
+  map_code: string | null;
+  team_a_played: number;
+  team_a_win_rate: number;
+  team_a_ban_rate: number;
+  team_a_pick_rate: number;
+  team_b_played: number;
+  team_b_win_rate: number;
+  team_b_ban_rate: number;
+  team_b_pick_rate: number;
+  predicted_status: string;
+}
+
+export interface MatchPredictionResponse {
+  match_id: number;
+  best_of: number;
+  team_a: TeamResponse | null;
+  team_b: TeamResponse | null;
+  predicted_winner_team_id: number | null;
+  predicted_score_a: number;
+  predicted_score_b: number;
+  team_a_win_prob: number;
+  team_b_win_prob: number;
+  confidence: "low" | "medium" | "high" | string;
+  team_a_players: PredictedRosterPlayer[];
+  team_b_players: PredictedRosterPlayer[];
+  predicted_veto: PredictedVetoStep[];
+  map_pool_comparison: MapPoolComparisonItem[];
+  factors: PredictionFactorBreakdown[];
+  head_to_head: HeadToHeadSummary;
+}
+
+export interface TournamentTeamSummary {
+  team_id: number;
+  vlr_id: string | null;
+  name: string;
+  tag: string | null;
+  logo_url: string | null;
+  matches_played: number;
+  wins: number;
+  losses: number;
+  maps_won: number;
+  maps_lost: number;
+}
+
+export interface GroupStandingItem {
+  rank: number;
+  team_id: number;
+  team_vlr_id: string | null;
+  team_name: string;
+  team_tag: string | null;
+  team_logo_url: string | null;
+  matches_played: number;
+  matches_won: number;
+  matches_lost: number;
+  matches_tied: number;
+  maps_won: number;
+  maps_lost: number;
+  rounds_won: number;
+  rounds_lost: number;
+  round_differential: number;
+  points: number;
+  is_advanced: boolean;
+  advancement_dest: string | null;
+}
+
+export interface TournamentGroupItem {
+  id: number;
+  stage_id: number;
+  stage_name: string | null;
+  name: string;
+  sequence: number;
+  standings: GroupStandingItem[];
+}
+
+export interface TournamentDetailResponse extends TournamentResponse {
+  stages: MatchStage[];
+  matches: MatchResponse[];
+  participating_teams: TournamentTeamSummary[];
+  groups?: TournamentGroupItem[];
 }
 
 export interface AgentInfo {
@@ -230,9 +545,14 @@ export function getApiAssetUrl(path: string | null | undefined): string {
 export interface PlayerAggregatedStatsResponse {
   player_id: number;
   player: PlayerInfo;
+  team?: TeamInfo | null;
+  region?: string | null;
+  primary_role?: string | null;
+  top_agents?: AgentInfo[];
   maps_played: number;
   rounds_played: number;
   avg_rating: number | null;
+  avg_rating_3?: number | null;
   avg_acs: number | null;
   avg_kills: number | null;
   avg_deaths: number | null;
@@ -262,6 +582,7 @@ export interface PlayerMapStatsResponse {
   agent_id: number;
   agent: AgentInfo;
   rating: string | null;
+  rating_3?: string | null;
   acs: number | null;
   kills: number;
   deaths: number;
@@ -663,12 +984,15 @@ export interface PlayerRankingItem {
   country: string | null;
   photo_url: string | null;
   team: {
+    id?: number;
+    vlr_id?: string | null;
     name: string;
     tag: string;
     logo_url: string | null;
     region: string;
   } | null;
   role: string;
+  top_agents?: AgentInfo[];
   rating: number;
   acs: number;
   kd: number;

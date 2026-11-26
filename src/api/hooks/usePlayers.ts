@@ -14,7 +14,8 @@ export interface UsePlayersFilters {
   search: string;
   region: "all" | "Americas" | "EMEA" | "Pacific" | "China";
   role: "all" | "Duelist" | "Initiator" | "Controller" | "Sentinel";
-  sortBy: "rating" | "acs" | "kd" | "maps_played";
+  timeframe: "season" | "weekly";
+  sortBy: "rating" | "acs" | "kd" | "adr" | "maps_played";
   sortDirection: "asc" | "desc";
   page: number;
   pageSize: number;
@@ -22,13 +23,25 @@ export interface UsePlayersFilters {
 
 const REGION_COUNTRIES: Record<string, string[]> = {
   Americas: ["BRAZIL", "USA", "CANADA", "ARGENTINA", "CHILE", "UNITED STATES"],
-  EMEA: ["FINLAND", "RUSSIA", "TURKEY", "SWEDEN", "UNITED KINGDOM", "FRANCE", "SPAIN", "POLAND", "UKRAINE", "GERMANY"],
+  EMEA: [
+    "FINLAND",
+    "RUSSIA",
+    "TURKEY",
+    "SWEDEN",
+    "UNITED KINGDOM",
+    "FRANCE",
+    "SPAIN",
+    "POLAND",
+    "UKRAINE",
+    "GERMANY",
+  ],
   Pacific: ["SOUTH KOREA", "JAPAN", "SINGAPORE", "PHILIPPINES", "INDONESIA", "THAILAND", "INDIA"],
   China: ["CHINA"],
 };
 
 function mapAggregatedStatsToRankingItem(stat: PlayerAggregatedStatsResponse): PlayerRankingItem {
   const country = stat.player?.country || null;
+  const ratingVal = stat.avg_rating_3 ?? stat.avg_rating ?? 0;
 
   return {
     id: stat.player?.id || stat.player_id,
@@ -37,9 +50,21 @@ function mapAggregatedStatsToRankingItem(stat: PlayerAggregatedStatsResponse): P
     real_name: stat.player?.real_name || null,
     country,
     photo_url: stat.player?.photo_url || null,
-    team: null,
-    role: "—",
-    rating: Number((stat.avg_rating ?? 0).toFixed(2)),
+    team: stat.team
+      ? {
+          id: stat.team.id,
+          vlr_id: stat.team.vlr_id,
+          name: stat.team.name,
+          tag: stat.team.tag || stat.team.name.slice(0, 4).toUpperCase(),
+          logo_url: stat.team.logo_url || null,
+          region: stat.region || "VCT",
+        }
+      : null,
+    role: stat.primary_role
+      ? stat.primary_role.charAt(0).toUpperCase() + stat.primary_role.slice(1).toLowerCase()
+      : "—",
+    top_agents: stat.top_agents || [],
+    rating: Number(ratingVal.toFixed(2)),
     acs: Math.round(stat.avg_acs ?? 0),
     kd: Number((stat.avg_kd_ratio ?? 0).toFixed(2)),
     hs_percent: Number((stat.avg_hs_percent ?? 0).toFixed(1)),
@@ -55,13 +80,13 @@ export function usePlayers() {
     search: "",
     region: "all",
     role: "all",
+    timeframe: "season",
     sortBy: "rating",
     sortDirection: "desc",
     page: 1,
-    pageSize: 10,
+    pageSize: 24,
   });
 
-  // Mapeamento de ordenação para a API
   const apiSortKey = useMemo(() => {
     switch (filters.sortBy) {
       case "rating":
@@ -70,6 +95,8 @@ export function usePlayers() {
         return "acs";
       case "kd":
         return "kd_ratio";
+      case "adr":
+        return "adr";
       case "maps_played":
         return "rating";
       default:
@@ -77,17 +104,16 @@ export function usePlayers() {
     }
   }, [filters.sortBy]);
 
-  // Query principal no ranking agregado real da API (/stats/players)
   const statsQuery = useQuery<PaginatedResponse<PlayerAggregatedStatsResponse>>({
-    queryKey: ["stats-players-leaderboard", apiSortKey, "weekly"],
+    queryKey: ["stats-players-leaderboard", apiSortKey, filters.timeframe],
     queryFn: async () => {
       const { data } = await api.get("/api/v1/stats/players", {
         params: {
           page: 1,
-          page_size: 100, // Top 100 jogadores com estatísticas reais do banco
+          page_size: 100,
           sort_by: apiSortKey,
-          min_maps: 1,
-          weekly: true, // Desempenho semanal (fallback: última semana com jogos)
+          min_maps: filters.timeframe === "weekly" ? 1 : 3,
+          weekly: filters.timeframe === "weekly",
         },
       });
       return data;
@@ -95,7 +121,6 @@ export function usePlayers() {
     staleTime: 1000 * 60 * 5,
   });
 
-  // Query secundária para busca ativa por nickname
   const searchQuery = useQuery<PaginatedResponse<PlayerResponse>>({
     queryKey: ["players-search-active", filters.search],
     queryFn: async () => {
@@ -113,7 +138,6 @@ export function usePlayers() {
     staleTime: 1000 * 60 * 3,
   });
 
-  // Atualiza status no DataSourceContext
   useEffect(() => {
     if (statsQuery.isLoading) return;
     const isLive = !statsQuery.isError && Boolean(statsQuery.data?.items?.length);
@@ -138,18 +162,15 @@ export function usePlayers() {
     }
   }, [statsQuery.data, statsQuery.isError, statsQuery.isLoading, setSourceStatus]);
 
-  // Lista vinda da API com fallback transparente para MOCK_PLAYERS_RANKING
   const allPlayers = useMemo<PlayerRankingItem[]>(() => {
     let list: PlayerRankingItem[] = [];
 
-    // 1. Dados reais da API (/stats/players) ou fallback MOCK_PLAYERS_RANKING
     if (statsQuery.data?.items && statsQuery.data.items.length > 0) {
       list = statsQuery.data.items.map(mapAggregatedStatsToRankingItem);
     } else if (!statsQuery.isLoading) {
       list = [...MOCK_PLAYERS_RANKING];
     }
 
-    // 2. Se houver busca por texto e a rota de busca retornou atletas não listados no top 100
     if (searchQuery.data?.items && searchQuery.data.items.length > 0) {
       const existingIds = new Set(list.map((p) => String(p.id)));
       const existingVlrs = new Set(list.map((p) => String(p.vlr_id)));
@@ -167,6 +188,7 @@ export function usePlayers() {
             photo_url: p.photo_url,
             team: null,
             role: "—",
+            top_agents: [],
             rating: 0,
             acs: 0,
             kd: 0,
@@ -178,27 +200,34 @@ export function usePlayers() {
       }
     }
 
-    // 3. Filtragem por busca
     if (filters.search.trim()) {
       const q = filters.search.trim().toLowerCase();
       list = list.filter(
         (p) =>
           p.ign.toLowerCase().includes(q) ||
           (p.real_name && p.real_name.toLowerCase().includes(q)) ||
+          (p.team?.name && p.team.name.toLowerCase().includes(q)) ||
+          (p.team?.tag && p.team.tag.toLowerCase().includes(q)) ||
           (p.country && p.country.toLowerCase().includes(q))
       );
     }
 
-    // 4. Filtragem por região
     if (filters.region !== "all") {
       const targetCountries = REGION_COUNTRIES[filters.region] || [];
       list = list.filter((p) => {
+        if (p.team?.region && p.team.region.toLowerCase() === filters.region.toLowerCase()) {
+          return true;
+        }
         if (p.country && targetCountries.includes(p.country.toUpperCase())) return true;
         return false;
       });
     }
 
-    // 5. Ordenação
+    if (filters.role !== "all") {
+      const targetRole = filters.role.toLowerCase();
+      list = list.filter((p) => p.role.toLowerCase() === targetRole);
+    }
+
     list.sort((a, b) => {
       const valA = a[filters.sortBy] ?? 0;
       const valB = b[filters.sortBy] ?? 0;
@@ -212,11 +241,11 @@ export function usePlayers() {
     searchQuery.data,
     filters.search,
     filters.region,
+    filters.role,
     filters.sortBy,
     filters.sortDirection,
   ]);
 
-  // Paginação no client
   const paginatedPlayers = useMemo(() => {
     const start = (filters.page - 1) * filters.pageSize;
     return allPlayers.slice(start, start + filters.pageSize);
@@ -224,29 +253,26 @@ export function usePlayers() {
 
   const totalPages = Math.ceil(allPlayers.length / filters.pageSize) || 1;
 
-  // Top 3 destaques calculados puramente a partir dos dados reais da API
   const spotlights = useMemo(() => {
     if (allPlayers.length === 0) {
       return { topRating: null, topAcs: null, topKd: null };
     }
-
     const eligible = allPlayers.filter((p) => p.maps_played >= 1);
     const pool = eligible.length >= 3 ? eligible : allPlayers;
-
-    const byRating = [...pool].sort((a, b) => b.rating - a.rating)[0];
-    const byAcs = [...pool].sort((a, b) => b.acs - a.acs)[0];
-    const byKd = [...pool].sort((a, b) => b.kd - a.kd)[0];
-
     return {
-      topRating: byRating || null,
-      topAcs: byAcs || null,
-      topKd: byKd || null,
+      topRating: [...pool].sort((a, b) => b.rating - a.rating)[0] || null,
+      topAcs: [...pool].sort((a, b) => b.acs - a.acs)[0] || null,
+      topKd: [...pool].sort((a, b) => b.kd - a.kd)[0] || null,
     };
   }, [allPlayers]);
 
   const setSearch = (search: string) => setFilters((prev) => ({ ...prev, search, page: 1 }));
-  const setRegion = (region: UsePlayersFilters["region"]) => setFilters((prev) => ({ ...prev, region, page: 1 }));
-  const setRole = (role: UsePlayersFilters["role"]) => setFilters((prev) => ({ ...prev, role, page: 1 }));
+  const setRegion = (region: UsePlayersFilters["region"]) =>
+    setFilters((prev) => ({ ...prev, region, page: 1 }));
+  const setRole = (role: UsePlayersFilters["role"]) =>
+    setFilters((prev) => ({ ...prev, role, page: 1 }));
+  const setTimeframe = (timeframe: UsePlayersFilters["timeframe"]) =>
+    setFilters((prev) => ({ ...prev, timeframe, page: 1 }));
   const setSortBy = (sortBy: UsePlayersFilters["sortBy"]) =>
     setFilters((prev) => ({
       ...prev,
@@ -259,10 +285,11 @@ export function usePlayers() {
       search: "",
       region: "all",
       role: "all",
+      timeframe: "season",
       sortBy: "rating",
       sortDirection: "desc",
       page: 1,
-      pageSize: 10,
+      pageSize: 24,
     });
 
   return {
@@ -276,6 +303,7 @@ export function usePlayers() {
     setSearch,
     setRegion,
     setRole,
+    setTimeframe,
     setSortBy,
     setPage,
     resetFilters,

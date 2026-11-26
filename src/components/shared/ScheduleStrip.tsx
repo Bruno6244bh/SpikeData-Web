@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { CalendarDays, Swords, Trophy, ArrowRight } from "lucide-react";
 import { useSchedule } from "@/api/hooks/useSchedule";
 import LiveDot from "@/components/ui/LiveDot";
@@ -174,15 +175,14 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
             </div>
           </div>
 
-          {/* Botão Ver Todas as Partidas abre modal completo da agenda */}
-          <button
-            type="button"
-            onClick={() => setShowAllModal(true)}
-            className="flex items-center gap-1.5 px-3 h-9 font-display text-xs font-bold tracking-[0.1em] uppercase text-muted-fg hover:text-white transition-colors group cursor-pointer border-none bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          {/* Botão Ver Todas as Partidas leva para /matches */}
+          <Link
+            to="/matches"
+            className="flex items-center gap-1.5 px-3 h-9 font-display text-xs font-bold tracking-[0.1em] uppercase text-muted-fg hover:text-white transition-colors group no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span>{t.schedule.viewAll}</span>
             <ArrowRight className="w-3.5 h-3.5 text-primary transform group-hover:translate-x-0.5 transition-transform duration-150" />
-          </button>
+          </Link>
         </div>
 
         {/* Match cards list */}
@@ -436,6 +436,17 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
                   <div className="text-muted-fg uppercase mb-1">{t.schedule.winnerLabel}</div>
                   <div className="text-accent font-bold">{winnerName || "—"}</div>
                 </div>
+              </div>
+
+              <div className="flex justify-end pt-2 border-t border-border/60">
+                <Link
+                  to={`/matches/${selectedMatch.vlr_id || selectedMatch.id}`}
+                  onClick={() => setSelectedMatch(null)}
+                  className="clip-btn inline-flex items-center gap-2 px-4 py-2 bg-[var(--color-primary-btn)] hover:bg-[#b91c2c] text-white font-display text-xs font-bold uppercase tracking-wider no-underline transition-colors"
+                >
+                  <span>{isCompleted ? t.vct.openStatsBtn : t.vct.openPredictBtn}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
             </div>
           );

@@ -195,7 +195,10 @@ export default function PlayerHeroHeader({ player, stats }: PlayerHeroHeaderProp
 
           {/* Right Column: Current Team Card */}
           {team && (
-            <div className="clip-badge flex items-center gap-4 p-3.5 sm:p-4 bg-card-alt border border-border self-stretch lg:self-auto min-w-[240px]">
+            <Link
+              to={team.id ? `/teams/${team.id}` : `/teams`}
+              className="clip-badge flex items-center gap-4 p-3.5 sm:p-4 bg-card-alt border border-border hover:border-border-red self-stretch lg:self-auto min-w-[240px] no-underline group transition-colors"
+            >
               <div className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center p-2 flex-shrink-0">
                 {teamLogo && !teamLogoError ? (
                   <img
@@ -213,7 +216,7 @@ export default function PlayerHeroHeader({ player, stats }: PlayerHeroHeaderProp
                 <span className="font-mono text-xs uppercase tracking-wider text-muted-fg font-bold">
                   {t.players.currentTeam}
                 </span>
-                <span className="font-display text-[18px] font-extrabold text-white tracking-wide truncate">
+                <span className="font-display text-[18px] font-extrabold text-white group-hover:text-primary tracking-wide truncate transition-colors">
                   {team.name}
                 </span>
                 <div className="flex items-center gap-2 mt-0.5">
@@ -231,7 +234,7 @@ export default function PlayerHeroHeader({ player, stats }: PlayerHeroHeaderProp
                   </span>
                 )}
               </div>
-            </div>
+            </Link>
           )}
         </div>
 

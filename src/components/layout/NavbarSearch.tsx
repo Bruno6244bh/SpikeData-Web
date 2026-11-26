@@ -168,7 +168,7 @@ export default function NavbarSearch({
         title: team.name,
         subtitle: team.region || "Pro Team",
         badge: "TEAM",
-        path: `/comps?search=${encodeURIComponent(team.name)}`,
+        path: `/teams/${encodeURIComponent(team.id)}`,
       }));
 
       return [...topAgents, ...topMaps, ...topTeams];
@@ -198,9 +198,9 @@ export default function NavbarSearch({
           id: `team-${team.id}`,
           category: "team",
           title: team.name,
-          subtitle: team.country ? `VCT • ${team.country}` : "Pro Team",
+          subtitle: team.region || (team.country ? `VCT • ${team.country}` : "Pro Team"),
           badge: "TEAM",
-          path: `/comps?search=${encodeURIComponent(team.name)}`,
+          path: `/teams/${team.vlr_id || team.id}`,
         });
       }
     }
@@ -253,11 +253,13 @@ export default function NavbarSearch({
 
     // Search Pages
     const pages = [
-      { name: t.nav.overview, path: "/" },
       { name: t.nav.agents, path: "/agents" },
       { name: t.nav.comps, path: "/comps" },
       { name: t.nav.maps, path: "/maps" },
       { name: t.nav.players, path: "/players" },
+      { name: t.nav.teams, path: "/teams" },
+      { name: t.nav.matches, path: "/matches" },
+      { name: t.nav.tournaments, path: "/tournaments" },
       { name: t.nav.patches, path: "/patches" },
       { name: t.nav.arena, path: "/arena" },
     ];
