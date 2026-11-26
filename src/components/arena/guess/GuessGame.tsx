@@ -136,6 +136,10 @@ function GuessBoard({
   const handlePick = async (candidate: GuessCandidate) => {
     if (finished || submitGuess.isPending) return;
     setSubmitError(null);
+    // Clear the search right away; the pending row below takes its place.
+    const typed = query;
+    setQuery("");
+    setSelectedIdx(0);
     try {
       const res = await submitGuess.mutateAsync({
         challengeId: challenge.challengeId,
@@ -143,9 +147,8 @@ function GuessBoard({
         attempt: results.length + 1,
       });
       setResults((prev) => [...prev, res]);
-      setQuery("");
-      setSelectedIdx(0);
     } catch (error) {
+      setQuery(typed);
       const status = (error as { response?: { status?: number } }).response?.status;
       if (status === 409) {
         setSubmitError(s.guessExpired);
@@ -155,6 +158,11 @@ function GuessBoard({
       }
     }
   };
+
+  const pending = submitGuess.isPending
+    ? challenge.candidates.find((c) => c.id === submitGuess.variables.guessId)
+    : undefined;
+  const tileCount = results[0]?.guess.attributes.length ?? (game === "player" ? 7 : 5);
 
   const formatValue = ({ key, value }: GuessAttribute) => {
     if (value === null || value === undefined || value === "") return "—";
@@ -311,8 +319,22 @@ function GuessBoard({
         </div>
       )}
 
+      {pending && (
+        <div className="space-y-2.5 border-b border-border pb-4" aria-busy="true">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="font-display text-lg font-black text-white uppercase">{pending.name}</span>
+            <span className="font-mono text-xs text-muted-fg">{pending.detail ?? ""}</span>
+          </div>
+          <div className="flex flex-wrap gap-2" aria-hidden="true">
+            {Array.from({ length: tileCount }, (_, i) => (
+              <div key={i} className="h-[66px] min-w-[92px] animate-pulse border border-border bg-card" />
+            ))}
+          </div>
+        </div>
+      )}
+
       {results.length === 0 ? (
-        <p className="text-center font-body text-sm text-fg-dim">{copy.intro}</p>
+        !pending && <p className="text-center font-body text-sm text-fg-dim">{copy.intro}</p>
       ) : (
         <div className="space-y-4">
           {/* Newest guess first, right under the search box. */}
