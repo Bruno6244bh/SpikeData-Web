@@ -120,73 +120,59 @@ export interface BingoLine {
   cells: [number, number][];
 }
 
-// ── Guess Player ───────────────────────────────────────────────────────────
+// ── Guess Player / Guess Org (shared shape) ────────────────────────────────
 
-export interface GuessPlayerCandidate {
-  id: number;
-  ign: string;
-  realName?: string | null;
-}
-
-export interface GuessPlayerDailyResponse {
-  challengeId: string;
-  date: string;
-  hints: {
-    role: string;
-    teamName?: string | null;
-    teamTag?: string | null;
-    country?: string | null;
-    acs?: number | null;
-    kd?: number | null;
-    hs?: number | null;
-    signatureAgent?: string | null;
-    photoUrl?: string | null;
-  };
-  candidates: GuessPlayerCandidate[];
-}
-
-export interface GuessPlayerResultResponse {
-  correct: boolean;
-  revealedPlayer?: {
-    id: number;
-    ign: string;
-    realName?: string | null;
-    country?: string | null;
-    teamTag?: string | null;
-    photoUrl?: string | null;
-  } | null;
-}
-
-// ── Guess Org ──────────────────────────────────────────────────────────────
-
-export interface GuessOrgCandidate {
+export interface GuessCandidate {
   id: number;
   name: string;
-  tag?: string | null;
+  /** Secondary search text: a player's real name or an org's tag. */
+  detail?: string | null;
 }
 
-export interface GuessOrgDailyResponse {
+export interface GuessDailyResponse {
   challengeId: string;
   date: string;
-  hints: {
-    region?: string | null;
-    country?: string | null;
-    rosterHandles: string[];
-    titlesCount: number;
-    logoUrl?: string | null;
-  };
-  candidates: GuessOrgCandidate[];
+  maxTries: number;
+  candidates: GuessCandidate[];
 }
 
-export interface GuessOrgResultResponse {
+export type GuessAttributeKey =
+  | "region"
+  | "country"
+  | "team"
+  | "role"
+  | "regionals"
+  | "masters"
+  | "champions";
+
+/** "higher" / "lower": the answer's number is above / below the guessed one. */
+export type GuessAttributeStatus = "match" | "miss" | "higher" | "lower";
+
+export interface GuessAttribute {
+  key: GuessAttributeKey;
+  value?: string | number | null;
+  status: GuessAttributeStatus;
+}
+
+export interface GuessEntry {
+  id: number;
+  name: string;
+  detail?: string | null;
+  tag?: string | null;
+  attributes: GuessAttribute[];
+}
+
+export interface GuessRevealed {
+  id: number;
+  name: string;
+  detail?: string | null;
+  imageUrl?: string | null;
+}
+
+export interface GuessResultResponse {
   correct: boolean;
-  revealedOrg?: {
-    id: number;
-    name: string;
-    tag?: string | null;
-    region?: string | null;
-    logoUrl?: string | null;
-  } | null;
+  guess: GuessEntry;
+  revealedAnswer?: GuessRevealed | null;
 }
 
 // ── Pick'em ────────────────────────────────────────────────────────────────
