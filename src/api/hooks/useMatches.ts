@@ -82,5 +82,6 @@ export function useMatchDetail(idOrVlr: string | undefined) {
     isStatsLoading: statsQuery.isLoading,
     prediction: predictionQuery.data,
     isPredictionLoading: predictionQuery.isLoading,
+    isPredictionError: predictionQuery.isError,
   };
 }

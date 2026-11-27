@@ -396,6 +396,54 @@ export interface MapPoolComparisonItem {
   predicted_status: string;
 }
 
+export interface PostMatchFactorItem {
+  category: string;
+  title: string;
+  impact: "positive_winner" | "negative_loser" | "neutral" | string;
+  detail: string;
+}
+
+export interface PostMatchPlayerDelta {
+  player_id: number;
+  ign: string;
+  team_id: number | null;
+  team_tag: string | null;
+  pre_match_rating: number;
+  actual_rating: number;
+  rating_delta: number;
+  actual_acs: number;
+  actual_kd: number;
+}
+
+export interface PostMatchMapComparison {
+  map_id: number | null;
+  map_name: string;
+  map_order: number;
+  score_team_a: number;
+  score_team_b: number;
+  actual_winner_team_id: number | null;
+  pre_match_favored_team_id: number | null;
+  team_a_pre_wr: number;
+  team_b_pre_wr: number;
+  was_upset: boolean;
+}
+
+export interface PostMatchAnalysis {
+  is_historical_simulation: boolean;
+  cutoff_date: string | null;
+  actual_winner_team_id: number | null;
+  actual_score_a: number;
+  actual_score_b: number;
+  prediction_correct: boolean;
+  exact_score_correct: boolean;
+  winner_predicted_prob: number;
+  summary: string;
+  key_factors: PostMatchFactorItem[];
+  map_comparisons: PostMatchMapComparison[];
+  top_overperformers: PostMatchPlayerDelta[];
+  top_underperformers: PostMatchPlayerDelta[];
+}
+
 export interface MatchPredictionResponse {
   match_id: number;
   best_of: number;
@@ -413,6 +461,7 @@ export interface MatchPredictionResponse {
   map_pool_comparison: MapPoolComparisonItem[];
   factors: PredictionFactorBreakdown[];
   head_to_head: HeadToHeadSummary;
+  post_match_analysis?: PostMatchAnalysis | null;
 }
 
 export interface TournamentTeamSummary {

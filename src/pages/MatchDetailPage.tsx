@@ -140,7 +140,7 @@ function aggregateSeriesStats(
 
 export default function MatchDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { t, formatDate } = useLanguage();
+  const { t, language, formatDate } = useLanguage();
   const [selectedMapIdx, setSelectedMapIdx] = useState<number>(-1); // -1 = Geral da série
   const [viewOverride, setViewOverride] = useState<"auto" | "predict">("auto");
 
@@ -151,6 +151,7 @@ export default function MatchDetailPage() {
     mapStats,
     prediction,
     isPredictionLoading,
+    isPredictionError,
   } = useMatchDetail(id);
 
   const showPredictionView =
@@ -628,8 +629,159 @@ export default function MatchDetailPage() {
         <div className="flex flex-col gap-7">
           {isPredictionLoading ? (
             <Skeleton className="h-80 w-full" />
+          ) : isPredictionError ? (
+            <Card padding="lg" className="flex items-center gap-3 text-muted-fg">
+              <AlertCircle className="w-5 h-5 text-primary shrink-0" />
+              <p className="font-mono text-xs">
+                {language === "pt"
+                  ? "Não foi possível carregar a predição desta partida."
+                  : "Could not load the prediction for this match."}
+              </p>
+            </Card>
           ) : prediction ? (
             <>
+              {/* Post-match: Prediction vs Actual Result Analysis */}
+              {prediction.post_match_analysis && (
+                <Card
+                  variant={prediction.post_match_analysis.prediction_correct ? "accent" : "default"}
+                  padding="lg"
+                  className="flex flex-col gap-5 border-border"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      {prediction.post_match_analysis.prediction_correct ? (
+                        <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                      ) : (
+                        <AlertCircle className="w-5 h-5 text-amber-400" />
+                      )}
+                      <h2 className="font-display text-xl font-black text-white uppercase tracking-wide">
+                        {language === "pt"
+                          ? "Predição Pré-Jogo × Resultado Real"
+                          : "Pre-Match Prediction vs Actual Result"}
+                      </h2>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="neutral">
+                        {language === "pt" ? "Dados anteriores à partida" : "Pre-match data only"}
+                      </Badge>
+                      <Badge
+                        variant={
+                          prediction.post_match_analysis.prediction_correct ? "accent" : "primary"
+                        }
+                      >
+                        {prediction.post_match_analysis.prediction_correct
+                          ? prediction.post_match_analysis.exact_score_correct
+                            ? language === "pt"
+                              ? "Acertou vencedor e placar"
+                              : "Winner & exact score hit"
+                            : language === "pt"
+                            ? "Acertou vencedor"
+                            : "Winner hit"
+                          : language === "pt"
+                          ? "Zebra / Predição errou"
+                          : "Upset / Prediction missed"}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <p className="font-mono text-xs text-fg-dim">
+                    {prediction.post_match_analysis.summary}
+                  </p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="bg-surface-2 border border-border p-3.5 flex flex-col gap-1">
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-muted-fg">
+                        {language === "pt" ? "Placar Previsto" : "Predicted Score"}
+                      </span>
+                      <span className="font-display text-2xl font-black text-white tabular-nums">
+                        {prediction.predicted_score_a} - {prediction.predicted_score_b}
+                      </span>
+                    </div>
+                    <div className="bg-surface-2 border border-border p-3.5 flex flex-col gap-1">
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-muted-fg">
+                        {language === "pt" ? "Resultado Real" : "Actual Result"}
+                      </span>
+                      <span className="font-display text-2xl font-black text-white tabular-nums">
+                        {prediction.post_match_analysis.actual_score_a} -{" "}
+                        {prediction.post_match_analysis.actual_score_b}
+                      </span>
+                    </div>
+                    <div className="bg-surface-2 border border-border p-3.5 flex flex-col gap-1">
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-muted-fg">
+                        {language === "pt"
+                          ? "Prob. Pré-Jogo do Vencedor"
+                          : "Winner Pre-Match Prob."}
+                      </span>
+                      <span className="font-display text-2xl font-black text-primary tabular-nums">
+                        {prediction.post_match_analysis.winner_predicted_prob}%
+                      </span>
+                    </div>
+                  </div>
+
+                  {prediction.post_match_analysis.key_factors.length > 0 && (
+                    <div className="flex flex-col gap-2.5">
+                      <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-muted-fg">
+                        {language === "pt"
+                          ? "Fatores que explicam o resultado"
+                          : "Key Factors Behind the Outcome"}
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {prediction.post_match_analysis.key_factors.map((kf, idx) => (
+                          <div
+                            key={`${kf.category}-${idx}`}
+                            className="bg-surface-2 border border-border p-3 flex flex-col gap-1"
+                          >
+                            <span className="font-mono text-xs font-bold text-white">
+                              {kf.title}
+                            </span>
+                            <p className="font-mono text-[11px] text-muted-fg leading-relaxed">
+                              {kf.detail}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {prediction.post_match_analysis.map_comparisons.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                      <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-muted-fg">
+                        {language === "pt"
+                          ? "Mapas Jogados vs Expectativa Pré-Jogo"
+                          : "Played Maps vs Pre-Match Expectation"}
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        {prediction.post_match_analysis.map_comparisons.map((mc) => (
+                          <div
+                            key={`${mc.map_order}-${mc.map_name}`}
+                            className="bg-surface-2 border border-border px-3 py-2.5 flex items-center justify-between gap-2"
+                          >
+                            <div className="flex flex-col">
+                              <span className="font-mono text-xs font-bold text-white">
+                                {mc.map_name}
+                              </span>
+                              <span className="font-mono text-[10px] text-muted-fg">
+                                WR pré: {mc.team_a_pre_wr}% vs {mc.team_b_pre_wr}%
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {mc.was_upset && (
+                                <Badge variant="primary">
+                                  {language === "pt" ? "Virada" : "Upset"}
+                                </Badge>
+                              )}
+                              <span className="font-mono text-xs font-bold text-white tabular-nums">
+                                {mc.score_team_a}-{mc.score_team_b}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </Card>
+              )}
+
               {/* Win Probability & Projected Score */}
               <Card variant="accent" padding="lg" className="flex flex-col gap-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
