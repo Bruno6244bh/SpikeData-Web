@@ -21,6 +21,15 @@ export function formatDate(date: string): string {
   });
 }
 
+/** Day/month of an ISO date (YYYY-MM-DD). UTC keeps the day from shifting by timezone. */
+export function formatDayMonth(date: string): string {
+  return new Date(date).toLocaleDateString(getActiveLocale(), {
+    day: "2-digit",
+    month: "2-digit",
+    timeZone: "UTC",
+  });
+}
+
 export function formatRating(val?: number | null): string {
   if (val == null || isNaN(Number(val))) return "—";
   const num = Number(val);
