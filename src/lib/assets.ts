@@ -183,7 +183,7 @@ export function getTeamLogoUrl(logoUrlOrPath: string | null | undefined): string
 }
 
 // Single local silhouette used when a player has photo_url = null ("sem foto")
-const DEFAULT_PLAYER_SILHOUETTE = "/player-silhouette.png";
+export const DEFAULT_PLAYER_SILHOUETTE = "/player-silhouette.png";
 
 /**
  * Resolve a player photo URL. When photoUrlOrPath is null/empty or points to
@@ -202,5 +202,152 @@ export function getPlayerPhotoUrl(photoUrlOrPath: string | null | undefined): st
     return `https://www.vlr.gg${photoUrlOrPath}`;
   }
   return getApiAssetUrl(photoUrlOrPath);
+}
+
+const COUNTRY_NAME_TO_CODE: Record<string, string> = {
+  // Americas
+  "brazil": "br",
+  "brasil": "br",
+  "united states": "us",
+  "usa": "us",
+  "canada": "ca",
+  "argentina": "ar",
+  "chile": "cl",
+  "colombia": "co",
+  "peru": "pe",
+  "mexico": "mx",
+  "uruguay": "uy",
+  "paraguay": "py",
+  "bolivia": "bo",
+  "ecuador": "ec",
+  "venezuela": "ve",
+  "costa rica": "cr",
+  "dominican republic": "do",
+  "puerto rico": "pr",
+  "guatemala": "gt",
+  "panama": "pa",
+  "honduras": "hn",
+  "nicaragua": "ni",
+  "el salvador": "sv",
+  "cuba": "cu",
+  "trinidad and tobago": "tt",
+  // EMEA
+  "united kingdom": "gb",
+  "uk": "gb",
+  "england": "gb-eng",
+  "scotland": "gb-sct",
+  "wales": "gb-wls",
+  "france": "fr",
+  "spain": "es",
+  "portugal": "pt",
+  "germany": "de",
+  "sweden": "se",
+  "finland": "fi",
+  "denmark": "dk",
+  "norway": "no",
+  "netherlands": "nl",
+  "belgium": "be",
+  "italy": "it",
+  "ireland": "ie",
+  "iceland": "is",
+  "poland": "pl",
+  "russia": "ru",
+  "ukraine": "ua",
+  "belarus": "by",
+  "turkey": "tr",
+  "türkiye": "tr",
+  "turkiye": "tr",
+  "estonia": "ee",
+  "latvia": "lv",
+  "lithuania": "lt",
+  "czech republic": "cz",
+  "czechia": "cz",
+  "slovakia": "sk",
+  "slovenia": "si",
+  "hungary": "hu",
+  "romania": "ro",
+  "bulgaria": "bg",
+  "greece": "gr",
+  "croatia": "hr",
+  "serbia": "rs",
+  "bosnia and herzegovina": "ba",
+  "north macedonia": "mk",
+  "albania": "al",
+  "austria": "at",
+  "switzerland": "ch",
+  "georgia": "ge",
+  "armenia": "am",
+  "azerbaijan": "az",
+  "kazakhstan": "kz",
+  "israel": "il",
+  "saudi arabia": "sa",
+  "united arab emirates": "ae",
+  "jordan": "jo",
+  "lebanon": "lb",
+  "egypt": "eg",
+  "morocco": "ma",
+  "tunisia": "tn",
+  "algeria": "dz",
+  "south africa": "za",
+  "nigeria": "ng",
+  "kenya": "ke",
+  "kosovo": "xk",
+  "moldova": "md",
+  "cyprus": "cy",
+  "malta": "mt",
+  "luxembourg": "lu",
+  // Pacific & China
+  "south korea": "kr",
+  "korea": "kr",
+  "japan": "jp",
+  "china": "cn",
+  "china mainland": "cn",
+  "taiwan": "tw",
+  "chinese taipei": "tw",
+  "hong kong": "hk",
+  "macau": "mo",
+  "singapore": "sg",
+  "philippines": "ph",
+  "indonesia": "id",
+  "thailand": "th",
+  "vietnam": "vn",
+  "malaysia": "my",
+  "india": "in",
+  "australia": "au",
+  "new zealand": "nz",
+  "mongolia": "mn",
+  "pakistan": "pk",
+  "bangladesh": "bd",
+  "sri lanka": "lk",
+  "cambodia": "kh",
+  "laos": "la",
+  "myanmar": "mm",
+  "brunei": "bn",
+};
+
+/**
+ * Resolve a player's country name or 2-letter code into a lowercase ISO code
+ * compatible with flagcdn.com. Returns null if unknown/empty.
+ */
+export function getCountryCode(country?: string | null): string | null {
+  if (!country) return null;
+  const trimmed = country.trim();
+  if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
+  if (COUNTRY_NAME_TO_CODE[lower]) {
+    return COUNTRY_NAME_TO_CODE[lower];
+  }
+  if (/^[a-z]{2}$/i.test(trimmed)) {
+    return lower;
+  }
+  return null;
+}
+
+/**
+ * Resolve a flag image URL (flagcdn.com) for a country name or ISO code.
+ */
+export function getCountryFlagUrl(country?: string | null): string | null {
+  const code = getCountryCode(country);
+  return code ? `https://flagcdn.com/w80/${code}.png` : null;
 }
 

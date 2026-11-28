@@ -2,11 +2,16 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight, RefreshCw } from "lucide-react";
 import { usePlayerOfTheWeek } from "@/api/hooks/useStats";
-import { getApiAssetUrl } from "@/api/types";
 import Skeleton from "@/components/ui/Skeleton";
 import Button from "@/components/ui/Button";
 import { useLanguage } from "@/context/LanguageContext";
-import { getTeamLogoUrl } from "@/lib/assets";
+import {
+  DEFAULT_PLAYER_SILHOUETTE,
+  getCountryCode,
+  getCountryFlagUrl,
+  getPlayerPhotoUrl,
+  getTeamLogoUrl,
+} from "@/lib/assets";
 import { formatDayMonth, formatPercent, formatRating } from "@/lib/formatters";
 
 export default function PlayerOfTheWeek() {
@@ -14,6 +19,7 @@ export default function PlayerOfTheWeek() {
   const { data, isLoading, isError, refetch } = usePlayerOfTheWeek();
   const [logoError, setLogoError] = useState(false);
   const [photoError, setPhotoError] = useState(false);
+  const [flagError, setFlagError] = useState(false);
 
   if (isLoading) {
     return (
@@ -60,9 +66,12 @@ export default function PlayerOfTheWeek() {
 
   const p = data.player;
   const playerName = p.ign || p.name || t.playerOfWeek.defaultPlayer;
-  const playerPhotoUrl = p.photo_url ? getApiAssetUrl(p.photo_url) : "";
+  const resolvedPhotoUrl = getPlayerPhotoUrl(p.photo_url);
+  const hasRealPhoto = !photoError && resolvedPhotoUrl !== DEFAULT_PLAYER_SILHOUETTE;
   const team = data.team;
   const teamLogo = getTeamLogoUrl(team?.logo_url || team?.logo_path);
+  const countryCode = getCountryCode(p.country);
+  const countryFlagUrl = getCountryFlagUrl(p.country);
   const stats = data.stats;
   const ratingValue = stats?.avg_rating_3 ?? stats?.avg_rating ?? stats?.regularized_rating_3;
   const formattedRating = formatRating(ratingValue);
@@ -87,9 +96,9 @@ export default function PlayerOfTheWeek() {
     <div className="clip-card bg-card border border-border-red overflow-hidden relative">
       {/* Background photo */}
       <div className="relative h-40 overflow-hidden">
-        {playerPhotoUrl && !photoError ? (
+        {hasRealPhoto ? (
           <img
-            src={playerPhotoUrl}
+            src={resolvedPhotoUrl}
             alt={playerName}
             loading="lazy"
             onError={() => setPhotoError(true)}
@@ -97,7 +106,11 @@ export default function PlayerOfTheWeek() {
           />
         ) : (
           <div className="w-full h-full bg-card-alt flex items-center justify-center">
-            <span className="font-display text-4xl font-extrabold text-muted-fg">{playerName.charAt(0)}</span>
+            <img
+              src={DEFAULT_PLAYER_SILHOUETTE}
+              alt={playerName}
+              className="h-full w-auto object-contain pt-3 opacity-25 select-none"
+            />
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-card" />
@@ -118,7 +131,7 @@ export default function PlayerOfTheWeek() {
         {/* Name overlay */}
         <Link
           to={`/players/${p.vlr_id || p.id}`}
-          className="absolute bottom-3.5 left-3.5 max-w-[210px] group/player no-underline z-10"
+          className="absolute bottom-3.5 left-3.5 max-w-[calc(100%-8.5rem)] sm:max-w-[210px] group/player no-underline z-10"
           title={t.playerOfWeek.viewProfileHint}
         >
           <div className="font-display text-[26px] font-extrabold text-white leading-none tracking-[0.02em] truncate group-hover/player:text-primary transition-colors flex items-center gap-1">
@@ -130,23 +143,47 @@ export default function PlayerOfTheWeek() {
           </div>
         </Link>
 
-        {/* Org Logo */}
-        {team && (
-          <div
-            className="absolute bottom-3 right-3.5 w-12 h-12 rounded-full bg-black/40 border border-white/10 backdrop-blur-xs flex items-center justify-center p-2 shadow-lg overflow-hidden"
-            title={team.name}
-          >
-            {teamLogo && !logoError ? (
-              <img
-                src={teamLogo}
-                alt={team.name}
-                className="w-full h-full object-contain filter drop-shadow"
-                onError={() => setLogoError(true)}
-              />
-            ) : (
-              <span className="font-display font-extrabold text-[12px] text-white/80 tracking-wider">
-                {team.tag || team.name.slice(0, 3).toUpperCase()}
-              </span>
+        {/* Nationality Flag & Org Logo */}
+        {(p.country || team) && (
+          <div className="absolute bottom-3 right-3.5 flex items-center gap-2">
+            {p.country && (
+              <div
+                className="w-12 h-12 rounded-full bg-black/40 border border-white/10 backdrop-blur-xs flex items-center justify-center shadow-lg overflow-hidden"
+                title={p.country}
+              >
+                {countryFlagUrl && !flagError ? (
+                  <img
+                    src={countryFlagUrl}
+                    alt={p.country}
+                    className="w-full h-full object-cover"
+                    onError={() => setFlagError(true)}
+                  />
+                ) : (
+                  <span className="font-display font-extrabold text-[12px] text-white/80 tracking-wider uppercase">
+                    {countryCode || p.country.slice(0, 2)}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {team && (
+              <div
+                className="w-12 h-12 rounded-full bg-black/40 border border-white/10 backdrop-blur-xs flex items-center justify-center p-2 shadow-lg overflow-hidden"
+                title={team.name}
+              >
+                {teamLogo && !logoError ? (
+                  <img
+                    src={teamLogo}
+                    alt={team.name}
+                    className="w-full h-full object-contain filter drop-shadow"
+                    onError={() => setLogoError(true)}
+                  />
+                ) : (
+                  <span className="font-display font-extrabold text-[12px] text-white/80 tracking-wider">
+                    {team.tag || team.name.slice(0, 3).toUpperCase()}
+                  </span>
+                )}
+              </div>
             )}
           </div>
         )}

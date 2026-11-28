@@ -119,7 +119,7 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
     });
   }
 
-  const displayedMatches = tabMatches.slice(0, 5);
+  const displayedMatches = tabMatches.slice(0, 3);
   const fullModalMatches = tabMatches.length > 0 ? tabMatches : schedule.slice(0, 20);
 
   const handleMatchClick = (match: MatchResponse) => {
@@ -214,9 +214,12 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
               const isCompleted = isMatchCompleted(match);
               const time = formatMatchTime(match.scheduled_at, language);
               const dateStr = formatShortDate(match.scheduled_at || match.completed_at, language);
-              const teamAName = match.team_a?.tag || match.team_a?.name || "TBD";
-              const teamBName = match.team_b?.tag || match.team_b?.name || "TBD";
+              const teamAName = match.team_a?.name || match.team_a?.tag || "TBD";
+              const teamBName = match.team_b?.name || match.team_b?.tag || "TBD";
               const tournamentLabel = match.tournament?.name || match.tournament_name || "VCT";
+              const tournamentLogoUrl = match.tournament?.logo_url
+                ? getTeamLogoUrl(match.tournament.logo_url)
+                : "";
               const stageLabel = match.stage?.name || match.stage_name;
 
               const isTeamAWinner = match.winner_team_id === match.team_a?.id && match.team_a?.id != null;
@@ -227,8 +230,8 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
                   key={match.id}
                   type="button"
                   onClick={() => handleMatchClick(match)}
-                  title={`${teamAName} vs ${teamBName} - ${tournamentLabel}`}
-                  className={`flex flex-col justify-center gap-1 px-4 py-2 flex-1 min-w-[215px] max-w-[260px] text-left cursor-pointer transition-colors duration-150 group select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  title={`${teamAName} vs ${teamBName} - ${tournamentLabel}${stageLabel ? ` (${stageLabel})` : ""}`}
+                  className={`flex flex-col justify-center gap-1 px-4 py-2.5 flex-1 min-w-[300px] text-left cursor-pointer transition-colors duration-150 group select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     isLive
                       ? "bg-primary/10 border-b-2 border-b-primary hover:bg-primary/15"
                       : "hover:bg-white/5"
@@ -253,9 +256,19 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
                       </span>
                     )}
 
-                    <span className="font-mono text-xs text-muted-fg truncate max-w-[95px]" title={tournamentLabel}>
-                      {stageLabel || tournamentLabel}
-                    </span>
+                    <div className="flex items-center justify-end gap-1.5 min-w-0 flex-1" title={tournamentLabel}>
+                      {tournamentLogoUrl && (
+                        <img
+                          src={tournamentLogoUrl}
+                          alt={match.tournament?.region || tournamentLabel}
+                          className="w-3.5 h-3.5 object-contain flex-shrink-0 opacity-85 group-hover:opacity-100 transition-opacity"
+                          loading="lazy"
+                        />
+                      )}
+                      <span className="font-mono text-xs text-muted-fg truncate">
+                        {tournamentLabel}
+                      </span>
+                    </div>
                   </div>
 
                   {/* Teams and score */}
@@ -276,11 +289,21 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
                       </span>
                     </div>
 
-                    {isCompleted ? (
-                      <div className="font-mono text-xs font-bold px-1.5 py-0.5 bg-white/8 rounded text-primary flex-shrink-0 tabular-nums">
-                        <span className={isTeamAWinner ? "text-white" : "text-muted-fg"}>{match.score_team_a}</span>
+                    {isCompleted || isLive ? (
+                      <div
+                        className={`font-mono text-xs font-bold px-1.5 py-0.5 rounded flex-shrink-0 tabular-nums ${
+                          isLive
+                            ? "bg-primary/15 border border-primary/30 text-white"
+                            : "bg-white/8 text-primary"
+                        }`}
+                      >
+                        <span className={isLive || isTeamAWinner ? "text-white" : "text-muted-fg"}>
+                          {match.score_team_a}
+                        </span>
                         <span className="mx-1 text-muted-fg">-</span>
-                        <span className={isTeamBWinner ? "text-white" : "text-muted-fg"}>{match.score_team_b}</span>
+                        <span className={isLive || isTeamBWinner ? "text-white" : "text-muted-fg"}>
+                          {match.score_team_b}
+                        </span>
                       </div>
                     ) : (
                       <span className="font-mono text-xs text-muted-fg font-semibold flex-shrink-0 px-1">
@@ -484,6 +507,9 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
                 const teamATag = m.team_a?.tag || m.team_a?.name || "TBD";
                 const teamBTag = m.team_b?.tag || m.team_b?.name || "TBD";
                 const tournamentLabel = m.tournament?.name || m.tournament_name || "VCT";
+                const tournamentLogoUrl = m.tournament?.logo_url
+                  ? getTeamLogoUrl(m.tournament.logo_url)
+                  : "";
                 const time = formatMatchTime(m.scheduled_at, language);
                 const dateStr = formatShortDate(m.scheduled_at || m.completed_at, language);
 
@@ -505,14 +531,22 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
                         {teamATag}
                       </span>
                       <span className="font-mono text-xs text-muted-fg">
-                        {isCompleted ? `${m.score_team_a} - ${m.score_team_b}` : "vs"}
+                        {isCompleted || isLive ? `${m.score_team_a} - ${m.score_team_b}` : "vs"}
                       </span>
                       <span className="font-display text-sm font-bold text-white uppercase">
                         {teamBTag}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-3 font-mono text-xs text-muted-fg">
+                    <div className="flex items-center gap-2 font-mono text-xs text-muted-fg">
+                      {tournamentLogoUrl && (
+                        <img
+                          src={tournamentLogoUrl}
+                          alt={m.tournament?.region || tournamentLabel}
+                          className="w-3.5 h-3.5 object-contain flex-shrink-0 opacity-85"
+                          loading="lazy"
+                        />
+                      )}
                       <span className="truncate max-w-[180px]">{tournamentLabel}</span>
                       <span className="text-primary font-bold">BO{m.best_of || 3}</span>
                     </div>
