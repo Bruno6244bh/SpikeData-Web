@@ -175,31 +175,24 @@ export interface GuessResultResponse {
   revealedAnswer?: GuessRevealed | null;
 }
 
-// ── Pick'em ────────────────────────────────────────────────────────────────
 
-export interface PickemTeam {
   id: number;
   name: string;
   tag?: string | null;
   logoUrl?: string | null;
 }
 
-export interface PickemMatch {
   id: number;
   tournamentName?: string | null;
   stageName?: string | null;
   status: string;
   bestOf: number;
   scheduledAt?: string | null;
-  teamA?: PickemTeam | null;
-  teamB?: PickemTeam | null;
   scoreTeamA: number;
   scoreTeamB: number;
   winnerTeamId?: number | null;
 }
 
-export interface PickemMatchesResponse {
-  matches: PickemMatch[];
 }
 
 // ── Fantasy ────────────────────────────────────────────────────────────────
@@ -230,3 +223,37 @@ export interface GuessCareerDailyResponse {
 export interface GuessCareerHints {
 export interface GuessCareerResultResponse {
   hints: GuessCareerHints;
+// ── Pick'em ────────────────────────────────────────────────────────────────
+export interface PickemTeam {
+export interface PickemMatch {
+  teamA?: PickemTeam | null;
+  teamB?: PickemTeam | null;
+export interface PickemMatchesResponse {
+  matches: PickemMatch[];
+export interface PickemTournamentSummary {
+export interface PickemTournamentsResponse {
+  tournaments: PickemTournamentSummary[];
+export interface PickemStage {
+export interface PickemGroupStanding {
+export interface PickemGroup {
+  standings: PickemGroupStanding[];
+export type PickemLockReason =
+export interface PickemMatchDetail {
+  teamA?: PickemTeam | null;
+  teamB?: PickemTeam | null;
+  lockReason?: PickemLockReason;
+export interface PickemTournamentDetailResponse {
+  stages: PickemStage[];
+  groups: PickemGroup[];
+  matches: PickemMatchDetail[];
+export interface PickemPickSaveRequest {
+export interface PickemUserPick {
+export interface PickemMyPicksResponse {
+  picks: PickemUserPick[];
+export interface PickemLeaderboardEntry {
+export interface PickemLeaderboardResponse {
+  entries: PickemLeaderboardEntry[];
+export interface PickemLeague {
+export interface PickemMyLeagueResponse {
+  league?: PickemLeague | null;
+  leaderboard: PickemLeaderboardEntry[];

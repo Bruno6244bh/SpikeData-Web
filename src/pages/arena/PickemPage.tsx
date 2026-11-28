@@ -1,83 +1,166 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, ListChecks, Lock, RefreshCw, WifiOff } from "lucide-react";
-import { usePickemMatches } from "@/api/hooks/useArena";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  GitBranch,
+  Layers,
+  ListChecks,
+  LogIn,
+  RefreshCw,
+  Shield,
+  Sparkles,
+  Trophy,
+  Users,
+} from "lucide-react";
+import {
+  usePickemLeaderboard,
+  usePickemMyPicks,
+  usePickemTournamentDetail,
+  usePickemTournaments,
+  useSavePickemPick,
+} from "@/api/hooks/useArena";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { getTeamLogoUrl } from "@/lib/assets";
+import AssetImage from "@/components/ui/AssetImage";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import RulesDisclosure from "@/components/arena/RulesDisclosure";
+import PickemBracketView from "@/components/arena/pickem/PickemBracketView";
+import PickemGroupStageView from "@/components/arena/pickem/PickemGroupStageView";
+import PickemLeaguesPanel from "@/components/arena/pickem/PickemLeaguesPanel";
+import PickemScoreButtons from "@/components/arena/pickem/PickemScoreButtons";
+import type { PickemUserPick } from "@/types/arena";
 
-const STORAGE_KEY = "spikedata_pickem_picks_v1";
-
-function loadPicks(): Record<number, number> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
+type PickemTab = "play" | "leaderboard" | "leagues";
 
 export default function PickemPage() {
   const { t } = useLanguage();
   const s = t.arena.subpages;
-  const { data, isLoading, isError, refetch } = usePickemMatches();
-  const [picks, setPicks] = useState<Record<number, number>>(() => loadPicks());
-  const [savedToast, setSavedToast] = useState(false);
-  const saveTimerRef = useRef<number | null>(null);
+  const { isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth();
+
+  const {
+    data: tournamentsData,
+    isLoading: tournamentsLoading,
+    isError: tournamentsError,
+    refetch: refetchTournaments,
+  } = usePickemTournaments();
+
+  const tournaments = useMemo(
+    () => tournamentsData?.tournaments ?? [],
+    [tournamentsData?.tournaments]
+  );
+
+  const [selectedTournamentId, setSelectedTournamentId] = useState<number | null>(null);
+  const [selectedStageId, setSelectedStageId] = useState<number | null>(null);
+  const [tab, setTab] = useState<PickemTab>("play");
+  const [lbScope, setLbScope] = useState<"global" | "tournament">("global");
+  const [savingMatchId, setSavingMatchId] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
 
-  const matches = useMemo(() => data?.matches ?? [], [data?.matches]);
-
-  const stats = useMemo(() => {
-    let correct = 0;
-    let totalPicked = 0;
-    for (const m of matches) {
-      const pickedTeamId = picks[m.id];
-      if (!pickedTeamId) continue;
-      totalPicked++;
-      if (m.status === "completed" && m.winnerTeamId === pickedTeamId) {
-        correct++;
-      }
+  useEffect(() => {
+    if (tournaments.length === 0) return;
+    if (selectedTournamentId === null || !tournaments.some((item) => item.id === selectedTournamentId)) {
+      setSelectedTournamentId(tournaments[0].id);
     }
-    return { correct, totalPicked };
-  }, [matches, picks]);
+  }, [tournaments, selectedTournamentId]);
 
-  const handlePick = (matchId: number, teamId: number, status: string) => {
-    if (status === "completed") return;
-    setPicks((prev) => {
-      const next = { ...prev, [matchId]: teamId };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-        setSavedToast(true);
-        if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = window.setTimeout(() => setSavedToast(false), 2200);
-      } catch {
-        // ignore storage quota errors
-      }
-      return next;
-    });
+  const {
+    data: detail,
+    isLoading: detailLoading,
+    isError: detailError,
+    refetch: refetchDetail,
+  } = usePickemTournamentDetail(selectedTournamentId);
+
+  const { data: myPicksData } = usePickemMyPicks(selectedTournamentId, isAuthenticated);
+  const savePickMutation = useSavePickemPick(selectedTournamentId);
+
+  const { data: leaderboardData, isLoading: leaderboardLoading } = usePickemLeaderboard(
+    lbScope === "tournament" ? selectedTournamentId : null
+  );
+
+  useEffect(() => {
+    if (!detail?.stages?.length) {
+      setSelectedStageId(null);
+      return;
+    }
+    const active = detail.stages.find((st) => st.isActivePhase) ?? detail.stages[0];
+    setSelectedStageId(active.id);
+  }, [detail?.id, detail?.stages]);
+
+  const picksByMatchId = useMemo(() => {
+    const map = new Map<number, PickemUserPick>();
+    for (const p of myPicksData?.picks ?? []) {
+      map.set(p.matchId, p);
+    }
+    return map;
+  }, [myPicksData?.picks]);
+
+  const selectedStage = useMemo(() => {
+    if (!detail?.stages?.length) return null;
+    return detail.stages.find((st) => st.id === selectedStageId) ?? detail.stages[0];
+  }, [detail?.stages, selectedStageId]);
+
+  const stageMatches = useMemo(() => {
+    if (!detail?.matches || !selectedStage) return [];
+    return detail.matches.filter((m) => m.stageId === selectedStage.id);
+  }, [detail?.matches, selectedStage]);
+
+  const stageGroups = useMemo(() => {
+    if (!detail?.groups || !selectedStage) return [];
+    const direct = detail.groups.filter((g) => g.stageId === selectedStage.id);
+    if (direct.length > 0) return direct;
+    // Consolidated groups may attach via groupId on stageMatches
+    const groupIdsInStage = new Set(
+      stageMatches.map((m) => m.groupId).filter((id): id is number => id != null)
+    );
+    return detail.groups.filter((g) => groupIdsInStage.has(g.id));
+  }, [detail?.groups, selectedStage, stageMatches]);
+
+  const ungroupedStageMatches = useMemo(() => {
+    if (!selectedStage || selectedStage.isPlayoffs) return [];
+    return stageMatches.filter((m) => m.groupId == null);
+  }, [selectedStage, stageMatches]);
+
+  const showFeedback = (type: "ok" | "err", msg: string) => {
+    setFeedback({ type, msg });
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setFeedback(null), 2600);
+  };
+
+  const handleSelectScore = async (matchId: number, scoreA: number, scoreB: number) => {
+    if (!isAuthenticated) {
+      openAuthModal("login");
+      return;
+    }
+    setSavingMatchId(matchId);
+    try {
+      await savePickMutation.mutateAsync({
+        matchId,
+        payload: { predictedScoreA: scoreA, predictedScoreB: scoreB },
+      });
+      showFeedback("ok", `Palpite ${scoreA}-${scoreB} salvo na sua conta!`);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
+        "Não foi possível salvar este palpite.";
+      showFeedback("err", msg);
+    } finally {
+      setSavingMatchId(null);
+    }
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 fade-in">
-      {data?.isFallback && (
-        <div className="clip-badge flex flex-wrap items-center justify-between gap-2 border border-amber-500/50 bg-amber-950/30 px-3.5 py-2 font-mono text-xs text-amber-200">
-          <span className="inline-flex items-center gap-2">
-            <WifiOff className="w-3.5 h-3.5 text-amber-400" />
-            {t.common.offlineFallbackBanner}
-          </span>
-          <Button variant="secondary" size="sm" onClick={() => refetch()}>
-            <RefreshCw className="w-3 h-3" /> {t.common.reconnect}
-          </Button>
-        </div>
-      )}
-
+    <div className="max-w-7xl mx-auto space-y-6 fade-in">
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-3">
           <Link
@@ -98,103 +181,405 @@ export default function PickemPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-4 font-mono text-xs">
-          {savedToast && (
+        <div className="flex flex-wrap items-center gap-4 font-mono text-xs">
+          {feedback && (
             <span
               role="status"
-              className="clip-badge inline-flex items-center gap-1 bg-accent-dim border border-accent/40 px-2.5 py-1 text-accent font-bold fade-in"
+              className={`clip-badge inline-flex items-center gap-1.5 border px-2.5 py-1 font-bold fade-in ${
+                feedback.type === "ok"
+                  ? "bg-accent-dim border-accent/40 text-accent"
+                  : "bg-red-950/60 border-red-500/50 text-red-300"
+              }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              {t.common.savedLocally}
+              {feedback.msg}
             </span>
           )}
           <div>
-            {s.pickemPicks}: <strong className="text-white">{stats.totalPicked}</strong>
+            {s.pickemPicks}: <strong className="text-white">{myPicksData?.totalPicks ?? 0}</strong>
           </div>
           <div>
-            {s.pickemHits}: <strong className="text-accent">{stats.correct}</strong>
+            {s.pickemHits}: <strong className="text-accent">{myPicksData?.winnerHits ?? 0}</strong>
+          </div>
+          <div>
+            {s.pickemExactHits}:{" "}
+            <strong className="text-amber-300">{myPicksData?.exactScoreHits ?? 0}</strong>
+          </div>
+          <div>
+            {s.pickemPoints}:{" "}
+            <strong className="text-primary text-sm">{myPicksData?.totalPoints ?? 0}</strong>
           </div>
         </div>
       </div>
 
-      {isLoading && (
-        <div className="py-16 text-center font-mono text-xs uppercase text-muted-fg">
-          {s.loadingMatches}
+      {/* Auth Gate Banner */}
+      {!authLoading && !isAuthenticated && (
+        <Card
+          padding="md"
+          className="border-primary/40 bg-primary/10 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="space-y-0.5">
+            <div className="font-display text-sm font-black uppercase text-white">
+              Entre na sua conta para jogar o Pick&apos;em
+            </div>
+            <p className="font-mono text-xs text-fg-dim">
+              Você precisa estar logado para registrar placares da próxima fase e pontuar no ranking.
+            </p>
+          </div>
+          <Button variant="primary" size="sm" onClick={() => openAuthModal("login")}>
+            <LogIn className="w-3.5 h-3.5" /> Entrar / Criar conta
+          </Button>
+        </Card>
+      )}
+
+      <RulesDisclosure title={s.howToPlayTitle} rules={[s.pickemRule1, s.pickemRule2]} />
+
+      {/* Tournament Selector */}
+      {tournamentsLoading && (
+        <div className="py-12 text-center font-mono text-xs uppercase text-muted-fg">
+          Carregando campeonatos...
         </div>
       )}
 
-      <RulesDisclosure
-        title={s.howToPlayTitle}
-        rules={[s.pickemRule1, s.pickemRule2]}
-      />
-
-      {isError && (
-        <div className="py-12 text-center space-y-3" role="alert">
+      {tournamentsError && (
+        <div className="py-10 text-center space-y-3" role="alert">
           <p className="font-mono text-xs uppercase text-primary">{s.noMatchesError}</p>
-          <Button variant="primary" size="sm" onClick={() => refetch()}>
+          <Button variant="primary" size="sm" onClick={() => refetchTournaments()}>
             <RefreshCw className="w-3.5 h-3.5" /> {t.common.retry}
           </Button>
         </div>
       )}
 
-      <div className="space-y-3">
-        {matches.map((m) => {
-          const pickedId = picks[m.id];
-          const locked = m.status === "completed";
-          return (
-            <Card key={m.id} padding="md" className="bg-card/70 space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono uppercase text-muted-fg">
-                <span>
-                  {m.tournamentName ?? "VCT"} {m.stageName ? `· ${m.stageName}` : ""} · BO{m.bestOf}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  {locked && <Lock className="w-3 h-3" />}
-                  {m.status}
-                </span>
-              </div>
+      {tournaments.length > 0 && (
+        <div className="space-y-2">
+          <div className="font-mono text-[11px] uppercase tracking-wider text-muted-fg">
+            Campeonatos ({tournaments.length})
+          </div>
+          <div className="flex gap-2.5 overflow-x-auto pb-2">
+            {tournaments.map((trn) => {
+              const isSelected = trn.id === selectedTournamentId;
+              const statusBadge =
+                trn.status === "ongoing"
+                  ? "bg-primary/20 text-primary border-primary/40"
+                  : trn.status === "upcoming"
+                  ? "bg-accent/15 text-accent border-accent/40"
+                  : "bg-white/5 text-muted-fg border-white/10";
+              const statusLabel =
+                trn.status === "ongoing"
+                  ? "EM ANDAMENTO"
+                  : trn.status === "upcoming"
+                  ? "PRÓXIMO"
+                  : "ENCERRADO";
 
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                {[m.teamA, m.teamB].map((team, idx) => {
-                  if (!team) return <div key={idx} />;
-                  const isPicked = pickedId === team.id;
-                  const isWinner = locked && m.winnerTeamId === team.id;
-                  return (
-                    <Fragment key={team.id}>
-                      {idx === 1 && (
-                        <span className="font-display text-xs font-bold text-muted-fg">
-                          {locked ? `${m.scoreTeamA} : ${m.scoreTeamB}` : "VS"}
-                        </span>
-                      )}
+              return (
+                <button
+                  key={trn.id}
+                  type="button"
+                  onClick={() => setSelectedTournamentId(trn.id)}
+                  className={`min-w-[230px] max-w-[260px] shrink-0 text-left border p-3 transition-colors cursor-pointer ${
+                    isSelected
+                      ? "border-primary bg-primary/15"
+                      : "border-border bg-card/70 hover:border-white/30"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className={`px-1.5 py-0.5 border font-mono text-[9px] font-bold uppercase ${statusBadge}`}>
+                      {statusLabel}
+                    </span>
+                    <span className="font-mono text-[10px] text-muted-fg uppercase">
+                      {trn.region} · {trn.year}
+                    </span>
+                  </div>
+                  <div className="font-display text-sm font-black text-white uppercase truncate">
+                    {trn.name}
+                  </div>
+                  <div className="mt-1 font-mono text-[10px] text-muted-fg truncate">
+                    {trn.openMatchesCount > 0
+                      ? `${trn.openMatchesCount} partida(s) aberta(s)`
+                      : trn.activeStageName || `${trn.completedMatchesCount}/${trn.matchesCount} concluídas`}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Main Mode Tabs */}
+      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-border pb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant={tab === "play" ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => setTab("play")}
+          >
+            <GitBranch className="w-3.5 h-3.5" /> Chaves & Grupos
+          </Button>
+          <Button
+            variant={tab === "leaderboard" ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => setTab("leaderboard")}
+          >
+            <Trophy className="w-3.5 h-3.5" /> Ranking Global
+          </Button>
+          <Button
+            variant={tab === "leagues" ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => setTab("leagues")}
+          >
+            <Users className="w-3.5 h-3.5" /> Ligas Privadas
+          </Button>
+        </div>
+
+        {detail?.activeStageName && tab === "play" && (
+          <div className="inline-flex items-center gap-1.5 font-mono text-xs text-fg-dim">
+            <Sparkles className="w-3.5 h-3.5 text-primary" />
+            Próxima fase ativa:{" "}
+            <strong className="text-white uppercase">{detail.activeStageName}</strong>
+          </div>
+        )}
+      </div>
+
+      {/* Play Tab */}
+      {tab === "play" && selectedTournamentId !== null && (
+        <>
+          {detailLoading && (
+            <div className="py-12 text-center font-mono text-xs uppercase text-muted-fg">
+              {s.loadingMatches}
+            </div>
+          )}
+
+          {detailError && (
+            <div className="py-10 text-center space-y-3" role="alert">
+              <p className="font-mono text-xs uppercase text-primary">{s.noMatchesError}</p>
+              <Button variant="primary" size="sm" onClick={() => refetchDetail()}>
+                <RefreshCw className="w-3.5 h-3.5" /> {t.common.retry}
+              </Button>
+            </div>
+          )}
+
+          {detail && (
+            <div className="space-y-5">
+              {/* Stage Selector */}
+              {detail.stages.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {detail.stages.map((st) => {
+                    const isActive = st.id === selectedStage?.id;
+                    return (
                       <button
+                        key={st.id}
                         type="button"
-                        disabled={locked}
-                        onClick={() => handlePick(m.id, team.id, m.status)}
-                        className={`flex items-center justify-between gap-2 border px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                          isPicked
-                            ? "border-primary bg-primary/15 text-white"
-                            : "border-border bg-background/50 text-fg-dim hover:border-border-red"
-                        } ${locked ? "cursor-default" : "cursor-pointer"}`}
+                        onClick={() => setSelectedStageId(st.id)}
+                        className={`inline-flex items-center gap-2 px-3 py-1.5 border font-display text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer ${
+                          isActive
+                            ? "border-primary bg-primary text-white"
+                            : "border-border bg-card text-fg-dim hover:text-white hover:border-white/30"
+                        }`}
                       >
-                        <div className="min-w-0">
-                          <div className="font-display text-base font-extrabold uppercase truncate">
-                            {team.tag || team.name}
-                          </div>
-                          <div className="font-mono text-xs text-muted-fg truncate">
-                            {team.name}
-                          </div>
-                        </div>
-                        {isWinner && (
-                          <CheckCircle2 className="w-4 h-4 text-accent shrink-0" />
+                        <Layers className="w-3.5 h-3.5" />
+                        {st.name}
+                        {st.isActivePhase && (
+                          <span
+                            className={`px-1 py-0.2 font-mono text-[9px] font-bold ${
+                              isActive
+                                ? "bg-black/30 text-white"
+                                : "bg-primary/20 text-primary border border-primary/40"
+                            }`}
+                          >
+                            ABERTA
+                          </span>
                         )}
                       </button>
-                    </Fragment>
-                  );
-                })}
-              </div>
-            </Card>
-          );
-        })}
-      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Group Stage View (Standings + Matches) */}
+              {stageGroups.length > 0 && (
+                <PickemGroupStageView
+                  groups={stageGroups}
+                  matches={stageMatches}
+                  picksByMatchId={picksByMatchId}
+                  isAuthenticated={isAuthenticated}
+                  savingMatchId={savingMatchId}
+                  onSelectScore={handleSelectScore}
+                  onRequireAuth={() => openAuthModal("login")}
+                />
+              )}
+
+              {/* Playoffs / Bracket View */}
+              {selectedStage?.isPlayoffs && (
+                <PickemBracketView
+                  matches={stageMatches}
+                  picksByMatchId={picksByMatchId}
+                  isAuthenticated={isAuthenticated}
+                  savingMatchId={savingMatchId}
+                  onSelectScore={handleSelectScore}
+                  onRequireAuth={() => openAuthModal("login")}
+                />
+              )}
+
+              {/* Fallback / Ungrouped matches in non-playoff stages */}
+              {!selectedStage?.isPlayoffs && ungroupedStageMatches.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {ungroupedStageMatches.map((m) => {
+                    const pick = picksByMatchId.get(m.id);
+                    const isCompleted = m.status === "completed";
+                    return (
+                      <Card key={m.id} padding="md" className="bg-card/70 space-y-2.5">
+                        <div className="flex items-center justify-between font-mono text-[10px] text-muted-fg uppercase">
+                          <span>{m.roundName || m.stageName || `MD${m.bestOf}`}</span>
+                          <span>{isCompleted ? `${m.scoreTeamA} : ${m.scoreTeamB}` : `MD${m.bestOf}`}</span>
+                        </div>
+                        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-6 h-6 bg-background border border-white/10 p-0.5 flex items-center justify-center shrink-0">
+                              {m.teamA?.logoUrl ? (
+                                <AssetImage
+                                  src={getTeamLogoUrl(m.teamA.logoUrl)}
+                                  alt={m.teamA.name}
+                                  fallbackLabel={m.teamA.tag || "TBD"}
+                                  className="w-full h-full object-contain"
+                                />
+                              ) : (
+                                <Shield className="w-3 h-3 text-muted-fg" />
+                              )}
+                            </div>
+                            <span className="font-display text-sm font-extrabold text-white uppercase truncate">
+                              {m.teamA?.tag || m.teamA?.name || "TBD"}
+                            </span>
+                          </div>
+                          <span className="font-mono text-xs text-muted-fg">VS</span>
+                          <div className="flex items-center justify-end gap-2 min-w-0">
+                            <span className="font-display text-sm font-extrabold text-white uppercase truncate text-right">
+                              {m.teamB?.tag || m.teamB?.name || "TBD"}
+                            </span>
+                            <div className="w-6 h-6 bg-background border border-white/10 p-0.5 flex items-center justify-center shrink-0">
+                              {m.teamB?.logoUrl ? (
+                                <AssetImage
+                                  src={getTeamLogoUrl(m.teamB.logoUrl)}
+                                  alt={m.teamB.name}
+                                  fallbackLabel={m.teamB.tag || "TBD"}
+                                  className="w-full h-full object-contain"
+                                />
+                              ) : (
+                                <Shield className="w-3 h-3 text-muted-fg" />
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <PickemScoreButtons
+                          match={m}
+                          pick={pick}
+                          isAuthenticated={isAuthenticated}
+                          isSaving={savingMatchId === m.id}
+                          onSelectScore={handleSelectScore}
+                          onRequireAuth={() => openAuthModal("login")}
+                        />
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+
+              {stageMatches.length === 0 && (
+                <Card padding="lg" className="text-center font-mono text-xs text-muted-fg uppercase">
+                  Nenhuma partida cadastrada nesta fase ainda.
+                </Card>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Leaderboard Tab */}
+      {tab === "leaderboard" && (
+        <Card padding="none" className="overflow-hidden border border-border bg-card/70">
+          <div className="px-4 py-3 bg-card-alt/90 border-b border-border flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-amber-400" />
+              <h2 className="font-display text-base font-black text-white uppercase">
+                Ranking Pick&apos;em
+              </h2>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant={lbScope === "global" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => setLbScope("global")}
+              >
+                Global
+              </Button>
+              {selectedTournamentId !== null && (
+                <Button
+                  variant={lbScope === "tournament" ? "primary" : "secondary"}
+                  size="sm"
+                  onClick={() => setLbScope("tournament")}
+                >
+                  Este Torneio
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {leaderboardLoading ? (
+            <div className="py-12 text-center font-mono text-xs uppercase text-muted-fg">
+              Carregando ranking...
+            </div>
+          ) : !leaderboardData?.entries?.length ? (
+            <div className="py-12 text-center font-mono text-xs uppercase text-muted-fg">
+              Nenhum palpite registrado ainda.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border bg-card-alt/40 font-mono text-[10px] text-muted-fg uppercase tracking-wider">
+                    <th className="py-2.5 px-4 w-14 text-center">#</th>
+                    <th className="py-2.5 px-4">Jogador</th>
+                    <th className="py-2.5 px-4 text-center">Palpites</th>
+                    <th className="py-2.5 px-4 text-center">Vencedores</th>
+                    <th className="py-2.5 px-4 text-center">Placares Exatos</th>
+                    <th className="py-2.5 px-4 text-right">Pontos</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border font-mono text-xs tabular-nums">
+                  {leaderboardData.entries.map((entry) => (
+                    <tr key={entry.userId} className="even:bg-white/[0.015] hover:bg-white/[0.03]">
+                      <td className="py-2.5 px-4 text-center font-bold text-white">
+                        {entry.rank}
+                      </td>
+                      <td className="py-2.5 px-4 font-display text-sm font-extrabold text-white">
+                        {entry.nickname}
+                      </td>
+                      <td className="py-2.5 px-4 text-center text-fg-dim">{entry.totalPicks}</td>
+                      <td className="py-2.5 px-4 text-center text-accent font-bold">
+                        {entry.winnerHits}
+                      </td>
+                      <td className="py-2.5 px-4 text-center text-amber-300 font-bold">
+                        {entry.exactScoreHits}
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-black text-primary text-sm">
+                        {entry.totalPoints}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* Private Leagues Tab */}
+      {tab === "leagues" && (
+        <PickemLeaguesPanel
+          isAuthenticated={isAuthenticated}
+          selectedTournamentId={selectedTournamentId}
+          onRequireAuth={() => openAuthModal("login")}
+        />
+      )}
     </div>
   );
 }
