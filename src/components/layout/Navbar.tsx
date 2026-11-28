@@ -15,6 +15,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import LanguageSwitch from "./LanguageSwitch";
 import LiveDataBadge from "./LiveDataBadge";
 import NavbarSearch from "./NavbarSearch";
+import ProfileMenu from "./ProfileMenu";
 
 export default function Navbar() {
   const { t } = useLanguage();
@@ -203,6 +204,7 @@ export default function Navbar() {
         <div className="flex items-center gap-2 flex-shrink-0">
           <LiveDataBadge />
           <LanguageSwitch />
+          <ProfileMenu />
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}

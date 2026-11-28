@@ -2,6 +2,8 @@ import { Suspense, lazy } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { LanguageProvider, useLanguage } from "@/context/LanguageContext";
 import { DataSourceProvider } from "@/context/DataSourceContext";
+import { AuthProvider } from "@/context/AuthContext";
+import AuthModal from "@/components/auth/AuthModal";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import PageContainer from "@/components/layout/PageContainer";
@@ -97,7 +99,10 @@ export default function App() {
   return (
     <LanguageProvider>
       <DataSourceProvider>
-        <AppShell />
+        <AuthProvider>
+          <AppShell />
+          <AuthModal />
+        </AuthProvider>
       </DataSourceProvider>
     </LanguageProvider>
   );
