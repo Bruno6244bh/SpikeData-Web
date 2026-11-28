@@ -7,7 +7,7 @@ import Skeleton from "@/components/ui/Skeleton";
 import Button from "@/components/ui/Button";
 import { useLanguage } from "@/context/LanguageContext";
 import { getTeamLogoUrl } from "@/lib/assets";
-import { formatRating } from "@/lib/formatters";
+import { formatDayMonth, formatPercent, formatRating } from "@/lib/formatters";
 
 export default function PlayerOfTheWeek() {
   const { t } = useLanguage();
@@ -68,7 +68,11 @@ export default function PlayerOfTheWeek() {
   const formattedRating = formatRating(ratingValue);
   const acs = stats?.avg_acs ? Math.round(stats.avg_acs) : 0;
   const kd = stats?.avg_kd ? Number(stats.avg_kd) : 0;
-  const hs = stats?.avg_hs_percent ? Number(stats.avg_hs_percent) : 0;
+  const hs = stats?.avg_hs_percent;
+  // null = stat not collected, which must not be shown as zero
+  const hasCombatDetails = stats?.clutches != null || stats?.multi_kills_2k != null;
+  const period =
+    data.week_start && data.week_end ? `${formatDayMonth(data.week_start)} – ${formatDayMonth(data.week_end)}` : "";
 
   // Build multikills string
   const mkParts: string[] = [];
@@ -153,7 +157,7 @@ export default function PlayerOfTheWeek() {
         {([
           ["K/D", kd.toFixed(2), "#00d4aa"],
           ["ACS", String(acs), "#fff"],
-          ["HS%", `${hs.toFixed(1)}%`, "#f5a623"],
+          ["HS%", hs == null ? "—" : formatPercent(Number(hs)), "#f5a623"],
         ] as [string, string, string][]).map(([label, value, color], idx) => (
           <div key={label} className={`py-3 text-center ${idx < 2 ? "border-r border-white/5" : ""}`}>
             <div className="font-mono text-xs text-muted-fg tracking-[0.1em] uppercase">{label}</div>
@@ -164,12 +168,15 @@ export default function PlayerOfTheWeek() {
 
       {/* Stats footer */}
       <div className="px-4 py-2.5 border-t border-white/4">
-        <div className="flex items-center gap-2.5 mb-1.5">
+        <div className="flex items-center justify-between gap-2.5 mb-1.5">
           <span className="font-display text-[13px] font-bold text-accent">{stats?.maps_won ?? 0} {t.playerOfWeek.mapWins}</span>
+          {period && <span className="font-mono text-xs text-muted-fg">{period}</span>}
         </div>
-        <div className="font-mono text-xs text-muted-fg leading-relaxed">
-          {stats?.clutches ?? 0} {t.playerOfWeek.clutches} · {multikillsStr}
-        </div>
+        {hasCombatDetails && (
+          <div className="font-mono text-xs text-muted-fg leading-relaxed">
+            {stats?.clutches ?? 0} {t.playerOfWeek.clutches} · {multikillsStr}
+          </div>
+        )}
       </div>
     </div>
   );

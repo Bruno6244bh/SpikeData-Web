@@ -164,16 +164,16 @@ export interface WeeklyPlayerStats {
   avg_rating_3?: number | null;
   regularized_rating_3?: number | null;
   maps_won: number;
-  clutches: number;
+  clutches: number | null;
   clutches_1v1?: number;
   clutches_1v2?: number;
   clutches_1v3?: number;
   clutches_1v4?: number;
   clutches_1v5?: number;
-  multi_kills_2k: number;
-  multi_kills_3k: number;
-  multi_kills_4k: number;
-  multi_kills_5k?: number;
+  multi_kills_2k: number | null;
+  multi_kills_3k: number | null;
+  multi_kills_4k: number | null;
+  multi_kills_5k?: number | null;
 }
 
 export interface WeeklyPlayerOfTheWeekResponse {
@@ -673,16 +673,16 @@ export interface WeeklyPlayerStats {
   avg_rating_3?: number | null;
   regularized_rating_3?: number | null;
   maps_won: number;
-  clutches: number;
+  clutches: number | null;
   clutches_1v1?: number;
   clutches_1v2?: number;
   clutches_1v3?: number;
   clutches_1v4?: number;
   clutches_1v5?: number;
-  multi_kills_2k: number;
-  multi_kills_3k: number;
-  multi_kills_4k: number;
-  multi_kills_5k?: number;
+  multi_kills_2k: number | null;
+  multi_kills_3k: number | null;
+  multi_kills_4k: number | null;
+  multi_kills_5k?: number | null;
 }
 
 export interface WeeklyPlayerOfTheWeekResponse {
@@ -956,7 +956,7 @@ export interface PlayerMatchMapDetail {
   hs_percent: number;
   first_kills: number;
   fk_diff?: number;
-  clutches: number;
+  clutches: number | null;
 }
 
 export interface PlayerMatchCardData {
