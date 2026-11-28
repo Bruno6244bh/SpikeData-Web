@@ -10,12 +10,14 @@ import {
   Grid3x3,
   CheckCircle2,
   Compass,
+  Route,
   type LucideIcon,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { getAgentCdnFallbackPortrait } from "@/lib/assets";
+import { readCareerStorage } from "@/api/hooks/useGuessCareer";
 
-type ModeId = "valogrid" | "pickem" | "fantasy" | "guess-player" | "guess-org";
+type ModeId = "valogrid" | "pickem" | "fantasy" | "guess-player" | "guess-org" | "guess-career";
 
 const FANTASY_ROLES = ["Duelist", "Initiator", "Controller", "Sentinel", "Flex"] as const;
 const FANTASY_CAP = 5000;
@@ -60,6 +62,7 @@ export default function ArenaStage() {
 
   const savedPickemCount = useMemo(() => readPickemCount(), []);
   const savedFantasy = useMemo(() => readFantasyRoster(), []);
+  const savedCareer = useMemo(() => readCareerStorage(), []);
 
   const fantasyFilledCount = FANTASY_ROLES.filter((role) => Boolean(savedFantasy[role]?.ign)).length;
   const fantasySpent = FANTASY_ROLES.reduce(
@@ -74,6 +77,7 @@ export default function ArenaStage() {
     { id: "fantasy", icon: Swords, accent: "#f5a623", tag: a.compTag, title: a.games.fantasy.title, desc: a.games.fantasy.desc },
     { id: "guess-player", icon: Crosshair, accent: "#00d4aa", tag: a.arcadeTag, title: a.games.guessPlayer.title, desc: a.games.guessPlayer.desc },
     { id: "guess-org", icon: Building2, accent: "#94a3b8", tag: a.arcadeTag, title: a.games.guessOrg.title, desc: a.games.guessOrg.desc },
+    { id: "guess-career", icon: Route, accent: "#b39ddb", tag: a.arcadeTag, title: a.games.guessCareer.title, desc: a.games.guessCareer.desc },
   ];
 
   const active = modes.find((m) => m.id === mode) ?? modes[0];
@@ -99,6 +103,13 @@ export default function ArenaStage() {
         : a.noSavedProgress;
     }
     if (mode === "valogrid") return a.valogridFormat;
+    if (mode === "guess-career") {
+      return savedCareer.totalPoints > 0
+        ? a.careerSavedScore
+            .replace("{pts}", String(savedCareer.totalPoints))
+            .replace("{wins}", String(savedCareer.wins))
+        : a.dailyCareerTag;
+    }
     return a.dailyChallengeTag;
   })();
 
@@ -344,6 +355,34 @@ export default function ArenaStage() {
                         >
                           {item}
                         </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {mode === "guess-career" && (
+                  <div className="clip-card border border-border bg-background/50 p-4 sm:p-5 space-y-3 max-w-xl">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs text-muted-fg tracking-[0.18em] uppercase">
+                        {a.rulesTitle}
+                      </span>
+                      <span className="font-mono text-xs text-warn uppercase tracking-[0.12em]">
+                        100 → 75 → 50 → 25 PTS
+                      </span>
+                    </div>
+                    <p className="font-body text-sm text-fg-dim leading-relaxed">{a.guessCareerSpec}</p>
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {["VKS", "→", "LOUD", "→", "SEN"].map((item, idx) => (
+                        <span
+                          key={`${item}-${idx}`}
+                          className={
+                            item === "→"
+                              ? "font-mono text-xs text-muted-fg"
+                              : "border border-border/80 bg-card/70 px-3 py-1.5 font-display text-xs font-bold uppercase text-white"
+                          }
+                        >
+                          {item}
+                        </span>
                       ))}
                     </div>
                   </div>

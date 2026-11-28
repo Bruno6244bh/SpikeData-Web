@@ -223,3 +223,10 @@ export interface FantasyPoolResponse {
   players: FantasyPlayer[];
   budget: number;
 }
+// ── Guess by Career ────────────────────────────────────────────────────────
+export interface GuessCareerOrg {
+export interface GuessCareerDailyResponse {
+  orgs: GuessCareerOrg[];
+export interface GuessCareerHints {
+export interface GuessCareerResultResponse {
+  hints: GuessCareerHints;

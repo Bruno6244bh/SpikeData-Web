@@ -19,6 +19,7 @@ const ArenaPage = lazy(() => import("@/pages/ArenaPage"));
 const ValoGridPage = lazy(() => import("@/pages/arena/ValoGridPage"));
 const GuessPlayerPage = lazy(() => import("@/pages/arena/GuessPlayerPage"));
 const GuessOrgPage = lazy(() => import("@/pages/arena/GuessOrgPage"));
+const GuessCareerPage = lazy(() => import("@/pages/arena/GuessCareerPage"));
 const PickemPage = lazy(() => import("@/pages/arena/PickemPage"));
 const FantasyPage = lazy(() => import("@/pages/arena/FantasyPage"));
 const PlayersPage = lazy(() => import("@/pages/PlayersPage"));
@@ -72,6 +73,7 @@ function AppShell() {
                 <Route path="/arena/valogrid" element={<ValoGridPage />} />
                 <Route path="/arena/guess-player" element={<GuessPlayerPage />} />
                 <Route path="/arena/guess-org" element={<GuessOrgPage />} />
+                <Route path="/arena/guess-career" element={<GuessCareerPage />} />
                 <Route path="/arena/pickem" element={<PickemPage />} />
                 <Route path="/arena/fantasy" element={<FantasyPage />} />
                 <Route path="/arena/*" element={<Navigate to="/arena" replace />} />

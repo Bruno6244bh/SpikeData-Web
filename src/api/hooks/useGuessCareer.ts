@@ -1,0 +1,182 @@
+import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import api from "@/api/client";
+import { FALLBACK_VALOGRID_POOL } from "@/api/hooks/useArena";
+import type {
+  GuessCareerDailyResponse,
+  GuessCareerOrg,
+  GuessCareerResultResponse,
+  ValoGridPlayer,
+} from "@/types/arena";
+
+export interface ResilientGuessCareerDaily extends GuessCareerDailyResponse {
+  isFallback?: boolean;
+}
+
+const OFFLINE_MAX_TRIES = 4;
+const OFFLINE_PREFIX = "offline-career-";
+const POINTS_BY_ATTEMPT: Record<number, number> = { 1: 100, 2: 75, 3: 50, 4: 25 };
+
+function getDailySeedIndex(length: number): number {
+  const dateStr = new Date().toISOString().slice(0, 10);
+  let hash = 0;
+  for (let i = 0; i < dateStr.length; i++) {
+    hash = (hash * 31 + dateStr.charCodeAt(i)) >>> 0;
+  }
+  return length > 0 ? hash % length : 0;
+}
+
+function getOfflineEligiblePlayers(): ValoGridPlayer[] {
+  return FALLBACK_VALOGRID_POOL.players.filter(
+    (p) =>
+      p.orgs.length > 0 &&
+      (p.championsYears.length > 0 ||
+        p.intlTitlesCount > 0 ||
+        p.achievements.includes("REGIONAL_WINNER"))
+  );
+}
+
+function resolveOfflineOrgs(player: ValoGridPlayer): GuessCareerOrg[] {
+  return player.orgs.map((orgId, idx) => {
+    const found = FALLBACK_VALOGRID_POOL.orgs.find((o) => o.id === orgId);
+    return {
+      id: idx + 1,
+      name: found?.name ?? orgId,
+      tag: found?.shortName ?? orgId,
+      logoUrl: found?.logoUrl ?? null,
+    };
+  });
+}
+
+function buildOfflineChallenge(): ResilientGuessCareerDaily {
+  const today = new Date().toISOString().slice(0, 10);
+  const eligible = getOfflineEligiblePlayers();
+  const target = eligible[getDailySeedIndex(eligible.length)] ?? FALLBACK_VALOGRID_POOL.players[0];
+
+  return {
+    challengeId: `${OFFLINE_PREFIX}${today}`,
+    date: today,
+    maxTries: OFFLINE_MAX_TRIES,
+    isFallback: true,
+    orgs: resolveOfflineOrgs(target),
+    candidates: FALLBACK_VALOGRID_POOL.players.map((p, idx) => ({
+      id: idx + 1,
+      name: p.handle,
+      detail: p.realName,
+    })),
+  };
+}
+
+function evaluateOfflineGuess(guessId: number, attempt: number): GuessCareerResultResponse {
+  const pool = FALLBACK_VALOGRID_POOL.players;
+  const eligible = getOfflineEligiblePlayers();
+  const target = eligible[getDailySeedIndex(eligible.length)] ?? pool[0];
+  const targetIdx = pool.findIndex((p) => p.id === target.id);
+  const guess = pool[guessId - 1];
+  const correct = guess.id === target.id;
+  const wrongCount = correct ? 0 : attempt;
+
+  const bestTournament =
+    target.championsYears.length > 0
+      ? `VALORANT Champions ${target.championsYears[0]}`
+      : target.achievements.includes("MASTERS_WINNER")
+        ? "VCT Masters"
+        : "VCT Regional League";
+
+  return {
+    correct,
+    pointsAwarded: correct ? (POINTS_BY_ATTEMPT[attempt] ?? 0) : 0,
+    guess: {
+      id: guessId,
+      name: guess.handle,
+      detail: guess.realName,
+    },
+    hints: {
+      tournament: wrongCount >= 1 ? bestTournament : null,
+      country: wrongCount >= 2 ? target.nationality : null,
+      countryCode: wrongCount >= 2 ? target.countryCode : null,
+      mostPlayedAgent: wrongCount >= 3 ? (target.signatureAgents[0] ?? "Jett") : null,
+    },
+    revealedAnswer:
+      correct || attempt >= OFFLINE_MAX_TRIES
+        ? {
+            id: targetIdx + 1,
+            name: target.handle,
+            detail: target.realName,
+            imageUrl: target.photoUrl ?? null,
+          }
+        : null,
+  };
+}
+
+export const guessCareerDailyQuery = queryOptions<ResilientGuessCareerDaily>({
+  queryKey: ["arena", "guess-career", "daily"],
+  queryFn: async () => {
+    try {
+      const res = await api.get<GuessCareerDailyResponse>("/api/v1/arena/guess-career/daily");
+      if (res.data?.challengeId && res.data.maxTries && Array.isArray(res.data.orgs)) {
+        return res.data;
+      }
+      throw new Error("Unsupported daily career challenge response");
+    } catch {
+      return buildOfflineChallenge();
+    }
+  },
+  retry: 1,
+  staleTime: 1000 * 60 * 5,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+});
+
+export const CAREER_STORAGE_KEY = "spikedata_guess_career_v1";
+
+export interface CareerStorageState {
+  totalPoints: number;
+  wins: number;
+  gamesPlayed: number;
+  streak: number;
+  lastWonDate: string | null;
+  daily?: {
+    challengeId: string;
+    results: GuessCareerResultResponse[];
+    pointsAwarded: number;
+  };
+}
+
+export function readCareerStorage(): CareerStorageState {
+  try {
+    const raw = localStorage.getItem(CAREER_STORAGE_KEY);
+    if (!raw) {
+      return { totalPoints: 0, wins: 0, gamesPlayed: 0, streak: 0, lastWonDate: null };
+    }
+    const parsed = JSON.parse(raw) as Partial<CareerStorageState>;
+    return {
+      totalPoints: Number(parsed.totalPoints) || 0,
+      wins: Number(parsed.wins) || 0,
+      gamesPlayed: Number(parsed.gamesPlayed) || 0,
+      streak: Number(parsed.streak) || 0,
+      lastWonDate: typeof parsed.lastWonDate === "string" ? parsed.lastWonDate : null,
+      daily: parsed.daily,
+    };
+  } catch {
+    return { totalPoints: 0, wins: 0, gamesPlayed: 0, streak: 0, lastWonDate: null };
+  }
+}
+
+export function useGuessCareerDaily() {
+  return useQuery(guessCareerDailyQuery);
+}
+
+export function useSubmitGuessCareer() {
+  return useMutation({
+    mutationFn: async (payload: { challengeId: string; guessId: number; attempt: number }) => {
+      if (payload.challengeId.startsWith(OFFLINE_PREFIX)) {
+        return evaluateOfflineGuess(payload.guessId, payload.attempt);
+      }
+      const res = await api.post<GuessCareerResultResponse>(
+        "/api/v1/arena/guess-career/guess",
+        payload
+      );
+      return res.data;
+    },
+  });
+}
