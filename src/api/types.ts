@@ -199,8 +199,12 @@ export interface PlayerResponse {
 
 export interface TournamentResponse {
   id: number;
+  circuit_id?: number | null;
   name: string;
   region: string | null;
+  sub_region?: string | null;
+  stage_group?: string | null;
+  tier?: string | null;
   event_tier?: string;
   is_tracked: boolean;
   vlr_url: string | null;
