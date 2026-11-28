@@ -237,7 +237,7 @@ export default function TournamentsPage() {
     pageSize: 300,
   });
 
-  const tournaments = data?.items || [];
+  const tournaments = useMemo(() => data?.items || [], [data?.items]);
 
   // Agrupa por ano (desc) e dentro de cada ano constrói a Linha do Tempo reversa (Champions no topo -> início da temporada embaixo)
   const seasonTimelines = useMemo(() => {
