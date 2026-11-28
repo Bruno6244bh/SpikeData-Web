@@ -64,16 +64,27 @@ export function useCompsStats() {
     sortBy: "pickRate",
   });
 
+  const [pageSize, setPageSize] = useState(20);
+  const [debouncedSearch, setDebouncedSearch] = useState(urlSearch);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(filters.search);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [filters.search]);
+
   useEffect(() => {
     const q = searchParams.get("search") || searchParams.get("q");
     if (q !== null && q !== undefined) {
       setFilters((prev) => ({ ...prev, search: q }));
+      setDebouncedSearch(q);
     }
   }, [searchParams]);
 
   const queryParams: Record<string, string | number> = {
     page: 1,
-    page_size: 50,
+    page_size: pageSize,
     sort_by: filters.sortBy,
   };
 
@@ -96,8 +107,8 @@ export function useCompsStats() {
   if (filters.role && filters.role !== "all") {
     queryParams.role = filters.role;
   }
-  if (filters.search && filters.search.trim()) {
-    queryParams.search = filters.search.trim();
+  if (debouncedSearch && debouncedSearch.trim()) {
+    queryParams.search = debouncedSearch.trim();
   }
 
   const { data: apiData, isLoading, isError } = useQuery<CompositionsListResponse>({
@@ -112,18 +123,7 @@ export function useCompsStats() {
     retry: 1,
   });
 
-  // Total catálogo (sem filtros) para o badge "CATALOGED COMPS"
-  const { data: catalogData } = useQuery<CompositionsListResponse>({
-    queryKey: ["team-compositions-catalog-total"],
-    queryFn: async () => {
-      const { data } = await api.get<CompositionsListResponse>("/api/v1/stats/compositions", {
-        params: { page: 1, page_size: 1 },
-      });
-      return data;
-    },
-    staleTime: 5 * 60 * 1000,
-    retry: 1,
-  });
+  const catalogData = apiData;
 
   const isLiveDb = !!apiData && !isError;
 
@@ -267,6 +267,18 @@ export function useCompsStats() {
     return TOURNAMENTS_LIST;
   }, [apiTournaments, language]);
 
+  const hasActiveFilter = Boolean(
+    (filters.timeRange && filters.timeRange !== "all") ||
+      (filters.tournament && filters.tournament !== "all") ||
+      (filters.region && filters.region !== "all") ||
+      (filters.map && filters.map !== "all") ||
+      (filters.role && filters.role !== "all") ||
+      debouncedSearch.trim()
+  );
+  const maxAllowed = hasActiveFilter ? 100 : 20;
+  const totalAvailable = Math.min(filteredCompsCount, maxAllowed);
+  const canLoadMore = hasActiveFilter && pageSize < totalAvailable && compositions.length < maxAllowed;
+
   return {
     filters,
     compositions,
@@ -280,14 +292,39 @@ export function useCompsStats() {
     isLoading,
     isError,
     isLiveDb,
-    setTournamentFilter: (tournament: string) => setFilters((prev) => ({ ...prev, tournament })),
-    setRegionFilter: (region: string) => setFilters((prev) => ({ ...prev, region })),
-    setMapFilter: (map: string) => setFilters((prev) => ({ ...prev, map })),
-    setRoleFilter: (role: string) => setFilters((prev) => ({ ...prev, role })),
-    setTimeRangeFilter: (timeRange: string) => setFilters((prev) => ({ ...prev, timeRange })),
-    setSearchQuery: (search: string) => setFilters((prev) => ({ ...prev, search })),
-    setSortBy: (sortBy: "pickRate" | "winRate" | "matchesPlayed" | "roundDiff") => setFilters((prev) => ({ ...prev, sortBy })),
-    resetFilters: () =>
+    canLoadMore,
+    loadMoreComps: () => setPageSize((prev) => Math.min(100, prev + 20)),
+    setTournamentFilter: (tournament: string) => {
+      setPageSize(20);
+      setFilters((prev) => ({ ...prev, tournament }));
+    },
+    setRegionFilter: (region: string) => {
+      setPageSize(20);
+      setFilters((prev) => ({ ...prev, region }));
+    },
+    setMapFilter: (map: string) => {
+      setPageSize(20);
+      setFilters((prev) => ({ ...prev, map }));
+    },
+    setRoleFilter: (role: string) => {
+      setPageSize(20);
+      setFilters((prev) => ({ ...prev, role }));
+    },
+    setTimeRangeFilter: (timeRange: string) => {
+      setPageSize(20);
+      setFilters((prev) => ({ ...prev, timeRange }));
+    },
+    setSearchQuery: (search: string) => {
+      setPageSize(20);
+      setFilters((prev) => ({ ...prev, search }));
+    },
+    setSortBy: (sortBy: "pickRate" | "winRate" | "matchesPlayed" | "roundDiff") => {
+      setPageSize(20);
+      setFilters((prev) => ({ ...prev, sortBy }));
+    },
+    resetFilters: () => {
+      setPageSize(20);
+      setDebouncedSearch("");
       setFilters({
         tournament: "all",
         region: "all",
@@ -296,6 +333,7 @@ export function useCompsStats() {
         search: "",
         timeRange: "",
         sortBy: "pickRate",
-      }),
+      });
+    },
   };
 }

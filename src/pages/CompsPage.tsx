@@ -24,6 +24,8 @@ export default function CompsPage() {
     setSearchQuery,
     setSortBy,
     resetFilters,
+    canLoadMore,
+    loadMoreComps,
   } = useCompsStats();
 
   const [selectedComp, setSelectedComp] = useState<TeamComposition | null>(null);
@@ -68,6 +70,13 @@ export default function CompsPage() {
               />
             ))}
           </div>
+          {canLoadMore && (
+            <div className="p-4 border-t border-border bg-card-alt/40 flex justify-center">
+              <Button variant="secondary" onClick={loadMoreComps}>
+                {language === "pt" ? "Mostrar mais 20" : "Load 20 more"}
+              </Button>
+            </div>
+          )}
         </Card>
       ) : (
         <Card padding="lg" className="flex flex-col items-center justify-center text-center gap-3 p-12">
