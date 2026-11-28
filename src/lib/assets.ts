@@ -182,15 +182,19 @@ export function getTeamLogoUrl(logoUrlOrPath: string | null | undefined): string
   return getApiAssetUrl(logoUrlOrPath);
 }
 
-// Default VLR silhouette used when a player has no dedicated photo registered
-const VLR_PLAYER_SILHOUETTE = "https://www.vlr.gg/img/base/ph/sil.png";
+// Single local silhouette used when a player has photo_url = null ("sem foto")
+const DEFAULT_PLAYER_SILHOUETTE = "/player-silhouette.png";
 
 /**
- * Resolve a player photo URL. Handles absolute CDN URLs, VLR relative
- * silhouette paths ("/img/base/ph/sil.png") and empty values.
+ * Resolve a player photo URL. When photoUrlOrPath is null/empty or points to
+ * VLR's generic silhouette, returns our single local silhouette asset.
  */
 export function getPlayerPhotoUrl(photoUrlOrPath: string | null | undefined): string {
-  if (!photoUrlOrPath) return VLR_PLAYER_SILHOUETTE;
+  if (!photoUrlOrPath) return DEFAULT_PLAYER_SILHOUETTE;
+  const lower = photoUrlOrPath.toLowerCase();
+  if (lower.includes("sil.png") || lower.includes("/img/base/ph/") || lower.includes("_default_silhouette")) {
+    return DEFAULT_PLAYER_SILHOUETTE;
+  }
   if (photoUrlOrPath.startsWith("http://") || photoUrlOrPath.startsWith("https://")) {
     return photoUrlOrPath;
   }
