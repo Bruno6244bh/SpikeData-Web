@@ -9,23 +9,56 @@ import type {
 } from "@/api/types";
 
 export function useMatchesExplorer(params: {
+  preset?: "recent" | "upcoming" | "today" | "tomorrow";
   status?: "all" | "upcoming" | "completed" | "ongoing";
   region?: string;
+  year?: number;
   tournamentId?: number;
+  dateFrom?: string;
+  dateTo?: string;
   search?: string;
   page?: number;
   pageSize?: number;
+  enabled?: boolean;
 }) {
-  const { status = "all", region = "all", tournamentId, search = "", page = 1, pageSize = 20 } = params;
+  const {
+    preset = "recent",
+    status = "all",
+    region = "all",
+    year,
+    tournamentId,
+    dateFrom,
+    dateTo,
+    search = "",
+    page = 1,
+    pageSize = 20,
+    enabled = true,
+  } = params;
 
   return useQuery<PaginatedResponse<MatchResponse>>({
-    queryKey: ["vct-matches-explorer", status, region, tournamentId, search, page, pageSize],
+    queryKey: [
+      "vct-matches-explorer",
+      preset,
+      status,
+      region,
+      year,
+      tournamentId,
+      dateFrom,
+      dateTo,
+      search,
+      page,
+      pageSize,
+    ],
     queryFn: async () => {
       const { data } = await api.get<PaginatedResponse<MatchResponse>>("/api/v1/matches", {
         params: {
+          preset,
           status: status !== "all" ? status : undefined,
           region: region !== "all" ? region.toLowerCase() : undefined,
+          year: year || undefined,
           tournament_id: tournamentId || undefined,
+          date_from: dateFrom || undefined,
+          date_to: dateTo || undefined,
           search: search.trim() || undefined,
           page,
           page_size: pageSize,
@@ -33,6 +66,7 @@ export function useMatchesExplorer(params: {
       });
       return data;
     },
+    enabled,
     staleTime: 1000 * 60 * 2,
   });
 }

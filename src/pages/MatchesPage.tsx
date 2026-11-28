@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useMatchesExplorer } from "@/api/hooks/useMatches";
+import { useApiTournaments } from "@/api/hooks/useApiTournaments";
 import { useLanguage } from "@/context/LanguageContext";
 import { getTeamLogoUrl } from "@/lib/assets";
 import VctSubNav from "@/components/layout/VctSubNav";
@@ -21,28 +22,63 @@ import Card from "@/components/ui/Card";
 import LiveDot from "@/components/ui/LiveDot";
 import Skeleton from "@/components/ui/Skeleton";
 
-const REGIONS = [
-  { id: "all", label: "All" },
-  { id: "global", label: "Global" },
-  { id: "americas", label: "Americas" },
-  { id: "emea", label: "EMEA" },
-  { id: "pacific", label: "Pacific" },
-  { id: "china", label: "China" },
-];
+const YEARS = [2027, 2026, 2025, 2024, 2023, 2022, 2021];
 
 export default function MatchesPage() {
-  const { t, formatDate } = useLanguage();
-  const [statusFilter, setStatusFilter] = useState<"all" | "upcoming" | "completed">("all");
-  const [region, setRegion] = useState("all");
+  const { t, language, formatDate } = useLanguage();
+  const [preset, setPreset] = useState<"recent" | "upcoming" | "today" | "tomorrow">("recent");
+  const [filterMode, setFilterMode] = useState<"presets" | "dates" | "tournament">("presets");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [selectedYear, setSelectedYear] = useState<number | "">("");
+  const [selectedTournamentId, setSelectedTournamentId] = useState<number | "">("");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  const { data: yearTournaments } = useApiTournaments(
+    selectedYear ? { is_tracked: true, year: Number(selectedYear) } : { is_tracked: true }
+  );
+
+  const dateRangeError = useMemo(() => {
+    if (filterMode !== "dates" || (!dateFrom && !dateTo)) return null;
+    if (!dateFrom || !dateTo) {
+      return language === "pt" ? "Informe as duas datas." : "Select both start and end dates.";
+    }
+    const diffDays = (new Date(dateTo).getTime() - new Date(dateFrom).getTime()) / 86400000;
+    if (diffDays < 0) {
+      return language === "pt" ? "Data final deve ser após a inicial." : "End date must be after start date.";
+    }
+    if (diffDays > 30) {
+      return language === "pt" ? "Intervalo máximo de 30 dias." : "Maximum range is 30 days.";
+    }
+    return null;
+  }, [filterMode, dateFrom, dateTo, language]);
+
+  const isCustomValid =
+    filterMode === "presets" ||
+    (filterMode === "dates" && Boolean(dateFrom && dateTo && !dateRangeError)) ||
+    (filterMode === "tournament" && Boolean(selectedYear && selectedTournamentId));
+
+  const hasTournamentSelection = filterMode === "tournament" && Boolean(selectedYear && selectedTournamentId);
+
   const { data, isLoading } = useMatchesExplorer({
-    status: statusFilter,
-    region,
-    search,
+    preset: filterMode === "presets" ? preset : undefined,
+    year: hasTournamentSelection ? Number(selectedYear) : undefined,
+    tournamentId: hasTournamentSelection ? Number(selectedTournamentId) : undefined,
+    dateFrom: filterMode === "dates" && !dateRangeError ? dateFrom : undefined,
+    dateTo: filterMode === "dates" && !dateRangeError ? dateTo : undefined,
+    search: debouncedSearch,
     page,
     pageSize: 20,
+    enabled: isCustomValid || Boolean(debouncedSearch.trim()),
   });
 
   const matches = data?.items || [];
@@ -84,6 +120,7 @@ export default function MatchesPage() {
                   type="button"
                   onClick={() => {
                     setSearch("");
+                    setDebouncedSearch("");
                     setPage(1);
                   }}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-fg hover:text-white cursor-pointer"
@@ -97,20 +134,22 @@ export default function MatchesPage() {
           <div className="flex items-center gap-1 bg-card-alt border border-border p-1 self-start lg:self-auto flex-wrap">
             {(
               [
-                { id: "all", label: t.vct.matchesFilterAll },
-                { id: "upcoming", label: t.vct.matchesFilterUpcoming },
-                { id: "completed", label: t.vct.matchesFilterCompleted },
+                { id: "recent", label: language === "pt" ? "20 Recentes" : "20 Recent" },
+                { id: "upcoming", label: language === "pt" ? "20 Próximas" : "20 Upcoming" },
+                { id: "today", label: language === "pt" ? "Hoje" : "Today" },
+                { id: "tomorrow", label: language === "pt" ? "Amanhã" : "Tomorrow" },
               ] as const
             ).map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => {
-                  setStatusFilter(opt.id);
+                  setFilterMode("presets");
+                  setPreset(opt.id);
                   setPage(1);
                 }}
                 className={`px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors ${
-                  statusFilter === opt.id
+                  filterMode === "presets" && preset === opt.id
                     ? "bg-[var(--color-primary-btn)] text-white"
                     : "text-fg-dim hover:text-white"
                 }`}
@@ -121,30 +160,104 @@ export default function MatchesPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-white/5">
-          <span className="font-mono text-[11px] text-muted-fg uppercase mr-1">
-            {t.players.filterRegion}
-          </span>
-          {REGIONS.map((r) => {
-            const active = region === r.id;
-            return (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => {
-                  setRegion(r.id);
+        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-white/5">
+          <button
+            type="button"
+            onClick={() => {
+              setFilterMode("dates");
+              setPage(1);
+            }}
+            className={`clip-badge px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+              filterMode === "dates"
+                ? "bg-primary/15 border-primary text-primary"
+                : "bg-card-alt border-border text-fg-dim hover:text-white"
+            }`}
+          >
+            {language === "pt" ? "Por Data (máx 30d)" : "By Date (max 30d)"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFilterMode("tournament");
+              setPage(1);
+            }}
+            className={`clip-badge px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+              filterMode === "tournament"
+                ? "bg-primary/15 border-primary text-primary"
+                : "bg-card-alt border-border text-fg-dim hover:text-white"
+            }`}
+          >
+            {language === "pt" ? "Ano + Campeonato" : "Year + Tournament"}
+          </button>
+
+          {filterMode === "dates" && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
                   setPage(1);
                 }}
-                className={`clip-badge px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
-                  active
-                    ? "bg-primary/15 border-primary text-primary"
-                    : "bg-card-alt border-border text-fg-dim hover:text-white hover:border-border-red"
-                }`}
+                className="h-[32px] px-2.5 bg-card-alt border border-border font-mono text-xs text-white"
+              />
+              <span className="font-mono text-xs text-muted-fg">→</span>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  setPage(1);
+                }}
+                className="h-[32px] px-2.5 bg-card-alt border border-border font-mono text-xs text-white"
+              />
+              {dateRangeError && (
+                <span className="font-mono text-[11px] text-primary">{dateRangeError}</span>
+              )}
+            </div>
+          )}
+
+          {filterMode === "tournament" && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <select
+                value={selectedYear}
+                onChange={(e) => {
+                  const yr = e.target.value ? Number(e.target.value) : "";
+                  setSelectedYear(yr);
+                  setSelectedTournamentId("");
+                  setPage(1);
+                }}
+                className="h-[32px] px-2.5 bg-card-alt border border-border font-mono text-xs text-white"
               >
-                {r.id === "all" ? t.players.allRegions : r.label}
-              </button>
-            );
-          })}
+                <option value="">{language === "pt" ? "Selecione o Ano" : "Select Year"}</option>
+                {YEARS.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={selectedTournamentId}
+                disabled={!selectedYear}
+                onChange={(e) => {
+                  setSelectedTournamentId(e.target.value ? Number(e.target.value) : "");
+                  setPage(1);
+                }}
+                className="h-[32px] px-2.5 bg-card-alt border border-border font-mono text-xs text-white max-w-[280px] disabled:opacity-50"
+              >
+                <option value="">
+                  {language === "pt" ? "Selecione o Campeonato" : "Select Tournament"}
+                </option>
+                {(yearTournaments || [])
+                  .filter((tr) => !selectedYear || Number(tr.year) === Number(selectedYear))
+                  .map((tr) => (
+                    <option key={tr.id} value={tr.id}>
+                      {tr.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          )}
         </div>
       </Card>
 
