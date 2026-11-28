@@ -15,7 +15,7 @@ export interface UsePlayersFilters {
   region: "all" | "Americas" | "EMEA" | "Pacific" | "China";
   role: "all" | "Duelist" | "Initiator" | "Controller" | "Sentinel";
   timeframe: "season" | "weekly";
-  sortBy: "rating" | "acs" | "kd" | "adr" | "maps_played";
+  sortBy: "recent_title" | "rating" | "acs" | "kd" | "adr" | "maps_played";
   sortDirection: "asc" | "desc";
   page: number;
   pageSize: number;
@@ -81,14 +81,24 @@ export function usePlayers() {
     region: "all",
     role: "all",
     timeframe: "season",
-    sortBy: "rating",
+    sortBy: "recent_title",
     sortDirection: "desc",
     page: 1,
     pageSize: 24,
   });
 
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(filters.search);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [filters.search]);
+
   const apiSortKey = useMemo(() => {
     switch (filters.sortBy) {
+      case "recent_title":
+        return "recent_title";
       case "rating":
         return "rating";
       case "acs":
@@ -100,7 +110,7 @@ export function usePlayers() {
       case "maps_played":
         return "rating";
       default:
-        return "rating";
+        return "recent_title";
     }
   }, [filters.sortBy]);
 
@@ -122,19 +132,19 @@ export function usePlayers() {
   });
 
   const searchQuery = useQuery<PaginatedResponse<PlayerResponse>>({
-    queryKey: ["players-search-active", filters.search],
+    queryKey: ["players-search-active", debouncedSearch],
     queryFn: async () => {
-      if (!filters.search.trim()) return { items: [], total: 0, page: 1, page_size: 20 };
+      if (!debouncedSearch.trim()) return { items: [], total: 0, page: 1, page_size: 20 };
       const { data } = await api.get("/api/v1/players", {
         params: {
-          ign: filters.search.trim(),
+          ign: debouncedSearch.trim(),
           page: 1,
           page_size: 20,
         },
       });
       return data;
     },
-    enabled: filters.search.trim().length > 0,
+    enabled: debouncedSearch.trim().length > 0,
     staleTime: 1000 * 60 * 3,
   });
 
@@ -228,11 +238,14 @@ export function usePlayers() {
       list = list.filter((p) => p.role.toLowerCase() === targetRole);
     }
 
-    list.sort((a, b) => {
-      const valA = a[filters.sortBy] ?? 0;
-      const valB = b[filters.sortBy] ?? 0;
-      return filters.sortDirection === "desc" ? valB - valA : valA - valB;
-    });
+    const sortKey = filters.sortBy;
+    if (sortKey !== "recent_title") {
+      list.sort((a, b) => {
+        const valA = a[sortKey] ?? 0;
+        const valB = b[sortKey] ?? 0;
+        return filters.sortDirection === "desc" ? valB - valA : valA - valB;
+      });
+    }
 
     return list;
   }, [
@@ -286,7 +299,7 @@ export function usePlayers() {
       region: "all",
       role: "all",
       timeframe: "season",
-      sortBy: "rating",
+      sortBy: "recent_title",
       sortDirection: "desc",
       page: 1,
       pageSize: 24,

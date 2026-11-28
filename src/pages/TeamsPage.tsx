@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   ChevronLeft,
@@ -11,6 +12,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import api from "@/api/client";
 import { useTeamsCatalog } from "@/api/hooks/useTeams";
 import { useLanguage } from "@/context/LanguageContext";
 import { getPlayerPhotoUrl, getTeamLogoUrl } from "@/lib/assets";
@@ -21,31 +23,38 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Skeleton from "@/components/ui/Skeleton";
 
-const LEAGUES = [
-  { id: "all", label: "All Leagues", color: "#ff4655" },
-  { id: "Americas", label: "VCT Americas", color: "#ff4655" },
-  { id: "EMEA", label: "VCT EMEA", color: "#00d4aa" },
-  { id: "Pacific", label: "VCT Pacific", color: "#b39ddb" },
-  { id: "China", label: "VCT China", color: "#f5a623" },
-];
-
 export default function TeamsPage() {
   const { t } = useLanguage();
   const [search, setSearch] = useState("");
-  const [region, setRegion] = useState("all");
-  const [sortBy, setSortBy] = useState<"trophies" | "win_rate" | "matches">("trophies");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  const { data: overview } = useQuery<{ total_teams: number }>({
+    queryKey: ["stats-overview"],
+    queryFn: async () => {
+      const { data } = await api.get<{ total_teams: number }>("/api/v1/stats/overview");
+      return data;
+    },
+    staleTime: 1000 * 60 * 5,
+  });
+
   const { data, isLoading } = useTeamsCatalog({
-    name: search,
-    region,
-    sortBy,
+    name: debouncedSearch,
+    sortBy: "recent_title",
     page,
     pageSize: 24,
   });
 
   const teams = data?.items || [];
   const total = data?.total || 0;
+  const badgeTotal = debouncedSearch.trim() ? total : (overview?.total_teams ?? total);
   const totalPages = data?.total_pages || Math.ceil(total / 24) || 1;
 
   const getRegionAccent = (reg?: string | null) => {
@@ -81,37 +90,9 @@ export default function TeamsPage() {
                 {t.nav.teams}
               </span>
               <Badge variant="primary" size="sm">
-                {total}
+                {badgeTotal}
               </Badge>
             </div>
-
-            {LEAGUES.map((lg) => {
-              const active = region === lg.id;
-              return (
-                <button
-                  key={lg.id}
-                  type="button"
-                  onClick={() => {
-                    setRegion(lg.id);
-                    setPage(1);
-                  }}
-                  className={`clip-btn px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider transition-[transform,background-color,border-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer ${
-                    active
-                      ? lg.id === "all"
-                        ? "bg-[var(--color-primary-btn)] text-white"
-                        : "text-background font-extrabold"
-                      : "bg-card-alt border border-border text-fg-dim hover:text-white hover:border-border-red"
-                  }`}
-                  style={
-                    active && lg.id !== "all"
-                      ? { backgroundColor: lg.color, borderColor: lg.color }
-                      : undefined
-                  }
-                >
-                  {lg.id === "all" ? t.players.allRegions : lg.label}
-                </button>
-              );
-            })}
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -132,6 +113,7 @@ export default function TeamsPage() {
                   type="button"
                   onClick={() => {
                     setSearch("");
+                    setDebouncedSearch("");
                     setPage(1);
                   }}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-fg hover:text-white cursor-pointer"
@@ -139,32 +121,6 @@ export default function TeamsPage() {
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
-            </div>
-
-            <div className="flex items-center bg-card-alt border border-border p-0.5">
-              {(
-                [
-                  { id: "trophies", label: t.vct.sortTrophies },
-                  { id: "win_rate", label: t.vct.sortWinRate },
-                  { id: "matches", label: t.vct.sortMatches },
-                ] as const
-              ).map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => {
-                    setSortBy(s.id);
-                    setPage(1);
-                  }}
-                  className={`px-2.5 py-1 font-mono text-[11px] font-bold uppercase transition-colors cursor-pointer ${
-                    sortBy === s.id
-                      ? "bg-white/10 text-primary"
-                      : "text-muted-fg hover:text-white"
-                  }`}
-                >
-                  {s.label}
-                </button>
-              ))}
             </div>
           </div>
         </div>

@@ -13,11 +13,11 @@ import type {
 export function useTeamsCatalog(params: {
   name?: string;
   region?: string;
-  sortBy?: "trophies" | "win_rate" | "matches" | "name";
+  sortBy?: "recent_title" | "trophies" | "win_rate" | "matches" | "name";
   page?: number;
   pageSize?: number;
 }) {
-  const { name = "", region = "all", sortBy = "trophies", page = 1, pageSize = 24 } = params;
+  const { name = "", region = "all", sortBy = "recent_title", page = 1, pageSize = 24 } = params;
   return useQuery<PaginatedResponse<TeamResponse>>({
     queryKey: ["vct-teams-catalog", name, region, sortBy, page, pageSize],
     queryFn: async () => {
