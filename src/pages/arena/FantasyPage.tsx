@@ -46,7 +46,7 @@ const MAX_PER_ORG = 2;
 type FantasyTab = "lineup" | "leaderboard" | "league" | "history";
 
 export default function FantasyPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth();
   const s = t.arena.subpages;
 
@@ -233,7 +233,7 @@ export default function FantasyPage() {
           <div>
             <div className="font-mono text-xs text-warn tracking-[0.14em] uppercase flex items-center gap-2">
               <Calendar className="w-3.5 h-3.5" />
-              {week ? `${week.title} (${week.code})` : "FANTASY SEMANAL"}
+              {week ? `${week.title} (${week.code})` : language === "pt" ? "FANTASY SEMANAL" : "WEEKLY FANTASY"}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-black text-white uppercase flex items-center gap-2">
               <Swords className="w-6 h-6 text-warn" />
@@ -251,12 +251,18 @@ export default function FantasyPage() {
                   : "border-accent/40 bg-accent-dim text-accent"
               }`}
             >
-              {isLocked ? "MERCADO TRAVADO" : "MERCADO ABERTO"}
+              {isLocked
+                ? language === "pt"
+                  ? "MERCADO TRAVADO"
+                  : "MARKET LOCKED"
+                : language === "pt"
+                  ? "MERCADO ABERTO"
+                  : "MARKET OPEN"}
             </span>
           )}
           {myRosterData?.hasRoster && (
             <div className="text-right tabular-nums">
-              PONTOS:{" "}
+              {language === "pt" ? "PONTOS:" : "POINTS:"}{" "}
               <strong className="text-warn text-sm">
                 {myRosterData.totalPoints.toFixed(1)} pts
               </strong>
@@ -267,19 +273,26 @@ export default function FantasyPage() {
 
       <RulesDisclosure
         title={s.howToPlayTitle}
-        rules={[
-          "Escale 5 jogadores sem orçamento: Duelista, Iniciador, Controlador, Sentinela (função exata) e Flex (qualquer função), com no máximo 2 jogadores do mesmo time.",
-          "Escolha 1 Capitão (1.5x nos pontos positivos). Ao travar o time (ou no início dos jogos), a escalação congela e você pontua pelo Rating, Forma, Vitória (Rating ≥ 0.95) e Clutches/Multi-kills; quem não joga na semana faz 0 pts.",
-        ]}
+        rules={
+          language === "pt"
+            ? [
+                "Escale 5 jogadores sem orçamento: Duelista, Iniciador, Controlador, Sentinela (função exata) e Flex (qualquer função), com no máximo 2 jogadores do mesmo time.",
+                "Escolha 1 Capitão (1.5x nos pontos positivos). Ao travar o time (ou no início dos jogos), a escalação congela e você pontua pelo Rating, Forma, Vitória (Rating ≥ 0.95) e Clutches/Multi-kills; quem não joga na semana faz 0 pts.",
+              ]
+            : [
+                "Draft 5 players with no budget cap: Duelist, Initiator, Controller, Sentinel (exact role) and Flex (any role), with at most 2 players from the same team.",
+                "Pick 1 Captain (1.5x positive points). Once locked, your lineup freezes and scores via Rating, Form, Win (Rating ≥ 0.95) and Clutches/Multi-kills; inactive players score 0 pts.",
+              ]
+        }
       />
 
       <div className="flex flex-wrap gap-2 border-b border-border pb-2">
         {(
           [
-            ["lineup", "Minha Escalação", Swords],
-            ["leaderboard", "Ranking Global", Trophy],
-            ["league", "Liga Privada", Users],
-            ["history", "Histórico", History],
+            ["lineup", language === "pt" ? "Minha Escalação" : "My Lineup", Swords],
+            ["leaderboard", language === "pt" ? "Ranking Global" : "Global Leaderboard", Trophy],
+            ["league", language === "pt" ? "Liga Privada" : "Private League", Users],
+            ["history", language === "pt" ? "Histórico" : "History", History],
           ] as const
         ).map(([key, label, Icon]) => (
           <Button
@@ -301,14 +314,18 @@ export default function FantasyPage() {
               <LogIn className="w-8 h-8 text-warn mx-auto" />
               <div className="space-y-1">
                 <h2 className="font-display text-xl font-black text-white uppercase">
-                  Entre na sua conta SpikeData para jogar
+                  {language === "pt"
+                    ? "Entre na sua conta SpikeData para jogar"
+                    : "Sign in to your SpikeData account to play"}
                 </h2>
                 <p className="font-mono text-xs text-muted-fg max-w-md mx-auto">
-                  Sua escalação semanal e sua pontuação no ranking ficam vinculadas ao seu perfil.
+                  {language === "pt"
+                    ? "Sua escalação semanal e sua pontuação no ranking ficam vinculadas ao seu perfil."
+                    : "Your weekly lineup and leaderboard score are tied to your profile."}
                 </p>
               </div>
               <Button variant="primary" onClick={() => openAuthModal("login")}>
-                <LogIn className="w-4 h-4" /> Entrar / Criar Conta
+                <LogIn className="w-4 h-4" /> {language === "pt" ? "Entrar / Criar Conta" : "Sign In / Sign Up"}
               </Button>
             </Card>
           ) : (
@@ -512,8 +529,10 @@ export default function FantasyPage() {
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-black text-white uppercase">
               {lbScope === "week"
-                ? `Ranking Global • ${week?.code ?? "Semana"}`
-                : "Ranking Global da Temporada"}
+                ? `${language === "pt" ? "Ranking Global" : "Global Leaderboard"} • ${week?.code ?? (language === "pt" ? "Semana" : "Week")}`
+                : language === "pt"
+                  ? "Ranking Global da Temporada"
+                  : "Season Global Leaderboard"}
             </h2>
             <div className="flex gap-2">
               <Button
@@ -521,21 +540,21 @@ export default function FantasyPage() {
                 size="sm"
                 onClick={() => setLbScope("week")}
               >
-                Semana
+                {language === "pt" ? "Semana" : "Week"}
               </Button>
               <Button
                 variant={lbScope === "season" ? "primary" : "secondary"}
                 size="sm"
                 onClick={() => setLbScope("season")}
               >
-                Temporada
+                {language === "pt" ? "Temporada" : "Season"}
               </Button>
             </div>
           </div>
 
           {!leaderboardData?.entries?.length ? (
             <div className="py-8 text-center font-mono text-xs text-muted-fg">
-              Nenhuma escalação registrada ainda.
+              {language === "pt" ? "Nenhuma escalação registrada ainda." : "No lineups submitted yet."}
             </div>
           ) : (
             <div className="divide-y divide-border font-mono text-xs">
@@ -565,14 +584,18 @@ export default function FantasyPage() {
               <Users className="w-8 h-8 text-warn mx-auto" />
               <div className="space-y-1">
                 <h2 className="font-display text-xl font-black text-white uppercase">
-                  Entre na sua conta SpikeData para usar Ligas Privadas
+                  {language === "pt"
+                    ? "Entre na sua conta SpikeData para usar Ligas Privadas"
+                    : "Sign in to your SpikeData account for Private Leagues"}
                 </h2>
                 <p className="font-mono text-xs text-muted-fg max-w-md mx-auto">
-                  Crie uma liga com código de convite ou entre na liga dos seus amigos.
+                  {language === "pt"
+                    ? "Crie uma liga com código de convite ou entre na liga dos seus amigos."
+                    : "Create a league with an invite code or join your friends' league."}
                 </p>
               </div>
               <Button variant="primary" onClick={() => openAuthModal("login")}>
-                <LogIn className="w-4 h-4" /> Entrar / Criar Conta
+                <LogIn className="w-4 h-4" /> {language === "pt" ? "Entrar / Criar Conta" : "Sign In / Sign Up"}
               </Button>
             </Card>
           ) : !inLeague ? (
@@ -772,11 +795,11 @@ export default function FantasyPage() {
         <Card padding="md" className="bg-card/80 space-y-3">
           {!isAuthenticated ? (
             <div className="py-8 text-center font-mono text-xs text-muted-fg">
-              Entre na sua conta para ver seu histórico.
+              {language === "pt" ? "Entre na sua conta para ver seu histórico." : "Sign in to view your history."}
             </div>
           ) : !historyData?.entries?.length ? (
             <div className="py-8 text-center font-mono text-xs text-muted-fg">
-              Você ainda não participou de nenhuma semana.
+              {language === "pt" ? "Você ainda não participou de nenhuma semana." : "You haven't participated in any week yet."}
             </div>
           ) : (
             <div className="divide-y divide-border font-mono text-xs">

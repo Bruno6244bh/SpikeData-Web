@@ -36,7 +36,7 @@ import type { PickemUserPick } from "@/types/arena";
 type PickemTab = "play" | "leaderboard" | "leagues";
 
 export default function PickemPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const s = t.arena.subpages;
   const { isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth();
 
@@ -220,14 +220,18 @@ export default function PickemPage() {
         >
           <div className="space-y-0.5">
             <div className="font-display text-sm font-black uppercase text-white">
-              Entre na sua conta para jogar o Pick&apos;em
+              {language === "pt"
+                ? "Entre na sua conta para jogar o Pick'em"
+                : "Sign in to play Pick'em"}
             </div>
             <p className="font-mono text-xs text-fg-dim">
-              Você precisa estar logado para registrar placares da próxima fase e pontuar no ranking.
+              {language === "pt"
+                ? "Você precisa estar logado para registrar placares da próxima fase e pontuar no ranking."
+                : "You must be signed in to submit match predictions and earn leaderboard points."}
             </p>
           </div>
           <Button variant="primary" size="sm" onClick={() => openAuthModal("login")}>
-            <LogIn className="w-3.5 h-3.5" /> Entrar / Criar conta
+            <LogIn className="w-3.5 h-3.5" /> {language === "pt" ? "Entrar / Criar conta" : "Sign In / Sign Up"}
           </Button>
         </Card>
       )}
@@ -237,7 +241,7 @@ export default function PickemPage() {
       {/* Tournament Selector */}
       {tournamentsLoading && (
         <div className="py-12 text-center font-mono text-xs uppercase text-muted-fg">
-          Carregando campeonatos...
+          {language === "pt" ? "Carregando campeonatos..." : "Loading tournaments..."}
         </div>
       )}
 
@@ -253,7 +257,7 @@ export default function PickemPage() {
       {tournaments.length > 0 && (
         <div className="space-y-2">
           <div className="font-mono text-[11px] uppercase tracking-wider text-muted-fg">
-            Campeonatos ({tournaments.length})
+            {language === "pt" ? `Campeonatos (${tournaments.length})` : `Tournaments (${tournaments.length})`}
           </div>
           <div className="flex gap-2.5 overflow-x-auto pb-2">
             {tournaments.map((trn) => {
@@ -266,10 +270,16 @@ export default function PickemPage() {
                   : "bg-white/5 text-muted-fg border-white/10";
               const statusLabel =
                 trn.status === "ongoing"
-                  ? "EM ANDAMENTO"
+                  ? language === "pt"
+                    ? "EM ANDAMENTO"
+                    : "ONGOING"
                   : trn.status === "upcoming"
-                  ? "PRÓXIMO"
-                  : "ENCERRADO";
+                  ? language === "pt"
+                    ? "PRÓXIMO"
+                    : "UPCOMING"
+                  : language === "pt"
+                    ? "ENCERRADO"
+                    : "COMPLETED";
 
               return (
                 <button
@@ -295,8 +305,13 @@ export default function PickemPage() {
                   </div>
                   <div className="mt-1 font-mono text-[10px] text-muted-fg truncate">
                     {trn.openMatchesCount > 0
-                      ? `${trn.openMatchesCount} partida(s) aberta(s)`
-                      : trn.activeStageName || `${trn.completedMatchesCount}/${trn.matchesCount} concluídas`}
+                      ? language === "pt"
+                        ? `${trn.openMatchesCount} partida(s) aberta(s)`
+                        : `${trn.openMatchesCount} open match(es)`
+                      : trn.activeStageName ||
+                        (language === "pt"
+                          ? `${trn.completedMatchesCount}/${trn.matchesCount} concluídas`
+                          : `${trn.completedMatchesCount}/${trn.matchesCount} completed`)}
                   </div>
                 </button>
               );
@@ -313,21 +328,21 @@ export default function PickemPage() {
             size="sm"
             onClick={() => setTab("play")}
           >
-            <GitBranch className="w-3.5 h-3.5" /> Chaves & Grupos
+            <GitBranch className="w-3.5 h-3.5" /> {language === "pt" ? "Chaves & Grupos" : "Brackets & Groups"}
           </Button>
           <Button
             variant={tab === "leaderboard" ? "primary" : "secondary"}
             size="sm"
             onClick={() => setTab("leaderboard")}
           >
-            <Trophy className="w-3.5 h-3.5" /> Ranking Global
+            <Trophy className="w-3.5 h-3.5" /> {language === "pt" ? "Ranking Global" : "Global Leaderboard"}
           </Button>
           <Button
             variant={tab === "leagues" ? "primary" : "secondary"}
             size="sm"
             onClick={() => setTab("leagues")}
           >
-            <Users className="w-3.5 h-3.5" /> Ligas Privadas
+            <Users className="w-3.5 h-3.5" /> {language === "pt" ? "Ligas Privadas" : "Private Leagues"}
           </Button>
         </div>
 
@@ -500,7 +515,7 @@ export default function PickemPage() {
             <div className="flex items-center gap-2">
               <Trophy className="w-4 h-4 text-amber-400" />
               <h2 className="font-display text-base font-black text-white uppercase">
-                Ranking Pick&apos;em
+                {language === "pt" ? "Ranking Pick'em" : "Pick'em Leaderboard"}
               </h2>
             </div>
             <div className="flex items-center gap-1.5">
@@ -517,7 +532,7 @@ export default function PickemPage() {
                   size="sm"
                   onClick={() => setLbScope("tournament")}
                 >
-                  Este Torneio
+                  {language === "pt" ? "Este Torneio" : "This Tournament"}
                 </Button>
               )}
             </div>
@@ -525,11 +540,11 @@ export default function PickemPage() {
 
           {leaderboardLoading ? (
             <div className="py-12 text-center font-mono text-xs uppercase text-muted-fg">
-              Carregando ranking...
+              {language === "pt" ? "Carregando ranking..." : "Loading leaderboard..."}
             </div>
           ) : !leaderboardData?.entries?.length ? (
             <div className="py-12 text-center font-mono text-xs uppercase text-muted-fg">
-              Nenhum palpite registrado ainda.
+              {language === "pt" ? "Nenhum palpite registrado ainda." : "No predictions submitted yet."}
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -537,11 +552,11 @@ export default function PickemPage() {
                 <thead>
                   <tr className="border-b border-border bg-card-alt/40 font-mono text-[10px] text-muted-fg uppercase tracking-wider">
                     <th className="py-2.5 px-4 w-14 text-center">#</th>
-                    <th className="py-2.5 px-4">Jogador</th>
-                    <th className="py-2.5 px-4 text-center">Palpites</th>
-                    <th className="py-2.5 px-4 text-center">Vencedores</th>
-                    <th className="py-2.5 px-4 text-center">Placares Exatos</th>
-                    <th className="py-2.5 px-4 text-right">Pontos</th>
+                    <th className="py-2.5 px-4">{language === "pt" ? "Jogador" : "Player"}</th>
+                    <th className="py-2.5 px-4 text-center">{language === "pt" ? "Palpites" : "Picks"}</th>
+                    <th className="py-2.5 px-4 text-center">{language === "pt" ? "Vencedores" : "Winners"}</th>
+                    <th className="py-2.5 px-4 text-center">{language === "pt" ? "Placares Exatos" : "Exact Scores"}</th>
+                    <th className="py-2.5 px-4 text-right">{language === "pt" ? "Pontos" : "Points"}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border font-mono text-xs tabular-nums">
