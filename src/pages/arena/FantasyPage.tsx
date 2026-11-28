@@ -1,66 +1,102 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Plus, RefreshCw, Swords, Trash2, WifiOff } from "lucide-react";
-import { useFantasyPlayers } from "@/api/hooks/useArena";
+import {
+  ArrowLeft,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Copy,
+  Crown,
+  History,
+  Lock,
+  LogIn,
+  LogOut,
+  Plus,
+  Save,
+  Swords,
+  Trash2,
+  Trophy,
+  Users,
+} from "lucide-react";
+import {
+  useCreateFantasyLeague,
+  useDeleteFantasyLeague,
+  useFantasyCurrentWeek,
+  useFantasyLeaderboard,
+  useFantasyPlayers,
+  useJoinFantasyLeague,
+  useLeaveFantasyLeague,
+  useLockFantasyRoster,
+  useMyFantasyHistory,
+  useMyFantasyLeague,
+  useMyFantasyRoster,
+  useMyLeagueLeaderboard,
+  useSaveFantasyRoster,
+} from "@/api/hooks/useArena";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import RulesDisclosure from "@/components/arena/RulesDisclosure";
-import type { FantasyPlayer } from "@/types/arena";
+import type { FantasyPlayer, FantasySlotName } from "@/types/arena";
 
-const SLOTS = ["Duelist", "Initiator", "Controller", "Sentinel", "Flex"] as const;
-const LEGACY_SLOT_MAP: Record<string, (typeof SLOTS)[number]> = {
-  Duelista: "Duelist",
-  Iniciador: "Initiator",
-  Controlador: "Controller",
-  Sentinela: "Sentinel",
-  Flex: "Flex",
-};
-const STORAGE_KEY = "spikedata_fantasy_roster_v1";
+const SLOTS: FantasySlotName[] = ["Duelist", "Initiator", "Controller", "Sentinel", "Flex"];
+const MAX_PER_ORG = 2;
 
-function loadRoster(): Record<string, FantasyPlayer | null> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, FantasyPlayer | null>;
-    const normalized: Record<string, FantasyPlayer | null> = {};
-    for (const [key, val] of Object.entries(parsed)) {
-      const canonical = LEGACY_SLOT_MAP[key] ?? key;
-      normalized[canonical] = val;
-    }
-    return normalized;
-  } catch {
-    return {};
-  }
-}
+type FantasyTab = "lineup" | "leaderboard" | "league" | "history";
 
 export default function FantasyPage() {
   const { t } = useLanguage();
+  const { isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth();
   const s = t.arena.subpages;
-  const { data, isLoading, isError, refetch } = useFantasyPlayers();
-  const [roster, setRoster] = useState<Record<string, FantasyPlayer | null>>(() =>
-    loadRoster()
+
+  const { data: weekData } = useFantasyCurrentWeek();
+  const { data: poolData, isLoading: poolLoading } = useFantasyPlayers();
+  const { data: myRosterData } = useMyFantasyRoster(isAuthenticated);
+  const saveMutation = useSaveFantasyRoster();
+  const lockMutation = useLockFantasyRoster();
+
+  const [tab, setTab] = useState<FantasyTab>("lineup");
+  const [lbScope, setLbScope] = useState<"week" | "season">("week");
+  const [leagueScope, setLeagueScope] = useState<"week" | "season">("week");
+  const [leagueNameInput, setLeagueNameInput] = useState("");
+  const [inviteCodeInput, setInviteCodeInput] = useState("");
+  const [leagueMsg, setLeagueMsg] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  const { data: leaderboardData } = useFantasyLeaderboard(lbScope);
+  const { data: myLeagueData } = useMyFantasyLeague(isAuthenticated);
+  const inLeague = Boolean(myLeagueData?.inLeague && myLeagueData.league);
+  const { data: leagueLeaderboardData } = useMyLeagueLeaderboard(
+    isAuthenticated && inLeague && tab === "league",
+    leagueScope
   );
-  const [activeSlot, setActiveSlot] = useState<string>("Duelist");
-  const getSlotLabel = (slot: string) => (t.roles as Record<string, string>)[slot] ?? slot;
+  const createLeagueMutation = useCreateFantasyLeague();
+  const joinLeagueMutation = useJoinFantasyLeague();
+  const leaveLeagueMutation = useLeaveFantasyLeague();
+  const deleteLeagueMutation = useDeleteFantasyLeague();
+  const { data: historyData } = useMyFantasyHistory(isAuthenticated && tab === "history");
+
+  const [roster, setRoster] = useState<Partial<Record<FantasySlotName, FantasyPlayer>>>({});
+  const [captainId, setCaptainId] = useState<number | null>(null);
+  const [activeSlot, setActiveSlot] = useState<FantasySlotName>("Duelist");
   const [search, setSearch] = useState("");
-  const [savedToast, setSavedToast] = useState(false);
-  const saveTimerRef = useRef<number | null>(null);
+  const [onlyPlayingThisWeek, setOnlyPlayingThisWeek] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
   useEffect(() => {
-    return () => {
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-    };
-  }, []);
+    if (!myRosterData?.hasRoster) return;
+    const next: Partial<Record<FantasySlotName, FantasyPlayer>> = {};
+    for (const item of myRosterData.slots) {
+      next[item.slot] = item.player;
+    }
+    setRoster(next);
+    setCaptainId(myRosterData.captainPlayerId ?? null);
+  }, [myRosterData]);
 
-  const budget = data?.budget ?? 5000;
-  const players = useMemo(() => data?.players ?? [], [data?.players]);
-
-  const spent = useMemo(
-    () =>
-      Object.values(roster).reduce((acc, p) => acc + (p ? p.salary : 0), 0),
-    [roster]
-  );
+  const week = myRosterData?.week ?? weekData;
+  const isLocked = Boolean(myRosterData?.isLocked || week?.isLocked);
+  const players = useMemo(() => poolData?.players ?? [], [poolData?.players]);
 
   const selectedIds = useMemo(
     () =>
@@ -72,51 +108,119 @@ export default function FantasyPage() {
     [roster]
   );
 
+  const orgCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const slot of SLOTS) {
+      if (slot === activeSlot) continue;
+      const p = roster[slot];
+      if (p?.teamId) {
+        counts.set(p.teamId, (counts.get(p.teamId) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [roster, activeSlot]);
+
+  const slotScoreBySlot = useMemo(() => {
+    const map = new Map<FantasySlotName, NonNullable<typeof myRosterData>["slots"][number]>();
+    for (const item of myRosterData?.slots ?? []) {
+      map.set(item.slot, item);
+    }
+    return map;
+  }, [myRosterData]);
+
   const availablePlayers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return players
       .filter((p) => !selectedIds.has(p.id))
+      .filter((p) => activeSlot === "Flex" || p.role === activeSlot)
+      .filter((p) => !onlyPlayingThisWeek || p.playsThisWeek)
       .filter(
         (p) =>
           !q ||
           p.ign.toLowerCase().includes(q) ||
-          (p.teamTag && p.teamTag.toLowerCase().includes(q))
+          (p.teamTag && p.teamTag.toLowerCase().includes(q)) ||
+          (p.teamName && p.teamName.toLowerCase().includes(q))
       )
-      .slice(0, 30);
-  }, [players, selectedIds, search]);
+      .slice(0, 60);
+  }, [players, selectedIds, activeSlot, onlyPlayingThisWeek, search]);
 
-  const updateRoster = (next: Record<string, FantasyPlayer | null>) => {
-    setRoster(next);
+  const isComplete = SLOTS.every((slot) => Boolean(roster[slot]));
+
+  const assignPlayer = (player: FantasyPlayer) => {
+    if (isLocked) return;
+    if (player.teamId && (orgCounts.get(player.teamId) ?? 0) >= MAX_PER_ORG) return;
+    setRoster((prev) => {
+      const next = { ...prev, [activeSlot]: player };
+      if (!captainId || !Object.values(next).some((p) => p?.id === captainId)) {
+        setCaptainId(player.id);
+      }
+      return next;
+    });
+    setFeedback(null);
+  };
+
+  const removePlayer = (slot: FantasySlotName) => {
+    if (isLocked) return;
+    setRoster((prev) => {
+      const removed = prev[slot];
+      const next = { ...prev };
+      delete next[slot];
+      if (removed && captainId === removed.id) {
+        const firstRemaining = SLOTS.map((sl) => next[sl]).find(Boolean);
+        setCaptainId(firstRemaining?.id ?? null);
+      }
+      return next;
+    });
+    setFeedback(null);
+  };
+
+  const handleSave = async () => {
+    if (!isComplete || !captainId) return;
+    setFeedback(null);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      setSavedToast(true);
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = window.setTimeout(() => setSavedToast(false), 2200);
-    } catch {
-      // ignore storage errors
+      await saveMutation.mutateAsync({
+        duelistPlayerId: roster.Duelist!.id,
+        initiatorPlayerId: roster.Initiator!.id,
+        controllerPlayerId: roster.Controller!.id,
+        sentinelPlayerId: roster.Sentinel!.id,
+        flexPlayerId: roster.Flex!.id,
+        captainPlayerId: captainId,
+      });
+      setFeedback({ type: "ok", msg: "Escalação salva para a semana!" });
+    } catch (err: unknown) {
+      const detail =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
+        "Não foi possível salvar a escalação.";
+      setFeedback({ type: "err", msg: detail });
     }
   };
 
-  const assignPlayer = (player: FantasyPlayer) => {
-    const currentSlotCost = roster[activeSlot]?.salary ?? 0;
-    if (spent - currentSlotCost + player.salary > budget) return;
-    updateRoster({ ...roster, [activeSlot]: player });
+  const handleLock = async () => {
+    if (!isComplete || !captainId) return;
+    setFeedback(null);
+    try {
+      await saveMutation.mutateAsync({
+        duelistPlayerId: roster.Duelist!.id,
+        initiatorPlayerId: roster.Initiator!.id,
+        controllerPlayerId: roster.Controller!.id,
+        sentinelPlayerId: roster.Sentinel!.id,
+        flexPlayerId: roster.Flex!.id,
+        captainPlayerId: captainId,
+      });
+      await lockMutation.mutateAsync();
+      setFeedback({ type: "ok", msg: "Time travado! Boa sorte na rodada." });
+    } catch (err: unknown) {
+      const detail =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
+        "Não foi possível travar o time.";
+      setFeedback({ type: "err", msg: detail });
+    }
   };
+
+  const getSlotLabel = (slot: string) => (t.roles as Record<string, string>)[slot] ?? slot;
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 fade-in">
-      {data?.isFallback && (
-        <div className="clip-badge flex flex-wrap items-center justify-between gap-2 border border-amber-500/50 bg-amber-950/30 px-3.5 py-2 font-mono text-xs text-amber-200">
-          <span className="inline-flex items-center gap-2">
-            <WifiOff className="w-3.5 h-3.5 text-amber-400" />
-            {t.common.offlineFallbackBanner}
-          </span>
-          <Button variant="secondary" size="sm" onClick={() => refetch()}>
-            <RefreshCw className="w-3 h-3" /> {t.common.reconnect}
-          </Button>
-        </div>
-      )}
-
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-3">
           <Link
@@ -127,8 +231,9 @@ export default function FantasyPage() {
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <div className="font-mono text-xs text-warn tracking-[0.14em] uppercase">
-              {s.fantasyEyebrowPrefix} ${budget.toLocaleString()}
+            <div className="font-mono text-xs text-warn tracking-[0.14em] uppercase flex items-center gap-2">
+              <Calendar className="w-3.5 h-3.5" />
+              {week ? `${week.title} (${week.code})` : "FANTASY SEMANAL"}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-black text-white uppercase flex items-center gap-2">
               <Swords className="w-6 h-6 text-warn" />
@@ -137,154 +242,563 @@ export default function FantasyPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-right font-mono text-xs tabular-nums">
-          {savedToast && (
+        <div className="flex items-center gap-3 font-mono text-xs">
+          {week && (
             <span
-              role="status"
-              className="clip-badge inline-flex items-center gap-1 bg-accent-dim border border-accent/40 px-2.5 py-1 text-accent font-bold fade-in"
+              className={`clip-badge px-2.5 py-1 border font-bold uppercase ${
+                isLocked
+                  ? "border-primary/40 bg-primary/10 text-primary"
+                  : "border-accent/40 bg-accent-dim text-accent"
+              }`}
             >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              {t.common.savedLocally}
+              {isLocked ? "MERCADO TRAVADO" : "MERCADO ABERTO"}
             </span>
           )}
-          <div>
-            {s.fantasyBudgetUsed}:{" "}
-            <strong className={spent > budget ? "text-primary" : "text-accent"}>
-              ${spent.toLocaleString()} / ${budget.toLocaleString()}
-            </strong>
-          </div>
+          {myRosterData?.hasRoster && (
+            <div className="text-right tabular-nums">
+              PONTOS:{" "}
+              <strong className="text-warn text-sm">
+                {myRosterData.totalPoints.toFixed(1)} pts
+              </strong>
+            </div>
+          )}
         </div>
       </div>
 
       <RulesDisclosure
         title={s.howToPlayTitle}
-        rules={[s.fantasyRule1, s.fantasyRule2]}
+        rules={[
+          "Escale 5 jogadores sem orçamento: Duelista, Iniciador, Controlador, Sentinela (função exata) e Flex (qualquer função), com no máximo 2 jogadores do mesmo time.",
+          "Escolha 1 Capitão (1.5x nos pontos positivos). Ao travar o time (ou no início dos jogos), a escalação congela e você pontua pelo Rating, Forma, Vitória (Rating ≥ 0.95) e Clutches/Multi-kills; quem não joga na semana faz 0 pts.",
+        ]}
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {SLOTS.map((slot) => {
-          const slotLabel = getSlotLabel(slot);
-          const picked = roster[slot];
-          const isSelected = activeSlot === slot;
-          return (
-            <div
-              key={slot}
-              className={`relative clip-card border transition-colors ${
-                isSelected
-                  ? "border-warn bg-warn/10"
-                  : "border-border bg-card/80 hover:border-border-red"
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => setActiveSlot(slot)}
-                aria-pressed={isSelected}
-                className="w-full h-full p-3.5 flex flex-col gap-2 min-h-[120px] text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <span className="font-mono text-xs text-muted-fg uppercase pr-6">
-                  {slotLabel}
-                </span>
-
-                {picked ? (
-                  <>
-                    <div className="font-display text-lg font-black text-white uppercase truncate">
-                      {picked.ign}
-                    </div>
-                    <div className="font-mono text-xs text-fg-dim">
-                      {picked.teamTag ?? "PRO"} · ACS {picked.avgAcs}
-                    </div>
-                    <div className="mt-auto font-mono text-xs font-bold text-accent tabular-nums">
-                      ${picked.salary}
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex-1 flex flex-col items-center justify-center gap-1 text-fg-dim">
-                    <Plus className="w-4 h-4" />
-                    <span className="font-display text-xs uppercase">{s.fantasySetSlot}</span>
-                  </div>
-                )}
-              </button>
-
-              {picked && (
-                <button
-                  type="button"
-                  onClick={() => updateRoster({ ...roster, [slot]: null })}
-                  className="absolute top-3 right-3 p-1 text-muted-fg hover:text-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  title={`${s.fantasyRemoveTitle} ${picked.ign}`}
-                  aria-label={s.fantasyRemoveAria
-                    .replace("{ign}", picked.ign)
-                    .replace("{slot}", slotLabel)}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          );
-        })}
+      <div className="flex flex-wrap gap-2 border-b border-border pb-2">
+        {(
+          [
+            ["lineup", "Minha Escalação", Swords],
+            ["leaderboard", "Ranking Global", Trophy],
+            ["league", "Liga Privada", Users],
+            ["history", "Histórico", History],
+          ] as const
+        ).map(([key, label, Icon]) => (
+          <Button
+            key={key}
+            variant={tab === key ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => setTab(key)}
+          >
+            <Icon className="w-3.5 h-3.5" />
+            {label}
+          </Button>
+        ))}
       </div>
 
-      <Card padding="md" className="bg-card/80 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="font-mono text-xs text-muted-fg uppercase tracking-wider">
-            {s.fantasyMarketTitle.replace("{slot}", getSlotLabel(activeSlot))}
-          </div>
-          <input
-            type="text"
-            aria-label={s.fantasyFilterPlaceholder}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={s.fantasyFilterPlaceholder}
-            className="border border-border bg-background px-3 py-1.5 font-mono text-xs text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
-          />
-        </div>
+      {tab === "lineup" && (
+        <>
+          {!authLoading && !isAuthenticated ? (
+            <Card padding="lg" className="text-center space-y-4 bg-card/80">
+              <LogIn className="w-8 h-8 text-warn mx-auto" />
+              <div className="space-y-1">
+                <h2 className="font-display text-xl font-black text-white uppercase">
+                  Entre na sua conta SpikeData para jogar
+                </h2>
+                <p className="font-mono text-xs text-muted-fg max-w-md mx-auto">
+                  Sua escalação semanal e sua pontuação no ranking ficam vinculadas ao seu perfil.
+                </p>
+              </div>
+              <Button variant="primary" onClick={() => openAuthModal("login")}>
+                <LogIn className="w-4 h-4" /> Entrar / Criar Conta
+              </Button>
+            </Card>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                {SLOTS.map((slot) => {
+                  const picked = roster[slot];
+                  const slotScore = slotScoreBySlot.get(slot);
+                  const isSelected = activeSlot === slot;
+                  const isCap = Boolean(picked && captainId === picked.id);
 
-        {isLoading && (
-          <div className="py-10 text-center font-mono text-xs text-muted-fg">
-            {s.loadingMarket}
-          </div>
-        )}
+                  return (
+                    <div
+                      key={slot}
+                      className={`relative clip-card border transition-colors ${
+                        isSelected
+                          ? "border-warn bg-warn/10"
+                          : "border-border bg-card/80 hover:border-border-red"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setActiveSlot(slot)}
+                        className="w-full h-full p-3.5 flex flex-col gap-1.5 min-h-[140px] text-left cursor-pointer"
+                      >
+                        <span className="font-mono text-xs text-muted-fg uppercase pr-10">
+                          {getSlotLabel(slot)}
+                        </span>
 
-        {isError && (
-          <div className="py-10 text-center space-y-3" role="alert">
-            <p className="font-mono text-xs text-primary">{s.noMarketError}</p>
-            <Button variant="primary" size="sm" onClick={() => refetch()}>
-              <RefreshCw className="w-3.5 h-3.5" /> {t.common.retry}
-            </Button>
-          </div>
-        )}
+                        {picked ? (
+                          <>
+                            <div className="font-display text-lg font-black text-white uppercase truncate flex items-center gap-1.5">
+                              {picked.ign}
+                              {isCap && <Crown className="w-4 h-4 text-warn shrink-0" />}
+                            </div>
+                            <div className="font-mono text-xs text-fg-dim">
+                              {picked.teamTag ?? "FA"} · {picked.role}
+                            </div>
+                            <div className="font-mono text-[11px] text-muted-fg">
+                              {picked.playsThisWeek ? "Joga na semana" : "Sem jogo na semana"}
+                            </div>
+                            <div className="mt-auto font-mono text-xs font-bold text-accent tabular-nums">
+                              {slotScore
+                                ? `${slotScore.effectivePoints.toFixed(1)} pts${isCap ? " (1.5x)" : ""}`
+                                : `Rating ${picked.avgRating.toFixed(2)}`}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="flex-1 flex flex-col items-center justify-center gap-1 text-fg-dim">
+                            <Plus className="w-4 h-4" />
+                            <span className="font-display text-xs uppercase">{s.fantasySetSlot}</span>
+                          </div>
+                        )}
+                      </button>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
-          {availablePlayers.map((p) => {
-            const currentSlotCost = roster[activeSlot]?.salary ?? 0;
-            const affordable = spent - currentSlotCost + p.salary <= budget;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                disabled={!affordable}
-                onClick={() => assignPlayer(p)}
-                className={`flex items-center justify-between border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  affordable
-                    ? "border-border bg-background/60 hover:border-warn cursor-pointer"
-                    : "border-border bg-background/30 opacity-50 cursor-not-allowed"
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="font-display text-sm font-bold text-white uppercase truncate">
-                    {p.ign}
+                      {picked && !isLocked && (
+                        <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setCaptainId(picked.id)}
+                            title="Definir como Capitão (1.5x)"
+                            className={`p-1 cursor-pointer ${
+                              isCap ? "text-warn" : "text-muted-fg hover:text-warn"
+                            }`}
+                          >
+                            <Crown className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removePlayer(slot)}
+                            title={`${s.fantasyRemoveTitle} ${picked.ign}`}
+                            className="p-1 text-muted-fg hover:text-primary cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="font-mono text-xs text-muted-fg">
+                  {feedback ? (
+                    <span
+                      className={`inline-flex items-center gap-1.5 font-bold ${
+                        feedback.type === "ok" ? "text-accent" : "text-primary"
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      {feedback.msg}
+                    </span>
+                  ) : isLocked ? (
+                    <span>Escalação travada para esta semana.</span>
+                  ) : (
+                    <span>Selecione os 5 jogadores e escolha seu Capitão (👑 1.5x).</span>
+                  )}
+                </div>
+
+                {!isLocked && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={!isComplete || !captainId || saveMutation.isPending}
+                      onClick={handleSave}
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      Salvar Rascunho
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={!isComplete || !captainId || lockMutation.isPending}
+                      onClick={handleLock}
+                    >
+                      <Lock className="w-3.5 h-3.5" />
+                      Travar Time
+                    </Button>
                   </div>
-                  <div className="font-mono text-xs text-muted-fg">
-                    {p.teamTag ?? "PRO"} · {p.role} · {p.avgAcs} ACS
+                )}
+              </div>
+
+              {!isLocked && (
+                <Card padding="md" className="bg-card/80 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="font-mono text-xs text-muted-fg uppercase tracking-wider">
+                      MERCADO ({getSlotLabel(activeSlot)})
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="inline-flex items-center gap-1.5 font-mono text-xs text-fg-dim cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={onlyPlayingThisWeek}
+                          onChange={(e) => setOnlyPlayingThisWeek(e.target.checked)}
+                        />
+                        Só quem joga na semana
+                      </label>
+                      <input
+                        type="text"
+                        aria-label={s.fantasyFilterPlaceholder}
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder={s.fantasyFilterPlaceholder}
+                        className="border border-border bg-background px-3 py-1.5 font-mono text-xs text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      />
+                    </div>
+                  </div>
+
+                  {poolLoading && (
+                    <div className="py-10 text-center font-mono text-xs text-muted-fg">
+                      {s.loadingMarket}
+                    </div>
+                  )}
+
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
+                    {availablePlayers.map((p) => {
+                      const orgLimitHit = Boolean(
+                        p.teamId && (orgCounts.get(p.teamId) ?? 0) >= MAX_PER_ORG
+                      );
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          disabled={orgLimitHit}
+                          onClick={() => assignPlayer(p)}
+                          className={`flex items-center justify-between border px-3 py-2.5 text-left transition-colors ${
+                            orgLimitHit
+                              ? "border-border bg-background/30 opacity-45 cursor-not-allowed"
+                              : "border-border bg-background/60 hover:border-warn cursor-pointer"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="font-display text-sm font-bold text-white uppercase truncate flex items-center gap-1.5">
+                              {p.ign}
+                              {p.playsThisWeek && (
+                                <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent" />
+                              )}
+                            </div>
+                            <div className="font-mono text-xs text-muted-fg">
+                              {p.teamTag ?? "FA"} · {p.role} · {p.avgRating.toFixed(2)} RTG
+                            </div>
+                          </div>
+                          <span className="font-mono text-[11px] text-fg-dim shrink-0 ml-2">
+                            {orgLimitHit ? "Máx 2/org" : p.playsThisWeek ? "Joga" : "Folga"}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Card>
+              )}
+            </>
+          )}
+        </>
+      )}
+
+      {tab === "leaderboard" && (
+        <Card padding="md" className="bg-card/80 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg font-black text-white uppercase">
+              {lbScope === "week"
+                ? `Ranking Global • ${week?.code ?? "Semana"}`
+                : "Ranking Global da Temporada"}
+            </h2>
+            <div className="flex gap-2">
+              <Button
+                variant={lbScope === "week" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => setLbScope("week")}
+              >
+                Semana
+              </Button>
+              <Button
+                variant={lbScope === "season" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => setLbScope("season")}
+              >
+                Temporada
+              </Button>
+            </div>
+          </div>
+
+          {!leaderboardData?.entries?.length ? (
+            <div className="py-8 text-center font-mono text-xs text-muted-fg">
+              Nenhuma escalação registrada ainda.
+            </div>
+          ) : (
+            <div className="divide-y divide-border font-mono text-xs">
+              {leaderboardData.entries.map((entry) => (
+                <div key={entry.userId} className="py-2.5 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="w-6 text-warn font-bold">#{entry.rank}</span>
+                    <span className="text-white font-bold">{entry.nickname}</span>
+                    {entry.captainIgn && (
+                      <span className="text-muted-fg">👑 {entry.captainIgn}</span>
+                    )}
+                  </div>
+                  <span className="text-accent font-bold tabular-nums">
+                    {entry.totalPoints.toFixed(1)} pts
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {tab === "league" && (
+        <>
+          {!authLoading && !isAuthenticated ? (
+            <Card padding="lg" className="text-center space-y-4 bg-card/80">
+              <Users className="w-8 h-8 text-warn mx-auto" />
+              <div className="space-y-1">
+                <h2 className="font-display text-xl font-black text-white uppercase">
+                  Entre na sua conta SpikeData para usar Ligas Privadas
+                </h2>
+                <p className="font-mono text-xs text-muted-fg max-w-md mx-auto">
+                  Crie uma liga com código de convite ou entre na liga dos seus amigos.
+                </p>
+              </div>
+              <Button variant="primary" onClick={() => openAuthModal("login")}>
+                <LogIn className="w-4 h-4" /> Entrar / Criar Conta
+              </Button>
+            </Card>
+          ) : !inLeague ? (
+            <div className="grid md:grid-cols-2 gap-4">
+              <Card padding="md" className="bg-card/80 space-y-3">
+                <h2 className="font-display text-lg font-black text-white uppercase">
+                  Criar Liga Privada
+                </h2>
+                <p className="font-mono text-xs text-muted-fg">
+                  Gere um código alfanumérico único para convidar seus amigos. Cada jogador pode participar de apenas 1 liga.
+                </p>
+                <input
+                  type="text"
+                  value={leagueNameInput}
+                  onChange={(e) => setLeagueNameInput(e.target.value)}
+                  placeholder="Nome da liga (ex: Squad Radiante)"
+                  maxLength={60}
+                  className="w-full border border-border bg-background px-3 py-2 font-mono text-xs text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                />
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={leagueNameInput.trim().length < 3 || createLeagueMutation.isPending}
+                  onClick={async () => {
+                    setLeagueMsg(null);
+                    try {
+                      await createLeagueMutation.mutateAsync(leagueNameInput.trim());
+                      setLeagueNameInput("");
+                      setLeagueMsg({ type: "ok", msg: "Liga criada com sucesso!" });
+                    } catch (err: unknown) {
+                      const detail =
+                        (err as { response?: { data?: { detail?: string } } })?.response?.data
+                          ?.detail || "Erro ao criar liga.";
+                      setLeagueMsg({ type: "err", msg: detail });
+                    }
+                  }}
+                >
+                  <Plus className="w-3.5 h-3.5" /> Criar Liga
+                </Button>
+              </Card>
+
+              <Card padding="md" className="bg-card/80 space-y-3">
+                <h2 className="font-display text-lg font-black text-white uppercase">
+                  Entrar com Código
+                </h2>
+                <p className="font-mono text-xs text-muted-fg">
+                  Insira o código alfanumérico compartilhado pelo criador da liga.
+                </p>
+                <input
+                  type="text"
+                  value={inviteCodeInput}
+                  onChange={(e) => setInviteCodeInput(e.target.value.toUpperCase())}
+                  placeholder="Código (ex: VCT9X2KP)"
+                  maxLength={12}
+                  className="w-full border border-border bg-background px-3 py-2 font-mono text-xs text-white uppercase placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={inviteCodeInput.trim().length < 4 || joinLeagueMutation.isPending}
+                  onClick={async () => {
+                    setLeagueMsg(null);
+                    try {
+                      await joinLeagueMutation.mutateAsync(inviteCodeInput.trim());
+                      setInviteCodeInput("");
+                      setLeagueMsg({ type: "ok", msg: "Você entrou na liga!" });
+                    } catch (err: unknown) {
+                      const detail =
+                        (err as { response?: { data?: { detail?: string } } })?.response?.data
+                          ?.detail || "Código inválido ou erro ao entrar.";
+                      setLeagueMsg({ type: "err", msg: detail });
+                    }
+                  }}
+                >
+                  <LogIn className="w-3.5 h-3.5" /> Entrar na Liga
+                </Button>
+              </Card>
+
+              {leagueMsg && (
+                <div
+                  className={`md:col-span-2 font-mono text-xs font-bold ${
+                    leagueMsg.type === "ok" ? "text-accent" : "text-primary"
+                  }`}
+                >
+                  {leagueMsg.msg}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <Card padding="md" className="bg-card/80 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <div className="font-mono text-xs text-warn uppercase tracking-wider">
+                    LIGA PRIVADA • {myLeagueData!.league!.membersCount} MEMBRO(S)
+                  </div>
+                  <h2 className="font-display text-2xl font-black text-white uppercase">
+                    {myLeagueData!.league!.name}
+                  </h2>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(myLeagueData!.league!.inviteCode);
+                      setCopiedCode(true);
+                      window.setTimeout(() => setCopiedCode(false), 1800);
+                    }}
+                    className="inline-flex items-center gap-2 border border-warn/40 bg-warn/10 px-3 py-1.5 font-mono text-xs font-bold text-warn cursor-pointer"
+                    title="Copiar código da liga"
+                  >
+                    CÓDIGO: {myLeagueData!.league!.inviteCode}
+                    {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={leaveLeagueMutation.isPending}
+                    onClick={() => void leaveLeagueMutation.mutateAsync()}
+                  >
+                    <LogOut className="w-3.5 h-3.5" /> Sair
+                  </Button>
+
+                  {myLeagueData!.league!.myRole === "owner" && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={deleteLeagueMutation.isPending}
+                      onClick={() => void deleteLeagueMutation.mutateAsync()}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Excluir Liga
+                    </Button>
+                  )}
+                </div>
+              </Card>
+
+              <Card padding="md" className="bg-card/80 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display text-lg font-black text-white uppercase">
+                    {leagueScope === "week"
+                      ? `Leaderboard da Liga • ${week?.code ?? "Semana"}`
+                      : "Leaderboard da Liga • Temporada"}
+                  </h3>
+                  <div className="flex gap-2">
+                    <Button
+                      variant={leagueScope === "week" ? "primary" : "secondary"}
+                      size="sm"
+                      onClick={() => setLeagueScope("week")}
+                    >
+                      Semana
+                    </Button>
+                    <Button
+                      variant={leagueScope === "season" ? "primary" : "secondary"}
+                      size="sm"
+                      onClick={() => setLeagueScope("season")}
+                    >
+                      Temporada
+                    </Button>
                   </div>
                 </div>
-                <span className="font-mono text-xs font-bold text-accent shrink-0 ml-2 tabular-nums">
-                  ${p.salary}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </Card>
+
+                {!leagueLeaderboardData?.entries?.length ? (
+                  <div className="py-6 text-center font-mono text-xs text-muted-fg">
+                    Carregando ranking da liga...
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border font-mono text-xs">
+                    {leagueLeaderboardData.entries.map((entry) => (
+                      <div key={entry.userId} className="py-2.5 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <span className="w-6 text-warn font-bold">#{entry.rank}</span>
+                          <span className="text-white font-bold">{entry.nickname}</span>
+                          {entry.userId === myLeagueData!.league!.ownerUserId && (
+                            <span className="text-[10px] px-1.5 py-0.5 border border-warn/40 text-warn uppercase">
+                              Dono
+                            </span>
+                          )}
+                          {entry.captainIgn && (
+                            <span className="text-muted-fg">👑 {entry.captainIgn}</span>
+                          )}
+                        </div>
+                        <span className="text-accent font-bold tabular-nums">
+                          {entry.totalPoints.toFixed(1)} pts
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            </div>
+          )}
+        </>
+      )}
+
+      {tab === "history" && (
+        <Card padding="md" className="bg-card/80 space-y-3">
+          {!isAuthenticated ? (
+            <div className="py-8 text-center font-mono text-xs text-muted-fg">
+              Entre na sua conta para ver seu histórico.
+            </div>
+          ) : !historyData?.entries?.length ? (
+            <div className="py-8 text-center font-mono text-xs text-muted-fg">
+              Você ainda não participou de nenhuma semana.
+            </div>
+          ) : (
+            <div className="divide-y divide-border font-mono text-xs">
+              {historyData.entries.map((item) => (
+                <div key={item.weekId} className="py-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-white font-bold">
+                      {item.weekTitle} ({item.weekCode})
+                    </div>
+                    <div className="text-muted-fg">
+                      {item.players.join(" · ")} {item.captainIgn ? `| 👑 ${item.captainIgn}` : ""}
+                    </div>
+                  </div>
+                  <div className="text-accent font-bold tabular-nums">
+                    {item.totalPoints.toFixed(1)} pts
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

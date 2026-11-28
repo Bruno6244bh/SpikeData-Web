@@ -175,85 +175,359 @@ export interface GuessResultResponse {
   revealedAnswer?: GuessRevealed | null;
 }
 
+// ── Guess by Career ────────────────────────────────────────────────────────
 
+export interface GuessCareerOrg {
   id: number;
   name: string;
   tag?: string | null;
   logoUrl?: string | null;
 }
 
+export interface GuessCareerDailyResponse {
+  challengeId: string;
+  date: string;
+  maxTries: number;
+  orgs: GuessCareerOrg[];
+  candidates: GuessCandidate[];
+}
+
+export interface GuessCareerHints {
+  tournament?: string | null;
+  country?: string | null;
+  countryCode?: string | null;
+  mostPlayedAgent?: string | null;
+}
+
+export interface GuessCareerResultResponse {
+  correct: boolean;
+  pointsAwarded: number;
+  guess: GuessCandidate;
+  hints: GuessCareerHints;
+  revealedAnswer?: GuessRevealed | null;
+}
+
+// ── Pick'em ────────────────────────────────────────────────────────────────
+
+export interface PickemTeam {
+  id: number;
+  name: string;
+  tag?: string | null;
+  logoUrl?: string | null;
+}
+
+export interface PickemMatch {
   id: number;
   tournamentName?: string | null;
   stageName?: string | null;
   status: string;
   bestOf: number;
   scheduledAt?: string | null;
+  teamA?: PickemTeam | null;
+  teamB?: PickemTeam | null;
   scoreTeamA: number;
   scoreTeamB: number;
   winnerTeamId?: number | null;
 }
 
+export interface PickemMatchesResponse {
+  matches: PickemMatch[];
+}
+
+export interface PickemTournamentSummary {
+  id: number;
+  name: string;
+  region: string;
+  year: number;
+  logoUrl?: string | null;
+  status: "ongoing" | "upcoming" | "completed";
+  matchesCount: number;
+  completedMatchesCount: number;
+  openMatchesCount: number;
+  activeStageName?: string | null;
+}
+
+export interface PickemTournamentsResponse {
+  tournaments: PickemTournamentSummary[];
+}
+
+export interface PickemStage {
+  id: number;
+  name: string;
+  type?: string | null;
+  sortOrder: number;
+  isPlayoffs: boolean;
+  isActivePhase: boolean;
+}
+
+export interface PickemGroupStanding {
+  rank: number;
+  teamId: number;
+  teamName: string;
+  teamTag?: string | null;
+  teamLogoUrl?: string | null;
+  matchesPlayed: number;
+  matchesWon: number;
+  matchesLost: number;
+  mapsWon: number;
+  mapsLost: number;
+  roundDifferential: number;
+  points: number;
+  isAdvanced: boolean;
+  advancementDest?: string | null;
+}
+
+export interface PickemGroup {
+  id: number;
+  stageId: number;
+  stageName?: string | null;
+  name: string;
+  sequence: number;
+  standings: PickemGroupStanding[];
+}
+
+export type PickemLockReason =
+  | "completed"
+  | "ongoing"
+  | "started"
+  | "tbd"
+  | "future_phase"
+  | null;
+
+export interface PickemMatchDetail {
+  id: number;
+  stageId: number;
+  stageName?: string | null;
+  groupId?: number | null;
+  groupName?: string | null;
+  status: string;
+  bestOf: number;
+  scheduledAt?: string | null;
+  bracketType?: string | null;
+  roundName?: string | null;
+  roundOrder?: number | null;
+  bracketPosition?: number | null;
+  winnerNextMatchId?: number | null;
+  loserNextMatchId?: number | null;
+  teamA?: PickemTeam | null;
+  teamB?: PickemTeam | null;
+  scoreTeamA: number;
+  scoreTeamB: number;
+  winnerTeamId?: number | null;
+  isPickable: boolean;
+  lockReason?: PickemLockReason;
+}
+
+export interface PickemTournamentDetailResponse {
+  id: number;
+  name: string;
+  region: string;
+  year: number;
+  logoUrl?: string | null;
+  status: "ongoing" | "upcoming" | "completed";
+  activeStageId?: number | null;
+  activeStageName?: string | null;
+  stages: PickemStage[];
+  groups: PickemGroup[];
+  matches: PickemMatchDetail[];
+}
+
+export interface PickemPickSaveRequest {
+  predictedScoreA: number;
+  predictedScoreB: number;
+}
+
+export interface PickemUserPick {
+  matchId: number;
+  tournamentId: number;
+  predictedWinnerTeamId: number;
+  predictedScoreA: number;
+  predictedScoreB: number;
+  winnerCorrect?: boolean | null;
+  scoreCorrect?: boolean | null;
+  pointsAwarded: number;
+  updatedAt: string;
+}
+
+export interface PickemMyPicksResponse {
+  tournamentId: number;
+  totalPoints: number;
+  winnerHits: number;
+  exactScoreHits: number;
+  totalPicks: number;
+  picks: PickemUserPick[];
+}
+
+export interface PickemLeaderboardEntry {
+  rank: number;
+  userId: number;
+  nickname: string;
+  avatarUrl?: string | null;
+  totalPoints: number;
+  winnerHits: number;
+  exactScoreHits: number;
+  totalPicks: number;
+}
+
+export interface PickemLeaderboardResponse {
+  tournamentId?: number | null;
+  entries: PickemLeaderboardEntry[];
+}
+
+export interface PickemLeague {
+  id: number;
+  name: string;
+  code: string;
+  ownerUserId: number;
+  ownerNickname: string;
+  isOwner: boolean;
+  membersCount: number;
+  createdAt: string;
+}
+
+export interface PickemMyLeagueResponse {
+  hasLeague: boolean;
+  league?: PickemLeague | null;
+  tournamentId?: number | null;
+  leaderboard: PickemLeaderboardEntry[];
 }
 
 // ── Fantasy ────────────────────────────────────────────────────────────────
+
+export type FantasySlotName = "Duelist" | "Initiator" | "Controller" | "Sentinel" | "Flex";
 
 export interface FantasyPlayer {
   id: number;
   ign: string;
   realName?: string | null;
+  teamId?: number | null;
   teamName?: string | null;
   teamTag?: string | null;
   role: string;
   country?: string | null;
   photoUrl?: string | null;
-  salary: number;
   avgAcs: number;
   avgKd: number;
   avgRating: number;
+  playsThisWeek: boolean;
 }
 
 export interface FantasyPoolResponse {
   players: FantasyPlayer[];
-  budget: number;
+  weekId: number;
+  weekCode: string;
 }
-// ── Guess by Career ────────────────────────────────────────────────────────
-export interface GuessCareerOrg {
-export interface GuessCareerDailyResponse {
-  orgs: GuessCareerOrg[];
-export interface GuessCareerHints {
-export interface GuessCareerResultResponse {
-  hints: GuessCareerHints;
-// ── Pick'em ────────────────────────────────────────────────────────────────
-export interface PickemTeam {
-export interface PickemMatch {
-  teamA?: PickemTeam | null;
-  teamB?: PickemTeam | null;
-export interface PickemMatchesResponse {
-  matches: PickemMatch[];
-export interface PickemTournamentSummary {
-export interface PickemTournamentsResponse {
-  tournaments: PickemTournamentSummary[];
-export interface PickemStage {
-export interface PickemGroupStanding {
-export interface PickemGroup {
-  standings: PickemGroupStanding[];
-export type PickemLockReason =
-export interface PickemMatchDetail {
-  teamA?: PickemTeam | null;
-  teamB?: PickemTeam | null;
-  lockReason?: PickemLockReason;
-export interface PickemTournamentDetailResponse {
-  stages: PickemStage[];
-  groups: PickemGroup[];
-  matches: PickemMatchDetail[];
-export interface PickemPickSaveRequest {
-export interface PickemUserPick {
-export interface PickemMyPicksResponse {
-  picks: PickemUserPick[];
-export interface PickemLeaderboardEntry {
-export interface PickemLeaderboardResponse {
-  entries: PickemLeaderboardEntry[];
-export interface PickemLeague {
-export interface PickemMyLeagueResponse {
-  league?: PickemLeague | null;
-  leaderboard: PickemLeaderboardEntry[];
+
+export interface FantasyWeekMatch {
+  id: number;
+  tournamentName?: string | null;
+  stageName?: string | null;
+  status: string;
+  bestOf: number;
+  scheduledAt?: string | null;
+  teamATag?: string | null;
+  teamAName?: string | null;
+  teamBTag?: string | null;
+  teamBName?: string | null;
+  scoreTeamA: number;
+  scoreTeamB: number;
+}
+
+export interface FantasyWeek {
+  id: number;
+  code: string;
+  title: string;
+  status: string;
+  opensAt: string;
+  locksAt: string;
+  endsAt: string;
+  isLocked: boolean;
+  matchesCount: number;
+  matches: FantasyWeekMatch[];
+}
+
+export interface FantasyRosterSaveRequest {
+  duelistPlayerId: number;
+  initiatorPlayerId: number;
+  controllerPlayerId: number;
+  sentinelPlayerId: number;
+  flexPlayerId: number;
+  captainPlayerId: number;
+}
+
+export interface FantasySlotScore {
+  slot: FantasySlotName;
+  player: FantasyPlayer;
+  isCaptain: boolean;
+  matchesPlayed: number;
+  mapsPlayed: number;
+  weekRating?: number | null;
+  basePoints: number;
+  effectivePoints: number;
+  breakdown: Array<Record<string, unknown>>;
+}
+
+export interface FantasyMyRosterResponse {
+  week: FantasyWeek;
+  hasRoster: boolean;
+  isLocked: boolean;
+  lockedAt?: string | null;
+  totalPoints: number;
+  captainPlayerId?: number | null;
+  slots: FantasySlotScore[];
+}
+
+export interface FantasyLeaderboardEntry {
+  rank: number;
+  userId: number;
+  nickname: string;
+  avatarUrl?: string | null;
+  totalPoints: number;
+  isLocked: boolean;
+  captainIgn?: string | null;
+}
+
+export interface FantasyLeaderboardResponse {
+  scope: "week" | "season";
+  weekId?: number | null;
+  weekCode?: string | null;
+  entries: FantasyLeaderboardEntry[];
+}
+
+export interface FantasyHistoryEntry {
+  weekId: number;
+  weekCode: string;
+  weekTitle: string;
+  weekStatus: string;
+  isLocked: boolean;
+  totalPoints: number;
+  captainIgn?: string | null;
+  players: string[];
+}
+
+export interface FantasyHistoryResponse {
+  entries: FantasyHistoryEntry[];
+}
+
+export interface FantasyLeagueMember {
+  userId: number;
+  nickname: string;
+  avatarUrl?: string | null;
+  role: "owner" | "member";
+  joinedAt: string;
+}
+
+export interface FantasyLeague {
+  id: number;
+  name: string;
+  inviteCode: string;
+  ownerUserId: number;
+  myRole: "owner" | "member";
+  membersCount: number;
+  members: FantasyLeagueMember[];
+}
+
+export interface FantasyMyLeagueStatus {
+  inLeague: boolean;
+  league?: FantasyLeague | null;
+}
