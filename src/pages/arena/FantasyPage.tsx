@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   Calendar,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   Crown,
   History,
@@ -35,6 +37,7 @@ import {
 } from "@/api/hooks/useArena";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { getPlayerPhotoUrl } from "@/lib/assets";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import SpikeLoader from "@/components/ui/SpikeLoader";
@@ -46,9 +49,19 @@ const MAX_PER_ORG = 2;
 
 type FantasyTab = "lineup" | "leaderboard" | "league" | "history";
 
+function formatCountdownDdHhMmSs(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const dd = Math.floor(totalSec / 86400);
+  const hh = Math.floor((totalSec % 86400) / 3600);
+  const mm = Math.floor((totalSec % 3600) / 60);
+  const ss = totalSec % 60;
+  return [dd, hh, mm, ss].map((v) => String(v).padStart(2, "0")).join(":");
+}
+
 export default function FantasyPage() {
   const { t, language } = useLanguage();
   const { isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth();
+  const queryClient = useQueryClient();
   const s = t.arena.subpages;
 
   const [search, setSearch] = useState("");
@@ -105,6 +118,34 @@ export default function FantasyPage() {
 
   const week = myRosterData?.week ?? weekData;
   const isLocked = Boolean(myRosterData?.isLocked || week?.isLocked);
+
+  const [countdownMs, setCountdownMs] = useState<number | null>(null);
+  const rolledWeekRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!week?.locksAt) {
+      setCountdownMs(null);
+      return;
+    }
+    const targetMs = new Date(week.locksAt).getTime();
+    const tick = () => {
+      const diff = targetMs - Date.now();
+      if (diff <= 0) {
+        setCountdownMs(0);
+        if (rolledWeekRef.current !== week.code) {
+          rolledWeekRef.current = week.code;
+          setRoster({});
+          setCaptainId(null);
+          void queryClient.invalidateQueries({ queryKey: ["arena", "fantasy"] });
+        }
+      } else {
+        setCountdownMs(diff);
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [week?.code, week?.locksAt, queryClient]);
   const players = useMemo(() => poolData?.players ?? [], [poolData?.players]);
 
   const selectedIds = useMemo(
@@ -142,7 +183,6 @@ export default function FantasyPage() {
     if (!q) return [];
     return players
       .filter((p) => !selectedIds.has(p.id))
-      .filter((p) => activeSlot === "Flex" || p.role.toLowerCase() === activeSlot.toLowerCase())
       .filter(
         (p) =>
           p.ign.toLowerCase().includes(q) ||
@@ -150,7 +190,7 @@ export default function FantasyPage() {
           (p.teamName && p.teamName.toLowerCase().includes(q))
       )
       .slice(0, 60);
-  }, [players, selectedIds, activeSlot, search]);
+  }, [players, selectedIds, search]);
 
   const isComplete = SLOTS.every((slot) => Boolean(roster[slot]));
 
@@ -284,35 +324,47 @@ export default function FantasyPage() {
         rules={
           language === "pt"
             ? [
-                "Escale 5 jogadores sem orçamento: Duelista, Iniciador, Controlador, Sentinela (função exata) e Flex (qualquer função), com no máximo 2 jogadores do mesmo time.",
-                "Escolha 1 Capitão (1.5x nos pontos positivos). Ao travar o time (ou no início dos jogos), a escalação congela e você pontua pelo Rating, Forma, Vitória (Rating ≥ 0.95) e Clutches/Multi-kills; quem não joga na semana faz 0 pts.",
+                "Escale 5 jogadores sem orçamento (Duelista, Iniciador, Controlador, Sentinela e Flex), com no máximo 2 jogadores do mesmo time. Se o jogador não atuar na função do slot (exceto Flex), ele não pontua.",
+                "Escolha 1 Capitão (1.5x nos pontos positivos). A janela fecha toda segunda-feira às 00:00 BRT, valendo jogos daí pra frente (média se jogar mais de uma série).",
               ]
             : [
-                "Draft 5 players with no budget cap: Duelist, Initiator, Controller, Sentinel (exact role) and Flex (any role), with at most 2 players from the same team.",
-                "Pick 1 Captain (1.5x positive points). Once locked, your lineup freezes and scores via Rating, Form, Win (Rating ≥ 0.95) and Clutches/Multi-kills; inactive players score 0 pts.",
+                "Draft 5 players with no budget cap (Duelist, Initiator, Controller, Sentinel and Flex), max 2 per org. If a player does not play their slot role (except Flex), they score 0 pts.",
+                "Pick 1 Captain (1.5x positive points). Window locks every Monday at 00:00 BRT; only matches from then on count (averaged if multiple series).",
               ]
         }
       />
 
-      <div className="flex flex-wrap gap-2 border-b border-border pb-2">
-        {(
-          [
-            ["lineup", language === "pt" ? "Minha Escalação" : "My Lineup", Swords],
-            ["leaderboard", language === "pt" ? "Ranking Global" : "Global Leaderboard", Trophy],
-            ["league", language === "pt" ? "Liga Privada" : "Private League", Users],
-            ["history", language === "pt" ? "Histórico" : "History", History],
-          ] as const
-        ).map(([key, label, Icon]) => (
-          <Button
-            key={key}
-            variant={tab === key ? "primary" : "secondary"}
-            size="sm"
-            onClick={() => setTab(key)}
-          >
-            <Icon className="w-3.5 h-3.5" />
-            {label}
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-2">
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ["lineup", language === "pt" ? "Minha Escalação" : "My Lineup", Swords],
+              ["leaderboard", language === "pt" ? "Ranking Global" : "Global Leaderboard", Trophy],
+              ["league", language === "pt" ? "Liga Privada" : "Private League", Users],
+              ["history", language === "pt" ? "Histórico" : "History", History],
+            ] as const
+          ).map(([key, label, Icon]) => (
+            <Button
+              key={key}
+              variant={tab === key ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setTab(key)}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {label}
+            </Button>
+          ))}
+        </div>
+
+        {countdownMs !== null && (
+          <div className="inline-flex items-center gap-2 border border-primary/40 bg-primary/10 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-primary tabular-nums ml-auto">
+            <Clock className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {language === "pt" ? "Fecha em" : "Locks in"}{" "}
+              {formatCountdownDdHhMmSs(countdownMs)}
+            </span>
+          </div>
+        )}
       </div>
 
       {tab === "lineup" && (
@@ -365,12 +417,25 @@ export default function FantasyPage() {
 
                         {picked ? (
                           <>
-                            <div className="font-display text-lg font-black text-white uppercase truncate flex items-center gap-1.5">
-                              {picked.ign}
-                              {isCap && <Crown className="w-4 h-4 text-warn shrink-0" />}
-                            </div>
-                            <div className="font-mono text-xs text-fg-dim">
-                              {picked.teamTag || picked.teamName || "FA"} · {picked.role}
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={getPlayerPhotoUrl(picked.photoUrl)}
+                                alt={picked.ign}
+                                loading="lazy"
+                                className="w-9 h-9 object-cover object-top bg-background/80 border border-border shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="font-display text-lg font-black text-white uppercase truncate flex items-center gap-1.5">
+                                  {picked.ign}
+                                  {isCap && <Crown className="w-4 h-4 text-warn shrink-0" />}
+                                </div>
+                                <div className="font-mono text-xs text-fg-dim truncate">
+                                  {picked.teamTag || picked.teamName || "FA"}
+                                </div>
+                                <div className="font-mono text-[11px] text-muted-fg truncate">
+                                  {picked.role}
+                                </div>
+                              </div>
                             </div>
                             <div className="mt-auto font-mono text-xs font-bold text-accent tabular-nums">
                               {slotScore
@@ -427,7 +492,11 @@ export default function FantasyPage() {
                   ) : isLocked ? (
                     <span>Escalação travada para esta semana.</span>
                   ) : (
-                    <span>Selecione os 5 jogadores e escolha seu Capitão (👑 1.5x).</span>
+                    <span>
+                      {language === "pt"
+                        ? "Selecione os 5 jogadores. O Capitão do seu time pontua 1.5x."
+                        : "Select 5 players. Your team's Captain scores 1.5x."}
+                    </span>
                   )}
                 </div>
 
@@ -482,8 +551,8 @@ export default function FantasyPage() {
                   {debouncedSearch.length > 0 && !poolLoading && availablePlayers.length === 0 && (
                     <div className="py-6 text-center font-mono text-xs text-muted-fg uppercase">
                       {language === "pt"
-                        ? "Nenhum jogador encontrado para esta função."
-                        : "No players found for this role."}
+                        ? "Nenhum jogador encontrado."
+                        : "No players found."}
                     </div>
                   )}
 
@@ -505,12 +574,20 @@ export default function FantasyPage() {
                               : "border-border bg-background/60 hover:border-warn cursor-pointer"
                           }`}
                         >
-                          <div className="min-w-0">
-                            <div className="font-display text-sm font-bold text-white uppercase truncate">
-                              {p.ign}
-                            </div>
-                            <div className="font-mono text-xs text-muted-fg">
-                              {p.teamTag || p.teamName || "FA"} · {p.role} · {p.avgRating.toFixed(2)} RTG
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <img
+                              src={getPlayerPhotoUrl(p.photoUrl)}
+                              alt={p.ign}
+                              loading="lazy"
+                              className="w-9 h-9 object-cover object-top bg-background/80 border border-border shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-display text-sm font-bold text-white uppercase truncate">
+                                {p.ign}
+                              </div>
+                              <div className="font-mono text-xs text-muted-fg truncate">
+                                {p.teamTag || p.teamName || "FA"} · {p.role} · {p.avgRating.toFixed(2)} RTG
+                              </div>
                             </div>
                           </div>
                           <span className="font-mono text-[11px] text-fg-dim shrink-0 ml-2">
