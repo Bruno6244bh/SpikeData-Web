@@ -231,7 +231,7 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
                   type="button"
                   onClick={() => handleMatchClick(match)}
                   title={`${teamAName} vs ${teamBName} - ${tournamentLabel}${stageLabel ? ` (${stageLabel})` : ""}`}
-                  className={`flex flex-col justify-center gap-1 px-4 py-2.5 flex-1 min-w-[300px] text-left cursor-pointer transition-colors duration-150 group select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`flex flex-col justify-center gap-1 px-4 py-2.5 flex-1 min-w-[300px] max-w-[calc(100%/3)] text-left cursor-pointer transition-colors duration-150 group select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     isLive
                       ? "bg-primary/10 border-b-2 border-b-primary hover:bg-primary/15"
                       : "hover:bg-white/5"
