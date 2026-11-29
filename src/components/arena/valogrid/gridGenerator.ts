@@ -37,10 +37,11 @@ function shuffleWithRng<T>(items: T[], rng: () => number): T[] {
 }
 
 export function getTodaySeed(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
+  // Reinicia sempre às 00:00 BRT (UTC-3) para todos os usuários
+  const brtNow = new Date(Date.now() - 3 * 60 * 60 * 1000);
+  const y = brtNow.getUTCFullYear();
+  const m = String(brtNow.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(brtNow.getUTCDate()).padStart(2, "0");
   return `DAILY-${y}-${m}-${d}`;
 }
 

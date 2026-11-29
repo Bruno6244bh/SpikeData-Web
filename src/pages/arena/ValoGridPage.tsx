@@ -43,7 +43,7 @@ export default function ValoGridPage() {
   const s = t.arena.subpages;
   const { data: pool, isLoading, isFetching, refetch } = useValoGridPool();
   const prevFallbackRef = useRef<boolean | undefined>(undefined);
-  const [mode, setMode] = useState<GameMode>("NORMAL");
+  const mode: GameMode = "DAILY";
   const [board, setBoard] = useState<GeneratedBoard | null>(null);
   const [grid, setGrid] = useState<CellState[][]>([]);
   const [ammoRemaining, setAmmoRemaining] = useState<number>(MAX_AMMO);
@@ -232,16 +232,6 @@ export default function ValoGridPage() {
     setConfirmAction("finish");
   };
 
-  const requestNewBoard = (nextMode: GameMode) => {
-    if (!hasActiveProgress || confirmAction === "reset") {
-      setConfirmAction(null);
-      setMode(nextMode);
-      startBoard(nextMode);
-      return;
-    }
-    setConfirmAction("reset");
-  };
-
   return (
     <div className="space-y-6 fade-in">
       <HeroBanner
@@ -285,33 +275,12 @@ export default function ValoGridPage() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          {(["NORMAL", "DAILY"] as GameMode[]).map((m) => (
-            <Button
-              key={m}
-              variant={mode === m ? "primary" : "secondary"}
-              size="sm"
-              onClick={() => requestNewBoard(m)}
-            >
-              {m === "DAILY" ? s.vgModeDaily : s.vgModeNormal}
-            </Button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant={confirmAction === "reset" ? "danger" : "secondary"}
-            size="sm"
-            onClick={() => requestNewBoard(mode)}
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            {confirmAction === "reset" ? s.vgConfirmNewBoard : s.vgNewBoard}
-          </Button>
-          {confirmAction === "reset" && (
-            <Button variant="ghost" size="sm" onClick={() => setConfirmAction(null)}>
-              {s.vgCancel}
-            </Button>
-          )}
+        <div className="inline-flex items-center gap-2 border border-primary/40 bg-primary/15 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-primary">
+          <span>{s.vgModeDaily}</span>
+          <span className="text-muted-fg">·</span>
+          <span className="text-fg-dim">
+            {language === "pt" ? "Reinicia 00:00 BRT" : "Resets 00:00 BRT"}
+          </span>
         </div>
       </div>
 
@@ -340,11 +309,6 @@ export default function ValoGridPage() {
             <Button variant="secondary" size="sm" onClick={() => setShowAllAnswers(true)}>
               <Eye className="h-3.5 w-3.5 text-accent" />
               {s.vgViewAllAnswers}
-            </Button>
-
-            <Button variant="primary" size="sm" onClick={() => startBoard(mode)}>
-              <RefreshCw className="h-3.5 w-3.5" />
-              {s.vgNewBoard}
             </Button>
           </div>
         </Card>
