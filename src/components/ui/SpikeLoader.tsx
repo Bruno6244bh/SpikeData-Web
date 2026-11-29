@@ -5,9 +5,9 @@ interface SpikeLoaderProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<SpikeLoaderProps["size"]>, string> = {
-  sm: "w-6 h-6",
-  md: "w-9 h-9",
-  lg: "w-12 h-12",
+  sm: "w-9 h-9",
+  md: "w-12 h-12",
+  lg: "w-16 h-16",
 };
 
 export default function SpikeLoader({ size = "md", label, className = "" }: SpikeLoaderProps) {
@@ -20,7 +20,7 @@ export default function SpikeLoader({ size = "md", label, className = "" }: Spik
       <img
         src="/spike-loader.png"
         alt={label || "Loading"}
-        style={{ animation: "spin 0.5s linear infinite" }}
+        style={{ animation: "spin 2s linear infinite" }}
         className={`${SIZE_CLASSES[size]} object-contain select-none pointer-events-none origin-center invert mix-blend-screen opacity-90`}
       />
       {label && (
