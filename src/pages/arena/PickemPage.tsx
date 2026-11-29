@@ -8,8 +8,10 @@ import {
   ListChecks,
   LogIn,
   RefreshCw,
+  Save,
   Shield,
   Sparkles,
+  Trash2,
   Trophy,
   Users,
 } from "lucide-react";
@@ -18,7 +20,7 @@ import {
   usePickemMyPicks,
   usePickemTournamentDetail,
   usePickemTournaments,
-  useSavePickemPick,
+  useSavePickemPicksBulk,
 } from "@/api/hooks/useArena";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -35,6 +37,11 @@ import PickemScoreButtons from "@/components/arena/pickem/PickemScoreButtons";
 import type { PickemUserPick } from "@/types/arena";
 
 type PickemTab = "play" | "leaderboard" | "leagues";
+
+interface DraftPick extends PickemUserPick {
+  predictedTeamAId?: number | null;
+  predictedTeamBId?: number | null;
+}
 
 export default function PickemPage() {
   const { t, language } = useLanguage();
@@ -54,10 +61,12 @@ export default function PickemPage() {
   );
 
   const [selectedTournamentId, setSelectedTournamentId] = useState<number | null>(null);
+  const [tournamentFilter, setTournamentFilter] = useState<"ongoing" | "upcoming" | "completed">("ongoing");
   const [selectedStageId, setSelectedStageId] = useState<number | null>(null);
   const [tab, setTab] = useState<PickemTab>("play");
   const [lbScope, setLbScope] = useState<"global" | "tournament">("global");
-  const [savingMatchId, setSavingMatchId] = useState<number | null>(null);
+  const [draftPicks, setDraftPicks] = useState<Map<number, DraftPick>>(new Map());
+  const [isDirty, setIsDirty] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -67,12 +76,33 @@ export default function PickemPage() {
     };
   }, []);
 
-  useEffect(() => {
-    if (tournaments.length === 0) return;
-    if (selectedTournamentId === null || !tournaments.some((item) => item.id === selectedTournamentId)) {
-      setSelectedTournamentId(tournaments[0].id);
+  const filteredTournaments = useMemo(
+    () => tournaments.filter((trn) => trn.status === tournamentFilter),
+    [tournaments, tournamentFilter]
+  );
+
+  const tournamentCounts = useMemo(() => {
+    const counts = { ongoing: 0, upcoming: 0, completed: 0 };
+    for (const trn of tournaments) {
+      if (trn.status in counts) {
+        counts[trn.status] += 1;
+      }
     }
-  }, [tournaments, selectedTournamentId]);
+    return counts;
+  }, [tournaments]);
+
+  useEffect(() => {
+    if (filteredTournaments.length === 0) {
+      setSelectedTournamentId(null);
+      return;
+    }
+    if (
+      selectedTournamentId === null ||
+      !filteredTournaments.some((item) => item.id === selectedTournamentId)
+    ) {
+      setSelectedTournamentId(filteredTournaments[0].id);
+    }
+  }, [filteredTournaments, selectedTournamentId]);
 
   const {
     data: detail,
@@ -82,11 +112,35 @@ export default function PickemPage() {
   } = usePickemTournamentDetail(selectedTournamentId);
 
   const { data: myPicksData } = usePickemMyPicks(selectedTournamentId, isAuthenticated);
-  const savePickMutation = useSavePickemPick(selectedTournamentId);
+  const saveBulkMutation = useSavePickemPicksBulk(selectedTournamentId);
 
   const { data: leaderboardData, isLoading: leaderboardLoading } = usePickemLeaderboard(
     lbScope === "tournament" ? selectedTournamentId : null
   );
+
+  const savedPicksByMatchId = useMemo(() => {
+    const map = new Map<number, PickemUserPick>();
+    for (const p of myPicksData?.picks ?? []) {
+      map.set(p.matchId, p);
+    }
+    return map;
+  }, [myPicksData?.picks]);
+
+  // Reseta rascunho ao trocar de campeonato
+  useEffect(() => {
+    setIsDirty(false);
+    setDraftPicks(new Map());
+  }, [selectedTournamentId]);
+
+  // Sincroniza rascunho com palpites salvos quando não há edição pendente
+  useEffect(() => {
+    if (isDirty) return;
+    const next = new Map<number, DraftPick>();
+    for (const p of myPicksData?.picks ?? []) {
+      next.set(p.matchId, { ...p });
+    }
+    setDraftPicks(next);
+  }, [myPicksData?.picks, isDirty]);
 
   useEffect(() => {
     if (!detail?.stages?.length) {
@@ -97,13 +151,7 @@ export default function PickemPage() {
     setSelectedStageId(active.id);
   }, [detail?.id, detail?.stages]);
 
-  const picksByMatchId = useMemo(() => {
-    const map = new Map<number, PickemUserPick>();
-    for (const p of myPicksData?.picks ?? []) {
-      map.set(p.matchId, p);
-    }
-    return map;
-  }, [myPicksData?.picks]);
+  const picksByMatchId = draftPicks;
 
   const selectedStage = useMemo(() => {
     if (!detail?.stages?.length) return null;
@@ -137,25 +185,112 @@ export default function PickemPage() {
     toastTimerRef.current = window.setTimeout(() => setFeedback(null), 2600);
   };
 
-  const handleSelectScore = async (matchId: number, scoreA: number, scoreB: number) => {
+  const handleSelectScore = (
+    matchId: number,
+    scoreA: number,
+    scoreB: number,
+    predictedTeamAId?: number,
+    predictedTeamBId?: number
+  ) => {
+    setDraftPicks((prev) => {
+      const next = new Map(prev);
+      const current = next.get(matchId);
+      // Clicar novamente no mesmo placar remove o palpite instantaneamente
+      if (
+        current &&
+        current.predictedScoreA === scoreA &&
+        current.predictedScoreB === scoreB
+      ) {
+        next.delete(matchId);
+      } else {
+        const matchObj = detail?.matches.find((m) => m.id === matchId);
+        const teamAId = matchObj?.teamA?.id ?? predictedTeamAId ?? null;
+        const teamBId = matchObj?.teamB?.id ?? predictedTeamBId ?? null;
+        const winnerId = (scoreA > scoreB ? teamAId : teamBId) ?? 0;
+        next.set(matchId, {
+          matchId,
+          tournamentId: selectedTournamentId ?? 0,
+          predictedWinnerTeamId: winnerId,
+          predictedScoreA: scoreA,
+          predictedScoreB: scoreB,
+          predictedTeamAId: teamAId,
+          predictedTeamBId: teamBId,
+          pointsAwarded: current?.pointsAwarded ?? 0,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+      return next;
+    });
+    setIsDirty(true);
+  };
+
+  const isMatchEditableInDraft = (m: { isPickable: boolean; lockReason?: string | null }) =>
+    m.isPickable || m.lockReason === "tbd";
+
+  const handleClearDraft = () => {
+    const editableIds = new Set(
+      stageMatches.filter(isMatchEditableInDraft).map((m) => m.id)
+    );
+    setDraftPicks((prev) => {
+      const next = new Map(prev);
+      let changed = false;
+      for (const mid of editableIds) {
+        if (next.has(mid)) {
+          next.delete(mid);
+          changed = true;
+        }
+      }
+      if (changed) setIsDirty(true);
+      return next;
+    });
+  };
+
+  const handleSaveAllPicks = async () => {
     if (!isAuthenticated) {
       openAuthModal("login");
       return;
     }
-    setSavingMatchId(matchId);
-    try {
-      await savePickMutation.mutateAsync({
-        matchId,
-        payload: { predictedScoreA: scoreA, predictedScoreB: scoreB },
+    if (!detail) return;
+
+    const editableMatchById = new Map(
+      detail.matches.filter(isMatchEditableInDraft).map((m) => [m.id, m])
+    );
+
+    const picksPayload = [];
+    for (const [mid, dp] of draftPicks.entries()) {
+      const m = editableMatchById.get(mid);
+      if (!m) continue;
+      const teamAId = m.teamA?.id ?? dp.predictedTeamAId ?? null;
+      const teamBId = m.teamB?.id ?? dp.predictedTeamBId ?? null;
+      if (!teamAId || !teamBId || teamAId === teamBId) continue;
+      picksPayload.push({
+        matchId: mid,
+        predictedScoreA: dp.predictedScoreA,
+        predictedScoreB: dp.predictedScoreB,
+        predictedTeamAId: teamAId,
+        predictedTeamBId: teamBId,
       });
-      showFeedback("ok", `Palpite ${scoreA}-${scoreB} salvo na sua conta!`);
+    }
+
+    const deletedMatchIds: number[] = [];
+    for (const mid of savedPicksByMatchId.keys()) {
+      if (editableMatchById.has(mid) && !draftPicks.has(mid)) {
+        deletedMatchIds.push(mid);
+      }
+    }
+
+    try {
+      await saveBulkMutation.mutateAsync({
+        picks: picksPayload,
+        deletedMatchIds,
+      });
+      setIsDirty(false);
+      showFeedback("ok", "Todos os palpites foram salvos!");
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
-        "Não foi possível salvar este palpite.";
+        "Não foi possível salvar os palpites.";
       showFeedback("err", msg);
-    } finally {
-      setSavingMatchId(null);
     }
   };
 
@@ -213,31 +348,30 @@ export default function PickemPage() {
         </div>
       </div>
 
-      {/* Auth Gate Banner */}
-      {!authLoading && !isAuthenticated && (
-        <Card
-          padding="md"
-          className="border-primary/40 bg-primary/10 flex flex-wrap items-center justify-between gap-3"
-        >
-          <div className="space-y-0.5">
-            <div className="font-display text-sm font-black uppercase text-white">
+      {/* Auth Gate: bloqueia o conteúdo do Pick'em quando não logado */}
+      {!authLoading && !isAuthenticated ? (
+        <Card padding="lg" className="text-center space-y-4 bg-card/80 border-primary/40">
+          <LogIn className="w-8 h-8 text-primary mx-auto" />
+          <div className="space-y-1">
+            <div className="font-display text-lg font-black uppercase text-white">
               {language === "pt"
                 ? "Entre na sua conta para jogar o Pick'em"
                 : "Sign in to play Pick'em"}
             </div>
-            <p className="font-mono text-xs text-fg-dim">
+            <p className="font-mono text-xs text-fg-dim max-w-md mx-auto">
               {language === "pt"
-                ? "Você precisa estar logado para registrar placares da próxima fase e pontuar no ranking."
-                : "You must be signed in to submit match predictions and earn leaderboard points."}
+                ? "Seus palpites, pontos no ranking e ligas privadas são salvos na sua conta SpikeData."
+                : "Your predictions, leaderboard points and private leagues are saved to your SpikeData account."}
             </p>
           </div>
-          <Button variant="primary" size="sm" onClick={() => openAuthModal("login")}>
-            <LogIn className="w-3.5 h-3.5" /> {language === "pt" ? "Entrar / Criar conta" : "Sign In / Sign Up"}
+          <Button variant="primary" onClick={() => openAuthModal("login")}>
+            <LogIn className="w-4 h-4" />{" "}
+            {language === "pt" ? "Entrar / Criar conta" : "Sign In / Sign Up"}
           </Button>
         </Card>
-      )}
-
-      <RulesDisclosure title={s.howToPlayTitle} rules={[s.pickemRule1, s.pickemRule2]} />
+      ) : (
+        <>
+          <RulesDisclosure title={s.howToPlayTitle} rules={[s.pickemRule1, s.pickemRule2]} />
 
       {/* Tournament Selector */}
       {tournamentsLoading && (
@@ -254,12 +388,61 @@ export default function PickemPage() {
       )}
 
       {tournaments.length > 0 && (
-        <div className="space-y-2">
-          <div className="font-mono text-[11px] uppercase tracking-wider text-muted-fg">
-            {language === "pt" ? `Campeonatos (${tournaments.length})` : `Tournaments (${tournaments.length})`}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-mono text-[11px] uppercase tracking-wider text-muted-fg">
+              {language === "pt"
+                ? `Campeonatos (${filteredTournaments.length})`
+                : `Tournaments (${filteredTournaments.length})`}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  {
+                    key: "ongoing",
+                    label: language === "pt" ? "Em Andamento" : "Ongoing",
+                    count: tournamentCounts.ongoing,
+                  },
+                  {
+                    key: "upcoming",
+                    label: language === "pt" ? "Próximos" : "Upcoming",
+                    count: tournamentCounts.upcoming,
+                  },
+                  {
+                    key: "completed",
+                    label: language === "pt" ? "Encerrados" : "Completed",
+                    count: tournamentCounts.completed,
+                  },
+                ] as const
+              ).map((f) => {
+                const active = tournamentFilter === f.key;
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    onClick={() => setTournamentFilter(f.key)}
+                    className={`px-2.5 py-1 border font-mono text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                      active
+                        ? "border-primary bg-primary text-white"
+                        : "border-border bg-card text-fg-dim hover:text-white hover:border-white/30"
+                    }`}
+                  >
+                    {f.label} ({f.count})
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="flex gap-2.5 overflow-x-auto pb-2">
-            {tournaments.map((trn) => {
+
+          {filteredTournaments.length === 0 ? (
+            <div className="border border-border bg-card/50 py-6 text-center font-mono text-xs uppercase text-muted-fg">
+              {language === "pt"
+                ? "Nenhum campeonato nesta categoria."
+                : "No tournaments in this category."}
+            </div>
+          ) : (
+            <div className="flex gap-2.5 overflow-x-auto pb-2">
+              {filteredTournaments.map((trn) => {
               const isSelected = trn.id === selectedTournamentId;
               const statusBadge =
                 trn.status === "ongoing"
@@ -312,10 +495,11 @@ export default function PickemPage() {
                           ? `${trn.completedMatchesCount}/${trn.matchesCount} concluídas`
                           : `${trn.completedMatchesCount}/${trn.matchesCount} completed`)}
                   </div>
-                </button>
-              );
-            })}
-          </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -374,38 +558,68 @@ export default function PickemPage() {
 
           {detail && (
             <div className="space-y-5">
-              {/* Stage Selector */}
-              {detail.stages.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {detail.stages.map((st) => {
-                    const isActive = st.id === selectedStage?.id;
-                    return (
-                      <button
-                        key={st.id}
-                        type="button"
-                        onClick={() => setSelectedStageId(st.id)}
-                        className={`inline-flex items-center gap-2 px-3 py-1.5 border font-display text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer ${
-                          isActive
-                            ? "border-primary bg-primary text-white"
-                            : "border-border bg-card text-fg-dim hover:text-white hover:border-white/30"
-                        }`}
+              {/* Stage Selector + Save/Clear Actions */}
+              {(detail.stages?.length ?? 0) > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(detail.stages ?? []).map((st) => {
+                      const isActive = st.id === selectedStage?.id;
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => setSelectedStageId(st.id)}
+                          className={`inline-flex items-center gap-2 px-3 py-1.5 border font-display text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer ${
+                            isActive
+                              ? "border-primary bg-primary text-white"
+                              : "border-border bg-card text-fg-dim hover:text-white hover:border-white/30"
+                          }`}
+                        >
+                          <Layers className="w-3.5 h-3.5" />
+                          {st.name}
+                          {st.isActivePhase && (
+                            <span
+                              className={`px-1 py-0.2 font-mono text-[9px] font-bold ${
+                                isActive
+                                  ? "bg-black/30 text-white"
+                                  : "bg-primary/20 text-primary border border-primary/40"
+                              }`}
+                            >
+                              ABERTA
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {selectedStage?.isActivePhase && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isDirty && (
+                        <span className="font-mono text-[11px] uppercase text-amber-300 font-bold">
+                          Alterações não salvas
+                        </span>
+                      )}
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={saveBulkMutation.isPending}
+                        onClick={handleClearDraft}
                       >
-                        <Layers className="w-3.5 h-3.5" />
-                        {st.name}
-                        {st.isActivePhase && (
-                          <span
-                            className={`px-1 py-0.2 font-mono text-[9px] font-bold ${
-                              isActive
-                                ? "bg-black/30 text-white"
-                                : "bg-primary/20 text-primary border border-primary/40"
-                            }`}
-                          >
-                            ABERTA
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Limpar Palpites
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={saveBulkMutation.isPending || !isDirty}
+                        onClick={handleSaveAllPicks}
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        {saveBulkMutation.isPending ? "Salvando..." : "Salvar Palpites"}
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -416,7 +630,7 @@ export default function PickemPage() {
                   matches={stageMatches}
                   picksByMatchId={picksByMatchId}
                   isAuthenticated={isAuthenticated}
-                  savingMatchId={savingMatchId}
+                  savingMatchId={null}
                   onSelectScore={handleSelectScore}
                   onRequireAuth={() => openAuthModal("login")}
                 />
@@ -428,7 +642,7 @@ export default function PickemPage() {
                   matches={stageMatches}
                   picksByMatchId={picksByMatchId}
                   isAuthenticated={isAuthenticated}
-                  savingMatchId={savingMatchId}
+                  savingMatchId={null}
                   onSelectScore={handleSelectScore}
                   onRequireAuth={() => openAuthModal("login")}
                 />
@@ -487,7 +701,7 @@ export default function PickemPage() {
                           match={m}
                           pick={pick}
                           isAuthenticated={isAuthenticated}
-                          isSaving={savingMatchId === m.id}
+                          isSaving={false}
                           onSelectScore={handleSelectScore}
                           onRequireAuth={() => openAuthModal("login")}
                         />
@@ -497,9 +711,41 @@ export default function PickemPage() {
                 </div>
               )}
 
+              {selectedStage?.isActivePhase && stageMatches.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
+                  <div className="font-mono text-xs text-muted-fg">
+                    {isDirty
+                      ? "Clique em Salvar Palpites para confirmar suas escolhas."
+                      : "Seus palpites estão sincronizados."}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={saveBulkMutation.isPending}
+                      onClick={handleClearDraft}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Limpar Palpites
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={saveBulkMutation.isPending || !isDirty}
+                      onClick={handleSaveAllPicks}
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      {saveBulkMutation.isPending ? "Salvando..." : "Salvar Palpites"}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {stageMatches.length === 0 && (
                 <Card padding="lg" className="text-center font-mono text-xs text-muted-fg uppercase">
-                  Nenhuma partida cadastrada nesta fase ainda.
+                  {selectedStage?.isPlayoffs
+                    ? "Playoffs — Os confrontos serão preenchidos assim que a fase anterior for concluída."
+                    : "Nenhuma partida cadastrada nesta fase ainda."}
                 </Card>
               )}
             </div>
@@ -591,6 +837,8 @@ export default function PickemPage() {
           selectedTournamentId={selectedTournamentId}
           onRequireAuth={() => openAuthModal("login")}
         />
+      )}
+        </>
       )}
     </div>
   );

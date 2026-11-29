@@ -254,6 +254,7 @@ export interface PickemTournamentsResponse {
 export interface PickemStage {
   id: number;
   name: string;
+  phaseKey?: "play_in" | "groups" | "playoffs";
   type?: string | null;
   sortOrder: number;
   isPlayoffs: boolean;
@@ -335,6 +336,21 @@ export interface PickemTournamentDetailResponse {
 export interface PickemPickSaveRequest {
   predictedScoreA: number;
   predictedScoreB: number;
+  predictedTeamAId?: number | null;
+  predictedTeamBId?: number | null;
+}
+
+export interface PickemBulkPickItem {
+  matchId: number;
+  predictedScoreA: number;
+  predictedScoreB: number;
+  predictedTeamAId?: number | null;
+  predictedTeamBId?: number | null;
+}
+
+export interface PickemBulkSaveRequest {
+  picks: PickemBulkPickItem[];
+  deletedMatchIds: number[];
 }
 
 export interface PickemUserPick {

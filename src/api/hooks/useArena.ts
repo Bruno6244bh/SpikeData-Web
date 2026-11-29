@@ -10,14 +10,6 @@ import type {
   FantasyPoolResponse,
   FantasyRosterSaveRequest,
   FantasyWeek,
-  PickemLeaderboardResponse,
-  PickemMatchesResponse,
-  PickemMyLeagueResponse,
-  PickemMyPicksResponse,
-  PickemPickSaveRequest,
-  PickemTournamentDetailResponse,
-  PickemTournamentsResponse,
-  PickemUserPick,
   ValoGridPoolResponse,
 } from "@/types/arena";
 
@@ -287,7 +279,6 @@ export function useValoGridPool() {
   return useQuery(valoGridPoolQuery);
 }
 
-export interface ResilientPickemResponse extends PickemMatchesResponse {
   isFallback?: boolean;
 }
 
@@ -473,23 +464,14 @@ export function useMyLeagueLeaderboard(enabled: boolean, scope: "week" | "season
   });
 }
 
-export function usePickemTournaments() {
-  return useQuery<PickemTournamentsResponse>({
-    queryKey: ["arena", "pickem", "tournaments"],
     queryFn: async () => {
-      const res = await api.get<PickemTournamentsResponse>("/api/v1/arena/pickem/tournaments");
       return res.data;
     },
     staleTime: 1000 * 60 * 2,
   });
 }
 
-export function usePickemTournamentDetail(tournamentId: number | null) {
-  return useQuery<PickemTournamentDetailResponse>({
-    queryKey: ["arena", "pickem", "tournament", tournamentId],
     queryFn: async () => {
-      const res = await api.get<PickemTournamentDetailResponse>(
-        `/api/v1/arena/pickem/tournaments/${tournamentId}`
       );
       return res.data;
     },
@@ -498,12 +480,7 @@ export function usePickemTournamentDetail(tournamentId: number | null) {
   });
 }
 
-export function usePickemMyPicks(tournamentId: number | null, enabled: boolean) {
-  return useQuery<PickemMyPicksResponse>({
-    queryKey: ["arena", "pickem", "my-picks", tournamentId],
     queryFn: async () => {
-      const res = await api.get<PickemMyPicksResponse>(
-        `/api/v1/arena/pickem/tournaments/${tournamentId}/my-picks`
       );
       return res.data;
     },
@@ -512,7 +489,6 @@ export function usePickemMyPicks(tournamentId: number | null, enabled: boolean) 
   });
 }
 
-export function useSavePickemPick(tournamentId: number | null) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({
@@ -520,30 +496,21 @@ export function useSavePickemPick(tournamentId: number | null) {
       payload,
     }: {
       matchId: number;
-      payload: PickemPickSaveRequest;
     }) => {
-      const res = await api.put<PickemUserPick>(
-        `/api/v1/arena/pickem/matches/${matchId}/pick`,
         payload
       );
       return res.data;
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({
-        queryKey: ["arena", "pickem", "my-picks", tournamentId],
       });
       void queryClient.invalidateQueries({
-        queryKey: ["arena", "pickem", "leaderboard"],
       });
     },
   });
 }
 
-export function usePickemLeaderboard(tournamentId: number | null) {
-  return useQuery<PickemLeaderboardResponse>({
-    queryKey: ["arena", "pickem", "leaderboard", tournamentId],
     queryFn: async () => {
-      const res = await api.get<PickemLeaderboardResponse>("/api/v1/arena/pickem/leaderboard", {
         params: tournamentId ? { tournament_id: tournamentId } : undefined,
       });
       return res.data;
@@ -552,11 +519,7 @@ export function usePickemLeaderboard(tournamentId: number | null) {
   });
 }
 
-export function usePickemMyLeague(enabled: boolean, tournamentId: number | null) {
-  return useQuery<PickemMyLeagueResponse>({
-    queryKey: ["arena", "pickem", "my-league", tournamentId],
     queryFn: async () => {
-      const res = await api.get<PickemMyLeagueResponse>("/api/v1/arena/pickem/leagues/me", {
         params: tournamentId ? { tournament_id: tournamentId } : undefined,
       });
       return res.data;
@@ -566,53 +529,40 @@ export function usePickemMyLeague(enabled: boolean, tournamentId: number | null)
   });
 }
 
-export function useCreatePickemLeague() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (name: string) => {
-      const res = await api.post<PickemMyLeagueResponse>("/api/v1/arena/pickem/leagues", { name });
       return res.data;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["arena", "pickem", "my-league"] });
     },
   });
 }
 
-export function useJoinPickemLeague() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (code: string) => {
-      const res = await api.post<PickemMyLeagueResponse>("/api/v1/arena/pickem/leagues/join", {
         code,
       });
       return res.data;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["arena", "pickem", "my-league"] });
     },
   });
 }
 
-export function useLeavePickemLeague() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const res = await api.delete<PickemMyLeagueResponse>("/api/v1/arena/pickem/leagues/me");
       return res.data;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["arena", "pickem", "my-league"] });
     },
   });
 }
 
-export function usePickemMatches() {
-  return useQuery<ResilientPickemResponse>({
-    queryKey: ["arena", "pickem", "matches"],
     queryFn: async () => {
       try {
-        const res = await api.get<PickemMatchesResponse>("/api/v1/arena/pickem/matches", {
           params: { limit: 20 },
         });
         if (res.data?.matches?.length) return res.data;
@@ -644,3 +594,63 @@ export function usePickemMatches() {
     staleTime: 1000 * 60 * 2,
   });
 }
+  PickemBulkSaveRequest,
+  PickemLeaderboardResponse,
+  PickemMatchesResponse,
+  PickemMyLeagueResponse,
+  PickemMyPicksResponse,
+  PickemPickSaveRequest,
+  PickemTournamentDetailResponse,
+  PickemTournamentsResponse,
+  PickemUserPick,
+export interface ResilientPickemResponse extends PickemMatchesResponse {
+export function usePickemTournaments() {
+  return useQuery<PickemTournamentsResponse>({
+    queryKey: ["arena", "pickem", "tournaments"],
+      const res = await api.get<PickemTournamentsResponse>("/api/v1/arena/pickem/tournaments", {
+export function usePickemTournamentDetail(tournamentId: number | null) {
+  return useQuery<PickemTournamentDetailResponse>({
+    queryKey: ["arena", "pickem", "tournament", tournamentId],
+      const res = await api.get<PickemTournamentDetailResponse>(
+        `/api/v1/arena/pickem/tournaments/${tournamentId}`
+export function usePickemMyPicks(tournamentId: number | null, enabled: boolean) {
+  return useQuery<PickemMyPicksResponse>({
+    queryKey: ["arena", "pickem", "my-picks", tournamentId],
+      const res = await api.get<PickemMyPicksResponse>(
+        `/api/v1/arena/pickem/tournaments/${tournamentId}/my-picks`
+export function useSavePickemPick(tournamentId: number | null) {
+      payload: PickemPickSaveRequest;
+      const res = await api.put<PickemUserPick>(
+        `/api/v1/arena/pickem/matches/${matchId}/pick`,
+      queryClient.setQueryData<PickemMyPicksResponse>(
+        ["arena", "pickem", "my-picks", tournamentId],
+        queryKey: ["arena", "pickem", "my-picks", tournamentId],
+        queryKey: ["arena", "pickem", "leaderboard"],
+export function useSavePickemPicksBulk(tournamentId: number | null) {
+    mutationFn: async (payload: PickemBulkSaveRequest) => {
+      const res = await api.put<PickemMyPicksResponse>(
+        `/api/v1/arena/pickem/tournaments/${tournamentId}/picks`,
+      queryClient.setQueryData<PickemMyPicksResponse>(
+        ["arena", "pickem", "my-picks", tournamentId],
+        queryKey: ["arena", "pickem", "leaderboard"],
+export function usePickemLeaderboard(tournamentId: number | null) {
+  return useQuery<PickemLeaderboardResponse>({
+    queryKey: ["arena", "pickem", "leaderboard", tournamentId],
+      const res = await api.get<PickemLeaderboardResponse>("/api/v1/arena/pickem/leaderboard", {
+export function usePickemMyLeague(enabled: boolean, tournamentId: number | null) {
+  return useQuery<PickemMyLeagueResponse>({
+    queryKey: ["arena", "pickem", "my-league", tournamentId],
+      const res = await api.get<PickemMyLeagueResponse>("/api/v1/arena/pickem/leagues/me", {
+export function useCreatePickemLeague() {
+      const res = await api.post<PickemMyLeagueResponse>("/api/v1/arena/pickem/leagues", { name });
+      void queryClient.invalidateQueries({ queryKey: ["arena", "pickem", "my-league"] });
+export function useJoinPickemLeague() {
+      const res = await api.post<PickemMyLeagueResponse>("/api/v1/arena/pickem/leagues/join", {
+      void queryClient.invalidateQueries({ queryKey: ["arena", "pickem", "my-league"] });
+export function useLeavePickemLeague() {
+      const res = await api.delete<PickemMyLeagueResponse>("/api/v1/arena/pickem/leagues/me");
+      void queryClient.invalidateQueries({ queryKey: ["arena", "pickem", "my-league"] });
+export function usePickemMatches() {
+  return useQuery<ResilientPickemResponse>({
+    queryKey: ["arena", "pickem", "matches"],
+        const res = await api.get<PickemMatchesResponse>("/api/v1/arena/pickem/matches", {

@@ -37,7 +37,13 @@ interface PickemScoreButtonsProps {
   isAuthenticated: boolean;
   isSaving?: boolean;
   compact?: boolean;
-  onSelectScore: (matchId: number, scoreA: number, scoreB: number) => void;
+  onSelectScore: (
+    matchId: number,
+    scoreA: number,
+    scoreB: number,
+    predictedTeamAId?: number,
+    predictedTeamBId?: number
+  ) => void;
   onRequireAuth: () => void;
 }
 
@@ -52,9 +58,17 @@ export default function PickemScoreButtons({
 }: PickemScoreButtonsProps) {
   const scoreOptions = getValidScoresForBestOf(match.bestOf);
   const isCompleted = match.status === "completed" || match.lockReason === "completed";
+  const effectivePick =
+    pick &&
+    (!match.teamA ||
+      !match.teamB ||
+      pick.predictedWinnerTeamId === match.teamA.id ||
+      pick.predictedWinnerTeamId === match.teamB.id)
+      ? pick
+      : undefined;
 
-  if (isCompleted && pick) {
-    const pts = pick.pointsAwarded;
+  if (isCompleted && effectivePick) {
+    const pts = effectivePick.pointsAwarded;
     const badgeClass =
       pts >= 20
         ? "bg-amber-500/15 border-amber-400/50 text-amber-300"
@@ -66,7 +80,7 @@ export default function PickemScoreButtons({
         <span className="text-muted-fg">
           Palpite:{" "}
           <strong className="text-white">
-            {pick.predictedScoreA}-{pick.predictedScoreB}
+            {effectivePick.predictedScoreA}-{effectivePick.predictedScoreB}
           </strong>
         </span>
         <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 border font-bold ${badgeClass}`}>
@@ -84,9 +98,9 @@ export default function PickemScoreButtons({
           <Lock className="w-3 h-3" />
           {getLockReasonLabel(match.lockReason)}
         </span>
-        {pick && (
+        {effectivePick && (
           <span className="text-white font-bold">
-            Palpite: {pick.predictedScoreA}-{pick.predictedScoreB}
+            Palpite: {effectivePick.predictedScoreA}-{effectivePick.predictedScoreB}
           </span>
         )}
       </div>
@@ -103,7 +117,7 @@ export default function PickemScoreButtons({
       <div className={`grid gap-1 ${scoreOptions.length <= 2 ? "grid-cols-2" : scoreOptions.length <= 4 ? "grid-cols-4" : "grid-cols-3"}`}>
         {scoreOptions.map(([sa, sb]) => {
           const isSelected =
-            pick?.predictedScoreA === sa && pick?.predictedScoreB === sb;
+            effectivePick?.predictedScoreA === sa && effectivePick?.predictedScoreB === sb;
           const isTeamAWinner = sa > sb;
           return (
             <button
@@ -113,11 +127,7 @@ export default function PickemScoreButtons({
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                if (!isAuthenticated) {
-                  onRequireAuth();
-                  return;
-                }
-                onSelectScore(match.id, sa, sb);
+                onSelectScore(match.id, sa, sb, match.teamA?.id, match.teamB?.id);
               }}
               className={`${
                 compact ? "py-1 px-1 text-[11px]" : "py-1.5 px-2 text-xs"

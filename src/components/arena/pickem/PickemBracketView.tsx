@@ -5,63 +5,24 @@ import { getTeamLogoUrl } from "@/lib/assets";
 import AssetImage from "@/components/ui/AssetImage";
 import Card from "@/components/ui/Card";
 import PickemScoreButtons from "@/components/arena/pickem/PickemScoreButtons";
-
-interface BracketColumn {
-  key: string;
-  label: string;
-  order: number;
-  matches: PickemMatchDetail[];
-}
-
-function classifyBracketSection(m: PickemMatchDetail): "upper" | "lower" | "grand_final" {
-  const bt = (m.bracketType || "").toLowerCase();
-  const rn = `${m.roundName || ""} ${m.stageName || ""}`.toLowerCase();
-  if (bt === "grand_final" || rn.includes("grand final")) return "grand_final";
-  if (bt === "lower" || rn.includes("lower") || rn.includes("loser")) return "lower";
-  return "upper";
-}
-
-function inferRoundOrder(label: string, explicitOrder?: number | null): number {
-  if (explicitOrder != null && explicitOrder > 0) return explicitOrder;
-  const low = label.toLowerCase();
-  if (low.includes("grand final")) return 90;
-  if (low.includes("upper final") || low.includes("lower final") || low === "final") return 70;
-  if (low.includes("semifinal") || low.includes("semi-final")) return 50;
-  if (low.includes("quarterfinal") || low.includes("quarter-final")) return 30;
-  const rMatch = low.match(/round\s*(\d+)/);
-  if (rMatch) return Number(rMatch[1]) * 10;
-  return 40;
-}
-
-function buildColumns(matches: PickemMatchDetail[]): BracketColumn[] {
-  const byRound = new Map<string, { label: string; order: number; matches: PickemMatchDetail[] }>();
-  for (const m of matches) {
-    const label = m.roundName || m.stageName || "Round";
-    const order = inferRoundOrder(label, m.roundOrder);
-    const key = label.toLowerCase();
-    if (!byRound.has(key)) {
-      byRound.set(key, { label, order, matches: [] });
-    }
-    byRound.get(key)!.matches.push(m);
-  }
-  const cols = Array.from(byRound.entries()).map(([key, val]) => ({
-    key,
-    label: val.label,
-    order: val.order,
-    matches: val.matches.sort(
-      (a, b) => (a.bracketPosition ?? a.id) - (b.bracketPosition ?? b.id)
-    ),
-  }));
-  cols.sort((a, b) => a.order - b.order);
-  return cols;
-}
+import {
+  projectPlayoffBracket,
+  type BracketColumn,
+  type ProjectedPickemMatch,
+} from "@/components/arena/pickem/pickemProjection";
 
 interface PickemBracketMatchBoxProps {
-  match: PickemMatchDetail;
+  match: ProjectedPickemMatch;
   pick?: PickemUserPick;
   isAuthenticated: boolean;
   isSaving: boolean;
-  onSelectScore: (matchId: number, scoreA: number, scoreB: number) => void;
+  onSelectScore: (
+    matchId: number,
+    scoreA: number,
+    scoreB: number,
+    predictedTeamAId?: number,
+    predictedTeamBId?: number
+  ) => void;
   onRequireAuth: () => void;
 }
 
@@ -148,13 +109,21 @@ function PickemBracketMatchBox({
   return (
     <div
       className={`w-[244px] border bg-[#13161e] shadow-[0_6px_18px_rgba(0,0,0,0.45)] ${
-        match.isPickable
+        match.isProjected
+          ? "border-dashed border-primary/70"
+          : match.isPickable
           ? "border-primary/60"
           : isLive
           ? "border-primary"
           : "border-white/15"
       }`}
     >
+      {match.isProjected && (
+        <div className="px-2 py-0.5 bg-primary/15 border-b border-primary/30 font-mono text-[9px] font-bold uppercase tracking-wider text-primary flex items-center justify-between">
+          <span>Confronto Projetado</span>
+          <span>MD{match.bestOf}</span>
+        </div>
+      )}
       {renderSlot(
         match.teamA,
         match.scoreTeamA,
@@ -204,7 +173,13 @@ function PickemBracketSection({
   picksByMatchId: Map<number, PickemUserPick>;
   isAuthenticated: boolean;
   savingMatchId: number | null;
-  onSelectScore: (matchId: number, scoreA: number, scoreB: number) => void;
+  onSelectScore: (
+    matchId: number,
+    scoreA: number,
+    scoreB: number,
+    predictedTeamAId?: number,
+    predictedTeamBId?: number
+  ) => void;
   onRequireAuth: () => void;
 }) {
   if (columns.length === 0) return null;
@@ -301,7 +276,13 @@ interface PickemBracketViewProps {
   picksByMatchId: Map<number, PickemUserPick>;
   isAuthenticated: boolean;
   savingMatchId: number | null;
-  onSelectScore: (matchId: number, scoreA: number, scoreB: number) => void;
+  onSelectScore: (
+    matchId: number,
+    scoreA: number,
+    scoreB: number,
+    predictedTeamAId?: number,
+    predictedTeamBId?: number
+  ) => void;
   onRequireAuth: () => void;
 }
 
@@ -313,40 +294,16 @@ export default function PickemBracketView({
   onSelectScore,
   onRequireAuth,
 }: PickemBracketViewProps) {
-  const { upperCols, lowerCols, grandFinalMatches } = useMemo(() => {
-    const upper: PickemMatchDetail[] = [];
-    const lower: PickemMatchDetail[] = [];
-    const gf: PickemMatchDetail[] = [];
+  const { upperCols, middleCols, lowerCols, grandFinalMatches } = useMemo(
+    () => projectPlayoffBracket(matches, picksByMatchId),
+    [matches, picksByMatchId]
+  );
 
-    for (const m of matches) {
-      const sec = classifyBracketSection(m);
-      if (sec === "grand_final") gf.push(m);
-      else if (sec === "lower") lower.push(m);
-      else upper.push(m);
-    }
-
-    const uCols = buildColumns(upper);
-    if (gf.length > 0 && uCols.length > 0) {
-      uCols.push({
-        key: "grand-final",
-        label: "Grand Final",
-        order: 999,
-        matches: gf,
-      });
-    }
-
-    return {
-      upperCols: uCols,
-      lowerCols: buildColumns(lower),
-      grandFinalMatches: uCols.length === 0 ? gf : [],
-    };
-  }, [matches]);
-
-  if (matches.length === 0) return null;
+  if (!matches?.length) return null;
 
   return (
     <div className="flex flex-col gap-5">
-      {upperCols.length > 0 && (
+      {(upperCols?.length ?? 0) > 0 && (
         <PickemBracketSection
           title="Upper Bracket"
           columns={upperCols}
@@ -359,7 +316,20 @@ export default function PickemBracketView({
         />
       )}
 
-      {lowerCols.length > 0 && (
+      {(middleCols?.length ?? 0) > 0 && (
+        <PickemBracketSection
+          title="Middle Bracket"
+          columns={middleCols}
+          accentClass="text-amber-400"
+          picksByMatchId={picksByMatchId}
+          isAuthenticated={isAuthenticated}
+          savingMatchId={savingMatchId}
+          onSelectScore={onSelectScore}
+          onRequireAuth={onRequireAuth}
+        />
+      )}
+
+      {(lowerCols?.length ?? 0) > 0 && (
         <PickemBracketSection
           title="Lower Bracket"
           columns={lowerCols}
@@ -372,7 +342,7 @@ export default function PickemBracketView({
         />
       )}
 
-      {grandFinalMatches.length > 0 && (
+      {(grandFinalMatches?.length ?? 0) > 0 && (
         <Card padding="md" className="bg-[#0e1015] border border-amber-500/35">
           <div className="flex items-center gap-2 mb-3">
             <Trophy className="w-4 h-4 text-amber-400" />
