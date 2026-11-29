@@ -10,9 +10,9 @@ interface SpikeErrorProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<SpikeErrorProps["size"]>, string> = {
-  sm: "w-12 h-12",
-  md: "w-20 h-20",
-  lg: "w-28 h-28",
+  sm: "w-[72px] h-[72px]",
+  md: "w-40 h-40",
+  lg: "w-56 h-56",
 };
 
 export default function SpikeError({
