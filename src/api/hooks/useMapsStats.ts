@@ -68,7 +68,6 @@ export function useMapsStats() {
     queryParams.search = filters.search.trim();
   }
 
-  const { data: apiData, isLoading, isError } = useQuery<{ items: MapMetrics[] }>({
     queryKey: ["maps-pick-ban-stats", queryParams],
     queryFn: async () => {
       const { data } = await api.get<{ items: MapMetrics[] }>("/api/v1/stats/maps", {
@@ -123,7 +122,19 @@ export function useMapsStats() {
 
   const maps = useMemo<MapMetrics[]>(() => {
     if (isLiveDb && apiData?.items && Array.isArray(apiData.items)) {
-      return apiData.items;
+      const blocked = new Set([
+        "district",
+        "kasbah",
+        "drift",
+        "piazza",
+        "glitch",
+        "the range",
+        "basic training",
+      ]);
+      return apiData.items.filter((m) => {
+        const n = (m.name || "").trim().toLowerCase();
+        return n && !blocked.has(n) && !n.startsWith("skirmish") && !n.endsWith(" is");
+      });
     }
     return getCalculatedMapStats(filters);
   }, [isLiveDb, apiData, filters]);
@@ -191,7 +202,6 @@ export function useMapsStats() {
     maps,
     summary,
     availableTeams,
-    isLoading,
     isError,
     isLiveDb,
     setYearFilter: handleYearChange,
