@@ -1,6 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/api/client";
-import { MOCK_MATCHES } from "@/api/mockData";
 import type {
   FantasyHistoryResponse,
   FantasyLeaderboardResponse,
@@ -654,34 +653,10 @@ export function usePickemMatches() {
   return useQuery<ResilientPickemResponse>({
     queryKey: ["arena", "pickem", "matches"],
     queryFn: async () => {
-      try {
-        const res = await api.get<PickemMatchesResponse>("/api/v1/arena/pickem/matches", {
-          params: { limit: 20 },
-        });
-        if (res.data?.matches?.length) return res.data;
-      } catch {
-        // fallback below
-      }
-      return {
-        isFallback: true,
-        matches: MOCK_MATCHES.items.map((m) => ({
-          id: m.id,
-          tournamentName: m.tournament?.name || m.tournament_name || "VCT",
-          stageName: m.stage?.name || m.stage_name || null,
-          status: m.status,
-          bestOf: m.best_of || 3,
-          scheduledAt: m.scheduled_at,
-          teamA: m.team_a
-            ? { id: m.team_a.id, name: m.team_a.name, tag: m.team_a.tag, logoUrl: m.team_a.logo_url }
-            : null,
-          teamB: m.team_b
-            ? { id: m.team_b.id, name: m.team_b.name, tag: m.team_b.tag, logoUrl: m.team_b.logo_url }
-            : null,
-          scoreTeamA: m.score_team_a,
-          scoreTeamB: m.score_team_b,
-          winnerTeamId: m.winner_team_id ?? null,
-        })),
-      };
+      const res = await api.get<PickemMatchesResponse>("/api/v1/arena/pickem/matches", {
+        params: { limit: 20 },
+      });
+      return res.data;
     },
     retry: 1,
     staleTime: 1000 * 60 * 2,

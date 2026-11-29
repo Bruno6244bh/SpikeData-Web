@@ -7,12 +7,6 @@ import type {
   PaginatedResponse,
   ChangeType,
 } from "@/api/types";
-import {
-  MOCK_PATCH_NOTES,
-  MOCK_PATCH_SUMMARIES,
-  getMockPatchNotes,
-  getMockAgentPatchNotes,
-} from "@/api/mockPatchesData";
 import { useDataSource } from "@/context/DataSourceContext";
 
 export interface PatchFiltersState {
@@ -28,15 +22,8 @@ export function usePatchSummaries() {
   return useQuery<PatchSummaryResponse[]>({
     queryKey: ["patches-summary"],
     queryFn: async () => {
-      try {
-        const { data } = await api.get<PatchSummaryResponse[]>("/api/v1/patches/summary");
-        if (Array.isArray(data) && data.length > 0) {
-          return data;
-        }
-        return MOCK_PATCH_SUMMARIES;
-      } catch {
-        return MOCK_PATCH_SUMMARIES;
-      }
+      const { data } = await api.get<PatchSummaryResponse[]>("/api/v1/patches/summary");
+      return Array.isArray(data) ? data : [];
     },
     staleTime: 60000,
     retry: 1,
@@ -47,15 +34,8 @@ export function useLatestPatchNotes() {
   return useQuery<AgentPatchNoteResponse[]>({
     queryKey: ["patches-latest"],
     queryFn: async () => {
-      try {
-        const { data } = await api.get<AgentPatchNoteResponse[]>("/api/v1/patches/latest");
-        if (Array.isArray(data) && data.length > 0) {
-          return data;
-        }
-        return MOCK_PATCH_NOTES.filter((n) => n.patch === "13.02");
-      } catch {
-        return MOCK_PATCH_NOTES.filter((n) => n.patch === "13.02");
-      }
+      const { data } = await api.get<AgentPatchNoteResponse[]>("/api/v1/patches/latest");
+      return Array.isArray(data) ? data : [];
     },
     staleTime: 60000,
     retry: 1,
@@ -70,21 +50,14 @@ export function useAgentPatchNotesHistory(
     queryKey: ["agent-patch-notes", agentNameOrId, changeType],
     queryFn: async () => {
       if (!agentNameOrId) return [];
-      try {
-        const params: Record<string, string | number> = { limit: 100 };
-        if (changeType) params.change_type = changeType;
+      const params: Record<string, string | number> = { limit: 100 };
+      if (changeType) params.change_type = changeType;
 
-        const { data } = await api.get<AgentPatchNoteResponse[]>(
-          `/api/v1/agents/${encodeURIComponent(agentNameOrId)}/patch-notes`,
-          { params }
-        );
-        if (Array.isArray(data)) {
-          return data;
-        }
-        return getMockAgentPatchNotes(agentNameOrId, changeType);
-      } catch {
-        return getMockAgentPatchNotes(agentNameOrId, changeType);
-      }
+      const { data } = await api.get<AgentPatchNoteResponse[]>(
+        `/api/v1/agents/${encodeURIComponent(agentNameOrId)}/patch-notes`,
+        { params }
+      );
+      return Array.isArray(data) ? data : [];
     },
     enabled: Boolean(agentNameOrId),
     staleTime: 60000,
@@ -103,7 +76,7 @@ export function usePatches() {
     pageSize: 20,
   });
 
-  const { data: summaries = MOCK_PATCH_SUMMARIES, isLoading: isSummariesLoading } =
+  const { data: summaries = [], isLoading: isSummariesLoading } =
     usePatchSummaries();
 
   // Lista única de agentes para o filtro
@@ -112,8 +85,6 @@ export function usePatches() {
     summaries.forEach((s) => {
       s.agents?.forEach((ag) => set.add(ag));
     });
-    // Adiciona agentes de fallback se necessário
-    MOCK_PATCH_NOTES.forEach((n) => set.add(n.agent));
     return Array.from(set).sort();
   }, [summaries]);
 
@@ -146,6 +117,7 @@ export function usePatches() {
     data: apiData,
     isLoading: isNotesLoading,
     isError,
+    refetch,
   } = useQuery<PaginatedResponse<AgentPatchNoteResponse>>({
     queryKey: ["patches-list", queryParams],
     queryFn: async () => {
@@ -169,29 +141,28 @@ export function usePatches() {
           pt: "Notas de atualização e balanceamento oficiais do banco de dados",
         },
       });
-    } else {
-      setSourceStatus("patches", "mock", {
+    } else if (isError) {
+      setSourceStatus("patches", "offline", {
         details: {
-          en: "Simulated patch notes (API endpoint awaiting deployment or offline)",
-          pt: "Notas de patch simuladas (aguardando deploy ou API offline)",
+          en: "API endpoint unavailable",
+          pt: "Endpoint da API indisponível",
         },
       });
     }
-  }, [isLiveDb, setSourceStatus]);
+  }, [isLiveDb, isError, setSourceStatus]);
 
   const patchNotesResponse = useMemo<PaginatedResponse<AgentPatchNoteResponse>>(() => {
     if (isLiveDb && apiData) {
       return apiData;
     }
-    return getMockPatchNotes({
-      patch: filters.patch,
-      agent: filters.agent,
-      change_type: filters.changeType,
-      search: filters.search,
+    return {
+      items: [],
+      total: 0,
       page: filters.page,
       page_size: filters.pageSize,
-    });
-  }, [isLiveDb, apiData, filters]);
+      total_pages: 1,
+    };
+  }, [isLiveDb, apiData, filters.page, filters.pageSize]);
 
   // Patch summary ativo selecionado (ou o mais recente por padrão)
   const activeSummary = useMemo<PatchSummaryResponse | null>(() => {
@@ -213,7 +184,9 @@ export function usePatches() {
     totalPages: patchNotesResponse.total_pages || Math.ceil(patchNotesResponse.total / filters.pageSize) || 1,
     page: patchNotesResponse.page,
     isLoading: isNotesLoading || isSummariesLoading,
+    isError,
     isLiveDb,
+    refetch,
     setPatchFilter: (patch: string) =>
       setFilters((prev) => ({ ...prev, patch, page: 1 })),
     setAgentFilter: (agent: string) =>

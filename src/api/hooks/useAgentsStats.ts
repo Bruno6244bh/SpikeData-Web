@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
 import type { AgentStatsItem, AgentStatsListResponse } from "@/api/types";
-import { getCalculatedAgentStats } from "../mockAgentsData";
 import type { AgentRole, AgentStatMetrics } from "../mockAgentsData";
 import { getAgentCdnFallbackIcon, getAgentCdnFallbackPortrait } from "@/lib/assets";
 import { getRoleColor } from "@/lib/constants";
@@ -98,7 +97,7 @@ export function useAgentsStats() {
     return params;
   }, [filters]);
 
-  const { data: apiData, isLoading, isError } = useQuery<AgentStatsListResponse>({
+  const { data: apiData, isLoading, isError, refetch } = useQuery<AgentStatsListResponse>({
     queryKey: ["stats-agents", queryParams],
     queryFn: async () => {
       const { data } = await api.get<AgentStatsListResponse>("/api/v1/stats/agents", {
@@ -122,11 +121,11 @@ export function useAgentsStats() {
         },
       });
     } else if (isError) {
-      setSourceStatus("agentsStats", "mock", {
+      setSourceStatus("agentsStats", "offline", {
         endpoint: "/api/v1/stats/agents",
         details: {
-          en: "API endpoint unavailable - using simulated in-memory agent stats",
-          pt: "Endpoint da API indisponível - usando estatísticas simuladas de agentes",
+          en: "API endpoint unavailable",
+          pt: "Endpoint da API indisponível",
         },
       });
     }
@@ -136,14 +135,8 @@ export function useAgentsStats() {
     if (isLiveDb && apiData?.items) {
       return apiData.items.map(toAgentMetrics).sort((a, b) => b.pickRate - a.pickRate);
     }
-    return getCalculatedAgentStats(
-      filters.role,
-      filters.map,
-      filters.tournament,
-      filters.region,
-      filters.timeRange
-    );
-  }, [isLiveDb, apiData, filters]);
+    return [];
+  }, [isLiveDb, apiData]);
 
   return {
     filters,
@@ -152,6 +145,7 @@ export function useAgentsStats() {
     isLoading,
     isError,
     isLiveDb,
+    refetch,
     setRoleFilter: (role: string) => setFilters((prev) => ({ ...prev, role })),
     setMapFilter: (map: string) => setFilters((prev) => ({ ...prev, map })),
     setTournamentFilter: (tournament: string) => setFilters((prev) => ({ ...prev, tournament })),

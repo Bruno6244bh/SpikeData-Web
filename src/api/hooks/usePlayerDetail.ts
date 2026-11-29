@@ -15,12 +15,6 @@ import type {
 } from "@/api/types";
 import { useDataSource } from "@/context/DataSourceContext";
 import { getAgentCdnFallbackIcon } from "@/lib/assets";
-import {
-  getMockPlayerBundle,
-  generateFallbackPlayerBundle,
-  MOCK_PLAYERS_RANKING,
-  type MockPlayerCompleteBundle,
-} from "@/api/mockPlayersData";
 
 interface TeamRosterResponse {
   team_id: number;
@@ -97,44 +91,6 @@ export function usePlayerDetail(idOrVlr: string | undefined) {
   });
 
   const resolvedPlayer = playerProfileQuery.data;
-
-  // Fallback para dados simulados locais (MOCK_PLAYERS_BUNDLES + MOCK_PLAYERS_RANKING)
-  // quando o backend estiver offline ou sem retorno para o ID solicitado.
-  const mockBundle = useMemo<MockPlayerCompleteBundle | null>(() => {
-    if (resolvedPlayer || playerProfileQuery.isLoading || !idOrVlr) return null;
-
-    const direct = getMockPlayerBundle(idOrVlr);
-    if (direct) return direct;
-
-    const cleanKey = idOrVlr.trim().toLowerCase();
-    const rankingMatch = MOCK_PLAYERS_RANKING.find(
-      (p) =>
-        String(p.id) === cleanKey ||
-        String(p.vlr_id).toLowerCase() === cleanKey ||
-        p.ign.toLowerCase() === cleanKey
-    );
-
-    if (!rankingMatch) return null;
-
-    return generateFallbackPlayerBundle(rankingMatch.vlr_id || rankingMatch.id, {
-      id: rankingMatch.id,
-      vlr_id: rankingMatch.vlr_id,
-      ign: rankingMatch.ign,
-      real_name: rankingMatch.real_name,
-      country: rankingMatch.country,
-      photo_url: rankingMatch.photo_url,
-      role: rankingMatch.role,
-      current_team: rankingMatch.team
-        ? {
-            id: 100 + rankingMatch.id,
-            name: rankingMatch.team.name,
-            tag: rankingMatch.team.tag,
-            logo_url: rankingMatch.team.logo_url,
-            region: rankingMatch.team.region,
-          }
-        : null,
-    });
-  }, [resolvedPlayer, playerProfileQuery.isLoading, idOrVlr]);
 
   const playerId = resolvedPlayer?.id ? String(resolvedPlayer.id) : undefined;
   const vlrId = resolvedPlayer?.vlr_id;
@@ -311,10 +267,10 @@ export function usePlayerDetail(idOrVlr: string | undefined) {
     staleTime: 1000 * 60 * 10,
   });
 
-  // 8. Montagem dos dados finais (Live API com fallback transparente para Mock Bundle)
+  // 8. Montagem dos dados finais (100% Live API)
   const profile = useMemo<PlayerDetailedProfile | null>(() => {
     if (!resolvedPlayer) {
-      return mockBundle?.profile ?? null;
+      return null;
     }
 
     // Determina a role principal com base no agente mais jogado no breakdown real
@@ -364,7 +320,7 @@ export function usePlayerDetail(idOrVlr: string | undefined) {
         : null,
       teammates,
     };
-  }, [resolvedPlayer, mockBundle, statsQuery.data, latestTransfer, rosterQuery.data]);
+  }, [resolvedPlayer, statsQuery.data, latestTransfer, rosterQuery.data]);
 
   // Lista dos IDs das partidas completadas do(s) time(s) do jogador (ordenadas da mais recente para a mais antiga)
   const candidateMatchIds = useMemo<number[]>(() => {
@@ -681,33 +637,31 @@ export function usePlayerDetail(idOrVlr: string | undefined) {
           pt: "Carregado 100% diretamente dos endpoints do banco (/players, /stats, /transfers, /roster)",
         },
       });
-    } else if (mockBundle) {
-      setSourceStatus("playerProfile", "mock", {
+    } else if (playerProfileQuery.isError) {
+      setSourceStatus("playerProfile", "offline", {
         name: { en: "Player Profile & Stats", pt: "Perfil & Estatísticas do Jogador" },
         module: { en: "Player Detail Page", pt: "Página de Detalhes do Jogador" },
         details: {
-          en: "API offline — using curated local player dossier (MOCK_PLAYERS_BUNDLES)",
-          pt: "API offline — exibindo dossiê local simulado (MOCK_PLAYERS_BUNDLES)",
+          en: "API offline or player not found",
+          pt: "API offline ou jogador não encontrado",
         },
       });
     }
-  }, [resolvedPlayer, statsQuery.data, mockBundle, setSourceStatus]);
+  }, [resolvedPlayer, statsQuery.data, playerProfileQuery.isError, setSourceStatus]);
 
-  const isUsingMock = Boolean(!resolvedPlayer && mockBundle);
   const isLoading = playerProfileQuery.isLoading && !resolvedPlayer;
 
   return {
     player: profile,
-    stats: isUsingMock ? mockBundle!.stats : statsQuery.data ?? null,
-    transfers: isUsingMock ? mockBundle!.transfers : transfers,
-    trophies: isUsingMock ? mockBundle!.trophies : trophies,
-    matches: isUsingMock ? mockBundle!.matches : matches,
-    isMatchesLoading: isUsingMock
-      ? false
-      : matchesQuery.isLoading || (candidateMatchIds.length > 0 && matchStatsQuery.isLoading),
+    stats: statsQuery.data ?? null,
+    transfers,
+    trophies,
+    matches,
+    isMatchesLoading: matchesQuery.isLoading || (candidateMatchIds.length > 0 && matchStatsQuery.isLoading),
     teammates: profile?.teammates ?? [],
-    agentPool: isUsingMock ? mockBundle!.stats.agent_breakdown || [] : agentPool,
+    agentPool,
     isLoading,
     isError: playerProfileQuery.isError && !profile,
+    refetch: playerProfileQuery.refetch,
   };
 }

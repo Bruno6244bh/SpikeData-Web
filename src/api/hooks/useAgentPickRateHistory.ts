@@ -2,11 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import api from "@/api/client";
 import type { AgentPickRateHistoryResponse } from "@/api/types";
-import {
-  getPickRateTimelineData,
-  PATCH_TIMELINE_POINTS,
-  type AgentPatchPickRatePoint,
-} from "../mockPatchesData";
+import type { AgentPatchPickRatePoint } from "../mockPatchesData";
 import { useDataSource } from "@/context/DataSourceContext";
 
 export interface PatchTimelinePoint {
@@ -14,12 +10,6 @@ export interface PatchTimelinePoint {
   date: string;
   label: string;
 }
-
-const MOCK_TIMELINE_POINTS: PatchTimelinePoint[] = PATCH_TIMELINE_POINTS.map((p) => ({
-  patch: p.patch,
-  date: p.date,
-  label: p.label,
-}));
 
 export function useAgentPickRateHistory(agents: string[]) {
   const { setSourceStatus } = useDataSource();
@@ -58,18 +48,18 @@ export function useAgentPickRateHistory(agents: string[]) {
         },
       });
     } else if (isError) {
-      setSourceStatus("patchTimeline", "mock", {
+      setSourceStatus("patchTimeline", "offline", {
         endpoint: "/api/v1/stats/agents/history",
         details: {
-          en: "History endpoint unavailable - using simulated pick rate curve",
-          pt: "Endpoint de histórico indisponível - usando curva de pick rate simulada",
+          en: "History endpoint unavailable",
+          pt: "Endpoint de histórico indisponível",
         },
       });
     }
   }, [isLive, isError, uniqueAgents.length, setSourceStatus]);
 
   const data = useMemo<AgentPatchPickRatePoint[]>(() => {
-    if (!isLive) return getPickRateTimelineData();
+    if (!isLive) return [];
 
     const map = new Map<string, AgentPatchPickRatePoint>();
     for (const q of queries) {
@@ -104,7 +94,7 @@ export function useAgentPickRateHistory(agents: string[]) {
   }, [isLive, queries]);
 
   const timelinePoints = useMemo<PatchTimelinePoint[]>(() => {
-    if (!isLive) return MOCK_TIMELINE_POINTS;
+    if (!isLive) return [];
     return data.map((p) => ({
       patch: String(p.patch),
       date: String(p.date || ""),

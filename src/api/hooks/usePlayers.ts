@@ -8,7 +8,6 @@ import type {
   PlayerResponse,
 } from "@/api/types";
 import { useDataSource } from "@/context/DataSourceContext";
-import { MOCK_PLAYERS_RANKING } from "@/api/mockPlayersData";
 
 export interface UsePlayersFilters {
   search: string;
@@ -150,7 +149,7 @@ export function usePlayers() {
 
   useEffect(() => {
     if (statsQuery.isLoading) return;
-    const isLive = !statsQuery.isError && Boolean(statsQuery.data?.items?.length);
+    const isLive = !statsQuery.isError && Boolean(statsQuery.data?.items);
     if (isLive && statsQuery.data) {
       setSourceStatus("players", "live", {
         name: { en: "Players Global Leaderboard", pt: "Ranking Global de Jogadores" },
@@ -160,13 +159,13 @@ export function usePlayers() {
           pt: `Ranking oficial ao vivo: ${statsQuery.data.total || statsQuery.data.items.length} pro players registrados no banco VCT`,
         },
       });
-    } else {
-      setSourceStatus("players", "mock", {
+    } else if (statsQuery.isError) {
+      setSourceStatus("players", "offline", {
         name: { en: "Players Directory", pt: "Diretório de Jogadores" },
         module: { en: "Players Hub", pt: "Hub de Atletas" },
         details: {
-          en: "API offline or unauthorized — using local fallback leaderboard (MOCK_PLAYERS_RANKING)",
-          pt: "API indisponível — usando classificação simulada local (MOCK_PLAYERS_RANKING)",
+          en: "API offline or unauthorized",
+          pt: "API indisponível ou sem autorização",
         },
       });
     }
@@ -177,8 +176,6 @@ export function usePlayers() {
 
     if (statsQuery.data?.items && statsQuery.data.items.length > 0) {
       list = statsQuery.data.items.map(mapAggregatedStatsToRankingItem);
-    } else if (!statsQuery.isLoading) {
-      list = [...MOCK_PLAYERS_RANKING];
     }
 
     if (searchQuery.data?.items && searchQuery.data.items.length > 0) {
@@ -250,7 +247,6 @@ export function usePlayers() {
     return list;
   }, [
     statsQuery.data,
-    statsQuery.isLoading,
     searchQuery.data,
     filters.search,
     filters.region,
@@ -313,6 +309,7 @@ export function usePlayers() {
     spotlights,
     isLoading: statsQuery.isLoading || statsQuery.isFetching || searchQuery.isFetching,
     isError: statsQuery.isError,
+    refetch: statsQuery.refetch,
     setSearch,
     setRegion,
     setRole,

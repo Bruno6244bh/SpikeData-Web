@@ -8,16 +8,9 @@ export function useTournamentCount() {
   return useQuery<PaginatedResponse<TournamentResponse>>({
     queryKey: ["tournament-count"],
     queryFn: async () => {
-      try {
-        const { data } = await api.get("/api/v1/tournaments", { params: { page_size: 1 } });
-        return data;
-      } catch (err) {
-        console.warn("[SpikeData API] Fail fetching tournament count, using fallback mock data:", err);
-        const { MOCK_TOURNAMENT_COUNT } = await import("@/api/mockData");
-        return MOCK_TOURNAMENT_COUNT;
-      }
+      const { data } = await api.get("/api/v1/tournaments", { params: { page_size: 1 } });
+      return data;
     },
-    select: (data) => data,
   });
 }
 
@@ -25,16 +18,9 @@ export function usePlayerCount() {
   return useQuery<PaginatedResponse<PlayerResponse>>({
     queryKey: ["player-count"],
     queryFn: async () => {
-      try {
-        const { data } = await api.get("/api/v1/players", { params: { page_size: 1 } });
-        return data;
-      } catch (err) {
-        console.warn("[SpikeData API] Fail fetching player count, using fallback mock data:", err);
-        const { MOCK_PLAYER_COUNT } = await import("@/api/mockData");
-        return MOCK_PLAYER_COUNT;
-      }
+      const { data } = await api.get("/api/v1/players", { params: { page_size: 1 } });
+      return data;
     },
-    select: (data) => data,
   });
 }
 

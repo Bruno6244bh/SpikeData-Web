@@ -12,11 +12,6 @@ export interface TournamentOption {
   is_tracked: boolean;
 }
 
-interface TournamentsQueryResult {
-  items: TournamentOption[];
-  isMock: boolean;
-}
-
 export function useApiTournaments(params?: {
   year?: string | number;
   region?: string;
@@ -38,70 +33,45 @@ export function useApiTournaments(params?: {
     queryParams.is_tracked = params.is_tracked;
   }
 
-  const query = useQuery<TournamentsQueryResult, Error>({
+  const query = useQuery<TournamentOption[], Error>({
     queryKey: ["api-tournaments", params],
     staleTime: 60000,
-    queryFn: async (): Promise<TournamentsQueryResult> => {
-      try {
-        const { data } = await api.get<PaginatedResponse<TournamentResponse>>("/api/v1/tournaments", {
-          params: queryParams,
-        });
+    queryFn: async (): Promise<TournamentOption[]> => {
+      const { data } = await api.get<PaginatedResponse<TournamentResponse>>("/api/v1/tournaments", {
+        params: queryParams,
+      });
 
-        if (data.items && data.items.length > 0) {
-          return {
-            items: data.items.map((t) => ({
-              id: String(t.id),
-              name: t.name,
-              year: String(t.year),
-              region: t.region || "all",
-              is_tracked: t.is_tracked ?? true,
-            })),
-            isMock: false,
-          };
-        }
-        return { items: [], isMock: false };
-      } catch (err) {
-        console.warn("[SpikeData API] Fail fetching tournaments from API, using fallback list:", err);
-        const { TOURNAMENTS_LIST } = await import("@/api/mockAgentsData");
-        let items = TOURNAMENTS_LIST.filter((t) => t.id !== "all");
-        if (params?.year && params.year !== "all") {
-          items = items.filter((t) => t.year === String(params.year));
-        }
-        return {
-          items: items.map((t) => ({
-            id: t.id,
-            name: t.name,
-            year: t.year,
-            region: "all",
-            is_tracked: true,
-          })),
-          isMock: true,
-        };
+      if (data.items && data.items.length > 0) {
+        return data.items.map((t) => ({
+          id: String(t.id),
+          name: t.name,
+          year: String(t.year),
+          region: t.region || "all",
+          is_tracked: t.is_tracked ?? true,
+        }));
       }
+      return [];
     },
   });
 
   useEffect(() => {
-    if (!query.data) return;
-    if (!query.data.isMock && !query.isError) {
-      setSourceStatus("tournaments", "live", {
+    if (query.isLoading) return;
+    if (query.isError) {
+      setSourceStatus("tournaments", "offline", {
         details: {
-          en: `Loaded ${query.data.items.length} official tournaments from Supabase DB`,
-          pt: `Carregados ${query.data.items.length} torneios oficiais do banco Supabase`,
+          en: "API offline or failed to fetch tournaments",
+          pt: "API offline ou falha ao carregar torneios",
         },
       });
-    } else {
-      setSourceStatus("tournaments", "mock", {
+    } else if (query.data !== undefined) {
+      setSourceStatus("tournaments", "live", {
         details: {
-          en: "API offline - using static tournament fallback list",
-          pt: "API offline - usando lista estática de torneios fallback",
+          en: `Loaded ${query.data.length} official tournaments from Supabase DB`,
+          pt: `Carregados ${query.data.length} torneios oficiais do banco Supabase`,
         },
       });
     }
-  }, [query.data, query.isError, setSourceStatus]);
+  }, [query.isLoading, query.data, query.isError, setSourceStatus]);
 
-  return {
-    ...query,
-    data: query.data?.items,
-  };
+  return query;
 }

@@ -4,13 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
 import type { CompositionsListResponse } from "@/api/types";
 import {
-  getTopTeamCompositions,
-  TOURNAMENTS_LIST,
   REGIONS_LIST,
   MAPS_LIST,
   ROLE_OPTIONS,
   VALORANT_AGENTS,
-  TOTAL_CATALOGED_COMPS_COUNT,
 } from "../mockAgentsData";
 import type { TeamComposition, AgentDetails } from "../mockAgentsData";
 import { useApiTournaments } from "@/api/hooks/useApiTournaments";
@@ -111,7 +108,7 @@ export function useCompsStats() {
     queryParams.search = debouncedSearch.trim();
   }
 
-  const { data: apiData, isLoading, isFetching, isError } = useQuery<CompositionsListResponse>({
+  const { data: apiData, isLoading, isFetching, isError, refetch } = useQuery<CompositionsListResponse>({
     queryKey: ["team-compositions", queryParams],
     queryFn: async () => {
       const { data } = await api.get<CompositionsListResponse>("/api/v1/stats/compositions", {
@@ -136,10 +133,10 @@ export function useCompsStats() {
         },
       });
     } else if (isError) {
-      setSourceStatus("comps", "mock", {
+      setSourceStatus("comps", "offline", {
         details: {
-          en: "API endpoint unavailable (404/offline) - using local simulated comps",
-          pt: "Endpoint da API indisponível (404/offline) - usando comps simuladas locais",
+          en: "API endpoint unavailable",
+          pt: "Endpoint da API indisponível",
         },
       });
     }
@@ -195,21 +192,7 @@ export function useCompsStats() {
       });
     }
 
-    // If 2026 or champions_2026 requested, return empty array as no matches exist yet
-    if (filters.timeRange === "2026" || filters.tournament === "champions_2026") {
-      return [];
-    }
-
-    // Mock fallback
-    return getTopTeamCompositions({
-      tournament: filters.tournament,
-      region: filters.region,
-      map: filters.map,
-      role: filters.role,
-      search: filters.search,
-      timeRange: filters.timeRange,
-      sortBy: filters.sortBy,
-    });
+    return [];
   }, [isLiveDb, apiData, filters, language]);
 
   const statsSummary = useMemo(() => {
@@ -247,7 +230,7 @@ export function useCompsStats() {
   const totalCompsCount =
     isLiveDb && catalogData?.summary?.total_comps
       ? catalogData.summary.total_comps
-      : TOTAL_CATALOGED_COMPS_COUNT;
+      : 0;
 
   // Total de comps que batem com os filtros atuais (não o tamanho da página)
   const filteredCompsCount =
@@ -258,13 +241,14 @@ export function useCompsStats() {
   const { data: apiTournaments } = useApiTournaments({ is_tracked: true });
 
   const dynamicTournaments = useMemo(() => {
+    const allOption = { id: "all", name: language === "pt" ? "Todos os Torneios" : "All Tournaments", year: "all" };
     if (apiTournaments && apiTournaments.length > 0) {
       return [
-        { id: "all", name: language === "pt" ? "Todos os Torneios" : "All Tournaments", year: "all" },
+        allOption,
         ...apiTournaments.map((t) => ({ id: t.id, name: t.name, year: t.year })),
       ];
     }
-    return TOURNAMENTS_LIST;
+    return [allOption];
   }, [apiTournaments, language]);
 
   const hasActiveFilter = Boolean(
@@ -292,6 +276,7 @@ export function useCompsStats() {
     isLoading: isLoading || isFetching,
     isError,
     isLiveDb,
+    refetch,
     canLoadMore,
     loadMoreComps: () => setPageSize((prev) => Math.min(100, prev + 20)),
     setTournamentFilter: (tournament: string) => {

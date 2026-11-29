@@ -3,8 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
 import {
-  getCalculatedMapStats,
-  PRO_TEAMS_LIST,
   type MapMetrics,
   type MapFilterState,
   type ProTeamItem,
@@ -68,7 +66,7 @@ export function useMapsStats() {
     queryParams.search = filters.search.trim();
   }
 
-  const { data: apiData, isLoading, isFetching, isError } = useQuery<{ items: MapMetrics[] }>({
+  const { data: apiData, isLoading, isFetching, isError, refetch } = useQuery<{ items: MapMetrics[] }>({
     queryKey: ["maps-pick-ban-stats", queryParams],
     queryFn: async () => {
       const { data } = await api.get<{ items: MapMetrics[] }>("/api/v1/stats/maps", {
@@ -91,16 +89,16 @@ export function useMapsStats() {
         },
       });
     } else if (isError) {
-      setSourceStatus("mapsStats", "mock", {
+      setSourceStatus("mapsStats", "offline", {
         details: {
-          en: "API endpoint unavailable (404/offline) - using calculated competitive VCT map stats",
-          pt: "Endpoint da API indisponível - usando cálculo competitivo de mapas do VCT",
+          en: "API endpoint unavailable",
+          pt: "Endpoint da API indisponível",
         },
       });
     }
   }, [isLiveDb, isError, setSourceStatus]);
 
-  // All tracked teams, live from the API when available (falls back to static list)
+  // All tracked teams, live from the API when available
   const allTeams = useMemo<ProTeamItem[]>(() => {
     if (apiTeams && apiTeams.length > 0) {
       return apiTeams.map((team) => ({
@@ -110,7 +108,7 @@ export function useMapsStats() {
         region: deriveRegionFromCountry(team.country) || "americas",
       }));
     }
-    return PRO_TEAMS_LIST;
+    return [];
   }, [apiTeams]);
 
   // Available teams filtered by active region
@@ -137,8 +135,8 @@ export function useMapsStats() {
         return n && !blocked.has(n) && !n.startsWith("skirmish") && !n.endsWith(" is");
       });
     }
-    return getCalculatedMapStats(filters);
-  }, [isLiveDb, apiData, filters]);
+    return [];
+  }, [isLiveDb, apiData]);
 
   const summary = useMemo<MapsStatsSummary>(() => {
     if (maps.length === 0) {
@@ -206,6 +204,7 @@ export function useMapsStats() {
     isLoading: isLoading || isFetching,
     isError,
     isLiveDb,
+    refetch,
     setYearFilter: handleYearChange,
     setTournamentFilter: (tournament: string) => setFilters((prev) => ({ ...prev, tournament })),
     setRegionFilter: handleRegionChange,
