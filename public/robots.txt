@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://spikedata.gg/sitemap.xml
