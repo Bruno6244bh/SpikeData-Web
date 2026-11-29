@@ -9,7 +9,7 @@ import type {
 } from "@/api/types";
 
 export function useMatchesExplorer(params: {
-  preset?: "recent" | "upcoming" | "today" | "tomorrow";
+  preset?: "completed" | "today" | "upcoming";
   status?: "all" | "upcoming" | "completed" | "ongoing";
   region?: string;
   year?: number;
@@ -22,7 +22,7 @@ export function useMatchesExplorer(params: {
   enabled?: boolean;
 }) {
   const {
-    preset = "recent",
+    preset = "completed",
     status = "all",
     region = "all",
     year,

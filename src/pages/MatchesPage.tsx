@@ -26,8 +26,6 @@ const YEARS = [2027, 2026, 2025, 2024, 2023, 2022, 2021];
 
 export default function MatchesPage() {
   const { t, language, formatDate } = useLanguage();
-  const [preset, setPreset] = useState<"recent" | "upcoming" | "today" | "tomorrow">("recent");
-  const [filterMode, setFilterMode] = useState<"presets" | "dates" | "tournament">("presets");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [selectedYear, setSelectedYear] = useState<number | "">("");
@@ -63,14 +61,12 @@ export default function MatchesPage() {
   }, [filterMode, dateFrom, dateTo, language]);
 
   const isCustomValid =
-    filterMode === "presets" ||
     (filterMode === "dates" && Boolean(dateFrom && dateTo && !dateRangeError)) ||
     (filterMode === "tournament" && Boolean(selectedYear && selectedTournamentId));
 
   const hasTournamentSelection = filterMode === "tournament" && Boolean(selectedYear && selectedTournamentId);
 
   const { data, isLoading } = useMatchesExplorer({
-    preset: filterMode === "presets" ? preset : undefined,
     year: hasTournamentSelection ? Number(selectedYear) : undefined,
     tournamentId: hasTournamentSelection ? Number(selectedTournamentId) : undefined,
     dateFrom: filterMode === "dates" && !dateRangeError ? dateFrom : undefined,
@@ -134,22 +130,16 @@ export default function MatchesPage() {
           <div className="flex items-center gap-1 bg-card-alt border border-border p-1 self-start lg:self-auto flex-wrap">
             {(
               [
-                { id: "recent", label: language === "pt" ? "20 Recentes" : "20 Recent" },
-                { id: "upcoming", label: language === "pt" ? "20 Próximas" : "20 Upcoming" },
-                { id: "today", label: language === "pt" ? "Hoje" : "Today" },
-                { id: "tomorrow", label: language === "pt" ? "Amanhã" : "Tomorrow" },
               ] as const
             ).map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => {
-                  setFilterMode("presets");
                   setPreset(opt.id);
                   setPage(1);
                 }}
                 className={`px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors ${
-                  filterMode === "presets" && preset === opt.id
                     ? "bg-[var(--color-primary-btn)] text-white"
                     : "text-fg-dim hover:text-white"
                 }`}
@@ -272,7 +262,6 @@ export default function MatchesPage() {
         <div className="flex flex-col gap-3">
           {matches.map((m) => {
             const isLive = m.status === "ongoing";
-            const isComp = m.status === "completed";
             const teamAName = m.team_a?.name || "TBD";
             const teamBName = m.team_b?.name || "TBD";
             const teamAWon = isComp && (m.winner_team_id === m.team_a?.id || m.score_team_a > m.score_team_b);
@@ -296,7 +285,6 @@ export default function MatchesPage() {
                       </span>
                     ) : isComp ? (
                       <Badge variant="accent" size="sm">
-                        {t.schedule.completed}
                       </Badge>
                     ) : (
                       <Badge variant="primary" size="sm">
@@ -438,3 +426,14 @@ export default function MatchesPage() {
     </div>
   );
 }
+  const [preset, setPreset] = useState<"completed" | "today" | "upcoming">("completed");
+  const [filterMode, setFilterMode] = useState<"presets" | "dates" | "tournament">("presets");
+    filterMode === "presets" ||
+    preset: filterMode === "presets" ? preset : undefined,
+                { id: "completed", label: language === "pt" ? "Completas" : "Completed" },
+                { id: "today", label: language === "pt" ? "Hoje" : "Today" },
+                { id: "upcoming", label: language === "pt" ? "Próximas" : "Upcoming" },
+                  setFilterMode("presets");
+                  filterMode === "presets" && preset === opt.id
+            const isComp = m.status === "completed";
+                        {t.schedule.completed}
