@@ -6,6 +6,7 @@ import CompCard from "@/components/comps/CompCard";
 import CompDetailModal from "@/components/comps/CompDetailModal";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 import type { TeamComposition } from "@/api/mockAgentsData";
 import { SearchX } from "lucide-react";
 
@@ -24,6 +25,7 @@ export default function CompsPage() {
     setSearchQuery,
     setSortBy,
     resetFilters,
+    isLoading,
     canLoadMore,
     loadMoreComps,
   } = useCompsStats();
@@ -48,7 +50,11 @@ export default function CompsPage() {
       />
 
       {/* Tactical Matrix Table */}
-      {compositions.length > 0 ? (
+      {isLoading ? (
+        <Card padding="lg" className="p-12">
+          <SpikeLoader label={t.common.loading} />
+        </Card>
+      ) : compositions.length > 0 ? (
         <Card className="overflow-hidden">
           {/* Matrix Header */}
           <div className="hidden lg:grid lg:grid-cols-[52px_1fr_160px_84px_160px_36px] items-center gap-4 px-4 py-2.5 bg-card-alt/80 border-b border-border font-mono text-[11px] font-semibold text-muted-fg uppercase tracking-wider">

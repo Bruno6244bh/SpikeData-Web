@@ -21,7 +21,7 @@ import AssetImage from "@/components/ui/AssetImage";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import Skeleton from "@/components/ui/Skeleton";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 
 export default function TeamsPage() {
   const { t } = useLanguage();
@@ -128,11 +128,9 @@ export default function TeamsPage() {
 
       {/* Rich Organization Cards */}
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-52 w-full" />
-          ))}
-        </div>
+        <Card padding="lg" className="p-12">
+          <SpikeLoader label={t.common.loading} />
+        </Card>
       ) : teams.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {teams.map((team) => {

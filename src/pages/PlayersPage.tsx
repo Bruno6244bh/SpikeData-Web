@@ -30,7 +30,7 @@ import {
   getTeamLogoUrl,
 } from "@/lib/assets";
 import VctSubNav from "@/components/layout/VctSubNav";
-import Skeleton from "@/components/ui/Skeleton";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 import AssetImage from "@/components/ui/AssetImage";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
@@ -507,11 +507,9 @@ export default function PlayersPage() {
       {/* ATHLETES GRID OR TACTICAL TABLE */}
       {viewMode === "cards" ? (
         isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-            {Array.from({ length: 8 }).map((_, idx) => (
-              <Skeleton key={idx} className="h-44 w-full" />
-            ))}
-          </div>
+          <Card padding="lg" className="p-12">
+            <SpikeLoader label={t.common.loading} />
+          </Card>
         ) : players.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
             {players.map((p, index) => {
@@ -713,13 +711,11 @@ export default function PlayersPage() {
               </thead>
               <tbody className="divide-y divide-border font-mono tabular-nums">
                 {isLoading ? (
-                  Array.from({ length: 5 }).map((_, idx) => (
-                    <tr key={idx}>
-                      <td colSpan={9} className="p-4">
-                        <Skeleton className="h-8 w-full" />
-                      </td>
-                    </tr>
-                  ))
+                  <tr>
+                    <td colSpan={9} className="p-8">
+                      <SpikeLoader label={t.common.loading} />
+                    </td>
+                  </tr>
                 ) : players.length > 0 ? (
                   players.map((p, index) => {
                     const rank = (filters.page - 1) * filters.pageSize + index + 1;

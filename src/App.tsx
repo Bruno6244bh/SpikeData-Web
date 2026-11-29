@@ -9,6 +9,7 @@ import Footer from "@/components/layout/Footer";
 import PageContainer from "@/components/layout/PageContainer";
 import ScheduleStrip from "@/components/shared/ScheduleStrip";
 import ErrorBoundary from "@/components/shared/ErrorBoundary";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 import OverviewPage from "@/pages/OverviewPage";
 
 const AgentsPage = lazy(() => import("@/pages/AgentsPage"));
@@ -34,11 +35,7 @@ const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 
 function PageLoader() {
   const { t } = useLanguage();
-  return (
-    <div className="flex items-center justify-center py-20 text-sm text-muted-fg font-display tracking-wider uppercase">
-      {t.common.loading}
-    </div>
-  );
+  return <SpikeLoader size="md" label={t.common.loading} className="py-20" />;
 }
 
 function AppShell() {

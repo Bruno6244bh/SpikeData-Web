@@ -68,6 +68,7 @@ export function useMapsStats() {
     queryParams.search = filters.search.trim();
   }
 
+  const { data: apiData, isLoading, isFetching, isError } = useQuery<{ items: MapMetrics[] }>({
     queryKey: ["maps-pick-ban-stats", queryParams],
     queryFn: async () => {
       const { data } = await api.get<{ items: MapMetrics[] }>("/api/v1/stats/maps", {
@@ -202,6 +203,7 @@ export function useMapsStats() {
     maps,
     summary,
     availableTeams,
+    isLoading: isLoading || isFetching,
     isError,
     isLiveDb,
     setYearFilter: handleYearChange,

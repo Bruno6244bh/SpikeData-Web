@@ -9,7 +9,7 @@ import VctSubNav from "@/components/layout/VctSubNav";
 import AssetImage from "@/components/ui/AssetImage";
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
-import Skeleton from "@/components/ui/Skeleton";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 
 const YEARS: number[] = [2027, 2026, 2025, 2024, 2023, 2022, 2021];
 
@@ -422,10 +422,9 @@ export default function TournamentsPage() {
 
       {/* Season-by-Season Chronological Timeline */}
       {isLoading ? (
-        <div className="flex flex-col gap-5">
-          <Skeleton className="h-48 w-full" />
-          <Skeleton className="h-48 w-full" />
-        </div>
+        <Card padding="lg" className="p-12">
+          <SpikeLoader label={t.common.loading} />
+        </Card>
       ) : seasonTimelines.length > 0 ? (
         <div className="flex flex-col gap-10">
           {seasonTimelines.map((season) => (

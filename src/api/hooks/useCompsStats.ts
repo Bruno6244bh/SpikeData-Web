@@ -111,7 +111,7 @@ export function useCompsStats() {
     queryParams.search = debouncedSearch.trim();
   }
 
-  const { data: apiData, isLoading, isError } = useQuery<CompositionsListResponse>({
+  const { data: apiData, isLoading, isFetching, isError } = useQuery<CompositionsListResponse>({
     queryKey: ["team-compositions", queryParams],
     queryFn: async () => {
       const { data } = await api.get<CompositionsListResponse>("/api/v1/stats/compositions", {
@@ -289,7 +289,7 @@ export function useCompsStats() {
     regions: REGIONS_LIST,
     maps: MAPS_LIST,
     roles: ROLE_OPTIONS,
-    isLoading,
+    isLoading: isLoading || isFetching,
     isError,
     isLiveDb,
     canLoadMore,

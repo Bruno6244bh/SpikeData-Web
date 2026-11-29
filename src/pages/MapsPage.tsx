@@ -9,6 +9,7 @@ import MapDetailModal from "@/components/maps/MapDetailModal";
 import type { MapMetrics } from "@/api/mockMapsData";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 import { SearchX } from "lucide-react";
 
 export default function MapsPage() {
@@ -25,6 +26,7 @@ export default function MapsPage() {
     setSearchQuery,
     setSortBy,
     resetFilters,
+    isLoading,
   } = useMapsStats();
 
   const [selectedMap, setSelectedMap] = useState<MapMetrics | null>(null);
@@ -66,7 +68,11 @@ export default function MapsPage() {
       </div>
 
       {/* 4. Grid of Map Cards */}
-      {maps.length > 0 ? (
+      {isLoading ? (
+        <Card padding="lg" className="p-12">
+          <SpikeLoader label={t.common.loading} />
+        </Card>
+      ) : maps.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {maps.map((map, idx) => (
             <MapCard

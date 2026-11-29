@@ -311,7 +311,7 @@ export function usePlayers() {
     totalPages,
     filters,
     spotlights,
-    isLoading: statsQuery.isLoading,
+    isLoading: statsQuery.isLoading || statsQuery.isFetching || searchQuery.isFetching,
     isError: statsQuery.isError,
     setSearch,
     setRegion,

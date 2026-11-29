@@ -26,6 +26,7 @@ import { getTeamLogoUrl } from "@/lib/assets";
 import AssetImage from "@/components/ui/AssetImage";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 import RulesDisclosure from "@/components/arena/RulesDisclosure";
 import PickemBracketView from "@/components/arena/pickem/PickemBracketView";
 import PickemGroupStageView from "@/components/arena/pickem/PickemGroupStageView";
@@ -240,9 +241,7 @@ export default function PickemPage() {
 
       {/* Tournament Selector */}
       {tournamentsLoading && (
-        <div className="py-12 text-center font-mono text-xs uppercase text-muted-fg">
-          {language === "pt" ? "Carregando campeonatos..." : "Loading tournaments..."}
-        </div>
+        <SpikeLoader label={language === "pt" ? "Carregando campeonatos..." : "Loading tournaments..."} />
       )}
 
       {tournamentsError && (
@@ -539,9 +538,7 @@ export default function PickemPage() {
           </div>
 
           {leaderboardLoading ? (
-            <div className="py-12 text-center font-mono text-xs uppercase text-muted-fg">
-              {language === "pt" ? "Carregando ranking..." : "Loading leaderboard..."}
-            </div>
+            <SpikeLoader label={language === "pt" ? "Carregando ranking..." : "Loading leaderboard..."} />
           ) : !leaderboardData?.entries?.length ? (
             <div className="py-12 text-center font-mono text-xs uppercase text-muted-fg">
               {language === "pt" ? "Nenhum palpite registrado ainda." : "No predictions submitted yet."}
