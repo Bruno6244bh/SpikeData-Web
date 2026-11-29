@@ -13,6 +13,7 @@ import SpikeLoader from "@/components/ui/SpikeLoader";
 import OverviewPage from "@/pages/OverviewPage";
 
 const AgentsPage = lazy(() => import("@/pages/AgentsPage"));
+const ChatPage = lazy(() => import("@/pages/ChatPage"));
 const CompsPage = lazy(() => import("@/pages/CompsPage"));
 const MapsPage = lazy(() => import("@/pages/MapsPage"));
 const PatchesPage = lazy(() => import("@/pages/PatchesPage"));
@@ -41,6 +42,7 @@ function PageLoader() {
 function AppShell() {
   const { pathname } = useLocation();
   const isFocusMode =
+    pathname === "/chat" ||
     pathname.startsWith("/arena/") ||
     /^\/players\/[^/]+/.test(pathname) ||
     /^\/teams\/[^/]+/.test(pathname) ||
@@ -63,6 +65,8 @@ function AppShell() {
               <Routes>
                 <Route path="/" element={<OverviewPage />} />
                 <Route path="/agents" element={<AgentsPage />} />
+                {/* Em teste: sem link no menu, só pelo endereço. */}
+                <Route path="/chat" element={<ChatPage />} />
                 <Route path="/comps" element={<CompsPage />} />
                 <Route path="/maps" element={<MapsPage />} />
                 <Route path="/patches" element={<PatchesPage />} />

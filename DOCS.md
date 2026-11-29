@@ -59,6 +59,7 @@ SpikeData-Web/
 
 ## 4. Histórico de Atualizações Técnicas
 
+- **v1.04 (2026-11-29)**: Página `/chat` (sem link no menu; histórico só na memória da página), `id_type=internal` nas chamadas com ID interno, testes e CI.
 - **v1.03 (2026-11-26)**: Alinhamento de colunas no scoreboard de partidas (`MatchDetailPage`), consolidação GSL/Swiss nas tabelas de grupos (`Group A..D` / `Swiss Stage`) priorizando GSL antes de `bracket_type` e separação exclusiva entre aba `Playoffs (Bracket)` e aba `Fase de Grupos & Classificação` (`TournamentDetailPage`).
 - **v1.02 (2026-11-26)**: Remoção da `HeroBar`, migração dos contadores globais para o `Footer`, menu dropdown `VCT ▾` na `Navbar` + `VctSubNav`, melhoria dinâmica da `PlayersPage` (Cards/Tabela) e criação das páginas `/teams`, `/teams/:id` (Raio-X de Vetos), `/matches`, `/matches/:id` (Stats + Predict de Veto/Placar) e `/tournaments`, `/tournaments/:id`.
 - **v1.01 (2026-11-24)**: Documentação inicial (`README.md` e `DOCS.md`), atualização do logo/favicon oficial (`/logo.png` e `/favicon.png`), configuração de proxy local para `http://localhost:8000`, refatoração das rotas/páginas da Arena e integração do fallback de VODs no `TwitchPlayer`.
