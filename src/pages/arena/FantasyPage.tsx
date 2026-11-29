@@ -37,6 +37,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 import RulesDisclosure from "@/components/arena/RulesDisclosure";
 import type { FantasyPlayer, FantasySlotName } from "@/types/arena";
 
@@ -50,8 +51,18 @@ export default function FantasyPage() {
   const { isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth();
   const s = t.arena.subpages;
 
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
   const { data: weekData } = useFantasyCurrentWeek();
-  const { data: poolData, isLoading: poolLoading } = useFantasyPlayers();
+  const { data: poolData, isLoading: poolLoading } = useFantasyPlayers(debouncedSearch);
   const { data: myRosterData } = useMyFantasyRoster(isAuthenticated);
   const saveMutation = useSaveFantasyRoster();
   const lockMutation = useLockFantasyRoster();
@@ -80,8 +91,6 @@ export default function FantasyPage() {
   const [roster, setRoster] = useState<Partial<Record<FantasySlotName, FantasyPlayer>>>({});
   const [captainId, setCaptainId] = useState<number | null>(null);
   const [activeSlot, setActiveSlot] = useState<FantasySlotName>("Duelist");
-  const [search, setSearch] = useState("");
-  const [onlyPlayingThisWeek, setOnlyPlayingThisWeek] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
   useEffect(() => {
@@ -130,19 +139,18 @@ export default function FantasyPage() {
 
   const availablePlayers = useMemo(() => {
     const q = search.trim().toLowerCase();
+    if (!q) return [];
     return players
       .filter((p) => !selectedIds.has(p.id))
-      .filter((p) => activeSlot === "Flex" || p.role === activeSlot)
-      .filter((p) => !onlyPlayingThisWeek || p.playsThisWeek)
+      .filter((p) => activeSlot === "Flex" || p.role.toLowerCase() === activeSlot.toLowerCase())
       .filter(
         (p) =>
-          !q ||
           p.ign.toLowerCase().includes(q) ||
           (p.teamTag && p.teamTag.toLowerCase().includes(q)) ||
           (p.teamName && p.teamName.toLowerCase().includes(q))
       )
       .slice(0, 60);
-  }, [players, selectedIds, activeSlot, onlyPlayingThisWeek, search]);
+  }, [players, selectedIds, activeSlot, search]);
 
   const isComplete = SLOTS.every((slot) => Boolean(roster[slot]));
 
@@ -362,10 +370,7 @@ export default function FantasyPage() {
                               {isCap && <Crown className="w-4 h-4 text-warn shrink-0" />}
                             </div>
                             <div className="font-mono text-xs text-fg-dim">
-                              {picked.teamTag ?? "FA"} · {picked.role}
-                            </div>
-                            <div className="font-mono text-[11px] text-muted-fg">
-                              {picked.playsThisWeek ? "Joga na semana" : "Sem jogo na semana"}
+                              {picked.teamTag || picked.teamName || "FA"} · {picked.role}
                             </div>
                             <div className="mt-auto font-mono text-xs font-bold text-accent tabular-nums">
                               {slotScore
@@ -457,14 +462,6 @@ export default function FantasyPage() {
                       MERCADO ({getSlotLabel(activeSlot)})
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                      <label className="inline-flex items-center gap-1.5 font-mono text-xs text-fg-dim cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={onlyPlayingThisWeek}
-                          onChange={(e) => setOnlyPlayingThisWeek(e.target.checked)}
-                        />
-                        Só quem joga na semana
-                      </label>
                       <input
                         type="text"
                         aria-label={s.fantasyFilterPlaceholder}
@@ -476,13 +473,22 @@ export default function FantasyPage() {
                     </div>
                   </div>
 
-                  {poolLoading && (
-                    <div className="py-10 text-center font-mono text-xs text-muted-fg">
-                      {s.loadingMarket}
+                  {debouncedSearch.length > 0 && poolLoading && (
+                    <div className="py-8 flex justify-center">
+                      <SpikeLoader size="sm" />
                     </div>
                   )}
 
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
+                  {debouncedSearch.length > 0 && !poolLoading && availablePlayers.length === 0 && (
+                    <div className="py-6 text-center font-mono text-xs text-muted-fg uppercase">
+                      {language === "pt"
+                        ? "Nenhum jogador encontrado para esta função."
+                        : "No players found for this role."}
+                    </div>
+                  )}
+
+                  {debouncedSearch.length > 0 && availablePlayers.length > 0 && (
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
                     {availablePlayers.map((p) => {
                       const orgLimitHit = Boolean(
                         p.teamId && (orgCounts.get(p.teamId) ?? 0) >= MAX_PER_ORG
@@ -500,23 +506,21 @@ export default function FantasyPage() {
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className="font-display text-sm font-bold text-white uppercase truncate flex items-center gap-1.5">
+                            <div className="font-display text-sm font-bold text-white uppercase truncate">
                               {p.ign}
-                              {p.playsThisWeek && (
-                                <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent" />
-                              )}
                             </div>
                             <div className="font-mono text-xs text-muted-fg">
-                              {p.teamTag ?? "FA"} · {p.role} · {p.avgRating.toFixed(2)} RTG
+                              {p.teamTag || p.teamName || "FA"} · {p.role} · {p.avgRating.toFixed(2)} RTG
                             </div>
                           </div>
                           <span className="font-mono text-[11px] text-fg-dim shrink-0 ml-2">
-                            {orgLimitHit ? "Máx 2/org" : p.playsThisWeek ? "Joga" : "Folga"}
+                            {orgLimitHit ? "Máx 2/org" : `${p.avgAcs} ACS`}
                           </span>
                         </button>
                       );
                     })}
-                  </div>
+                    </div>
+                  )}
                 </Card>
               )}
             </>

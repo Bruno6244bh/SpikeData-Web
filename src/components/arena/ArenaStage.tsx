@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ListChecks,
   Swords,
@@ -13,56 +13,48 @@ import {
   Route,
   type LucideIcon,
 } from "lucide-react";
+import { useMyFantasyRoster } from "@/api/hooks/useArena";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { getAgentCdnFallbackPortrait } from "@/lib/assets";
 import { readCareerStorage } from "@/api/hooks/useGuessCareer";
 
-type ModeId = "valogrid" | "pickem" | "fantasy" | "guess-player" | "guess-org" | "guess-career";
+type ModeId = "fantasy" | "pickem" | "valogrid" | "guess-player" | "guess-org" | "guess-career";
 
 const FANTASY_ROLES = ["Duelist", "Initiator", "Controller", "Sentinel", "Flex"] as const;
 const FANTASY_CAP = 5000;
 
-interface SavedFantasySlot {
-  ign?: string;
-  salary?: number;
-}
-
-function readPickemCount(): number {
-  try {
-    const raw = localStorage.getItem("spkedata_pickem_picks_v1");
-    if (!raw) return 0;
-    const parsed = JSON.parse(raw) as unknown;
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return Object.keys(parsed as Record<string, unknown>).length;
-    }
-  } catch {
-    // ignore storage read error
-  }
-  return 0;
-}
-
-function readFantasyRoster(): Record<string, SavedFantasySlot> {
-  try {
-    const raw = localStorage.getItem("spkedata_fantasy_roster_v1");
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed as Record<string, SavedFantasySlot>;
-    }
-  } catch {
-    // ignore storage read error
-  }
-  return {};
-}
-
 export default function ArenaStage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { isAuthenticated, openAuthModal } = useAuth();
+  const navigate = useNavigate();
   const a = t.arena;
-  const [mode, setMode] = useState<ModeId>("valogrid");
+  const [mode, setMode] = useState<ModeId>("fantasy");
+  const [pendingRoute, setPendingRoute] = useState<string | null>(null);
 
-  const savedPickemCount = useMemo(() => readPickemCount(), []);
-  const savedFantasy = useMemo(() => readFantasyRoster(), []);
+  useEffect(() => {
+    if (isAuthenticated && pendingRoute) {
+      const target = pendingRoute;
+      setPendingRoute(null);
+      navigate(target);
+    }
+  }, [isAuthenticated, pendingRoute, navigate]);
+
+  const { data: myRosterData } = useMyFantasyRoster(isAuthenticated);
   const savedCareer = useMemo(() => readCareerStorage(), []);
+
+  const savedFantasy = useMemo(() => {
+    const map: Record<string, { ign?: string; salary?: number }> = {};
+    for (const slot of myRosterData?.slots ?? []) {
+      if (slot.player) {
+        map[slot.slot] = {
+          ign: slot.player.ign,
+          salary: 0,
+        };
+      }
+    }
+    return map;
+  }, [myRosterData?.slots]);
 
   const fantasyFilledCount = FANTASY_ROLES.filter((role) => Boolean(savedFantasy[role]?.ign)).length;
   const fantasySpent = FANTASY_ROLES.reduce(
@@ -72,9 +64,9 @@ export default function ArenaStage() {
   const fantasyBudgetPct = Math.min(100, Math.round((fantasySpent / FANTASY_CAP) * 100));
 
   const modes: { id: ModeId; icon: LucideIcon; accent: string; tag: string; title: string; desc: string }[] = [
-    { id: "valogrid", icon: Grid3x3, accent: "#ff4655", tag: a.arcadeTag, title: a.games.valogrid.title, desc: a.games.valogrid.desc },
-    { id: "pickem", icon: ListChecks, accent: "#ff4655", tag: a.compTag, title: a.games.pickem.title, desc: a.games.pickem.desc },
     { id: "fantasy", icon: Swords, accent: "#f5a623", tag: a.compTag, title: a.games.fantasy.title, desc: a.games.fantasy.desc },
+    { id: "pickem", icon: ListChecks, accent: "#ff4655", tag: a.compTag, title: a.games.pickem.title, desc: a.games.pickem.desc },
+    { id: "valogrid", icon: Grid3x3, accent: "#ff4655", tag: a.arcadeTag, title: a.games.valogrid.title, desc: a.games.valogrid.desc },
     { id: "guess-player", icon: Crosshair, accent: "#00d4aa", tag: a.arcadeTag, title: a.games.guessPlayer.title, desc: a.games.guessPlayer.desc },
     { id: "guess-org", icon: Building2, accent: "#94a3b8", tag: a.arcadeTag, title: a.games.guessOrg.title, desc: a.games.guessOrg.desc },
     { id: "guess-career", icon: Route, accent: "#b39ddb", tag: a.arcadeTag, title: a.games.guessCareer.title, desc: a.games.guessCareer.desc },
@@ -84,23 +76,17 @@ export default function ArenaStage() {
 
   const cta =
     mode === "pickem"
-      ? { label: savedPickemCount > 0 ? a.continuePicks : a.startPlaying, to: "/arena/pickem" }
+      ? { label: a.startPlaying, to: "/arena/pickem" }
       : mode === "fantasy"
         ? { label: fantasyFilledCount > 0 ? a.manageRoster : a.startPlaying, to: "/arena/fantasy" }
         : { label: a.startPlaying, to: `/arena/${mode}` };
 
   const footerStatusText = (() => {
-    if (mode === "pickem") {
-      return savedPickemCount > 0
-        ? a.savedPicksStatus.replace("{n}", String(savedPickemCount))
-        : a.noSavedProgress;
-    }
-    if (mode === "fantasy") {
-      return fantasyFilledCount > 0
-        ? a.savedRosterStatus
-            .replace("{n}", String(fantasyFilledCount))
-            .replace("{spent}", fantasySpent.toLocaleString())
-        : a.noSavedProgress;
+    if (mode === "pickem" || mode === "fantasy") {
+      if (!isAuthenticated) return a.noSavedProgress;
+      return language === "pt"
+        ? "Seu progresso é salvo na sua conta SpikeData"
+        : "Your progress is saved to your SpikeData account";
     }
     if (mode === "valogrid") return a.valogridFormat;
     if (mode === "guess-career") {
@@ -233,8 +219,10 @@ export default function ArenaStage() {
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <span className="inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 font-mono text-xs text-muted-fg">
                         <CheckCircle2 className="w-3.5 h-3.5 text-accent" />
-                        {savedPickemCount > 0
-                          ? a.savedPicksStatus.replace("{n}", String(savedPickemCount))
+                        {isAuthenticated
+                          ? language === "pt"
+                            ? "Seu progresso é salvo na sua conta SpikeData"
+                            : "Your progress is saved to your SpikeData account"
                           : a.noSavedProgress}
                       </span>
                     </div>
@@ -246,12 +234,6 @@ export default function ArenaStage() {
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                       <span className="font-mono text-xs text-muted-fg tracking-[0.18em] uppercase">
                         {a.rosterTitle}
-                      </span>
-                      <span className="font-mono text-xs text-muted-fg tracking-[0.12em] uppercase tabular-nums">
-                        {a.budget}{" "}
-                        <span className="text-white">
-                          {fantasyBudgetPct}% · ${fantasySpent.toLocaleString()}/${FANTASY_CAP.toLocaleString()}
-                        </span>
                       </span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -402,6 +384,13 @@ export default function ArenaStage() {
 
               <Link
                 to={cta.to}
+                onClick={(e) => {
+                  if ((mode === "pickem" || mode === "fantasy") && !isAuthenticated) {
+                    e.preventDefault();
+                    setPendingRoute(cta.to);
+                    openAuthModal("login");
+                  }
+                }}
                 className="clip-btn inline-flex items-center gap-2 px-5 py-2.5 font-display text-xs font-extrabold tracking-[0.1em] uppercase text-background no-underline transition-transform hover:translate-x-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 style={{ background: active.accent }}
               >
