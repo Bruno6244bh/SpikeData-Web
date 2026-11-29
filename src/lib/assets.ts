@@ -31,7 +31,8 @@ export const CDN_AGENT_PORTRAITS: Record<string, string> = {
   deadlock: "https://media.valorant-api.com/agents/cc8b02ea-440e-7bcb-7d36-85856320013d/fullportrait.png",
   vyse: "https://media.valorant-api.com/agents/b0849610-410a-3642-45e0-b684a0d9b4b0/fullportrait.png",
   veto: "https://media.valorant-api.com/agents/b0849610-410a-3642-45e0-b684a0d9b4b0/fullportrait.png",
-  miks: "https://media.valorant-api.com/agents/1dbf2edd-4729-2984-3615-b197789d1cd6/fullportrait.png",
+  miks: "https://media.valorant-api.com/agents/7c8a4701-4de6-9355-b254-e09bc2a34b72/fullportrait.png",
+  hush: "https://media.valorant-api.com/agents/ddd5a15c-4fbe-42fa-3789-11a55ca5ee04/fullportrait.png",
 };
 
 export const CDN_AGENT_ICONS: Record<string, string> = {
@@ -64,7 +65,8 @@ export const CDN_AGENT_ICONS: Record<string, string> = {
   deadlock: "https://media.valorant-api.com/agents/cc8b02ea-440e-7bcb-7d36-85856320013d/displayicon.png",
   vyse: "https://media.valorant-api.com/agents/b0849610-410a-3642-45e0-b684a0d9b4b0/displayicon.png",
   veto: "https://media.valorant-api.com/agents/b0849610-410a-3642-45e0-b684a0d9b4b0/displayicon.png",
-  miks: "https://media.valorant-api.com/agents/1dbf2edd-4729-2984-3615-b197789d1cd6/displayicon.png",
+  miks: "https://media.valorant-api.com/agents/7c8a4701-4de6-9355-b254-e09bc2a34b72/displayicon.png",
+  hush: "https://media.valorant-api.com/agents/ddd5a15c-4fbe-42fa-3789-11a55ca5ee04/displayicon.png",
 };
 
 export const CDN_MAP_SPLASHES: Record<string, string> = {

@@ -497,6 +497,22 @@ const RAW_VALORANT_AGENTS: AgentDetails[] = [
     accentGradient: "from-sky-500/20 via-cyan-600/10 to-transparent",
     abilities: ["Fumaça Tática", "Carga Híbrida", "Barreira de Visão", "Sobrecarga de Função"],
   },
+
+  // Hush (Duelista)
+  {
+    apiId: 46,
+    id: "hush",
+    name: "Hush",
+    role: "Duelist",
+    rolePt: "Duelista",
+    description: "Duelista ágil especialista em entradas silenciosas e eliminações rápidas no bombsite.",
+    assetPath: "media/agents/hush.png",
+    portraitUrl: CDN_AGENT_PORTRAITS.hush,
+    iconUrl: CDN_AGENT_ICONS.hush,
+    accentColor: "#ff4655",
+    accentGradient: "from-red-500/20 via-rose-600/10 to-transparent",
+    abilities: ["Passo Silencioso", "Corte Sombrio", "Ruptura", "Eclipse Final"],
+  },
 ];
 
 export const VALORANT_AGENTS: AgentDetails[] = RAW_VALORANT_AGENTS.map((agent) => ({
@@ -724,6 +740,7 @@ const BASE_AGENT_STATS: Record<string, { pickRate: number; winRate: number; kd: 
   vyse: { pickRate: 26.7, winRate: 52.9, kd: 1.09, acs: 202.8, topPlayer: "Less", mostPlayedMap: "Abyss" },
   veto: { pickRate: 19.8, winRate: 53.1, kd: 1.07, acs: 199.5, topPlayer: "boaster", mostPlayedMap: "Haven" },
   miks: { pickRate: 23.0, winRate: 54.0, kd: 1.12, acs: 212.0, topPlayer: "f0rsakeN", mostPlayedMap: "Bind" },
+  hush: { pickRate: 7.1, winRate: 52.7, kd: 1.05, acs: 216.0, topPlayer: "aspas", mostPlayedMap: "Ascent" },
 };
 
 export function getCalculatedAgentStats(
