@@ -10,6 +10,7 @@ import AssetImage from "@/components/ui/AssetImage";
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import SpikeLoader from "@/components/ui/SpikeLoader";
+import SpikeError from "@/components/ui/SpikeError";
 
 const YEARS: number[] = [2027, 2026, 2025, 2024, 2023, 2022, 2021];
 
@@ -230,7 +231,7 @@ export default function TournamentsPage() {
   const [region, setRegion] = useState("all");
   const [expandedPhases, setExpandedPhases] = useState<Record<string, boolean>>({});
 
-  const { data, isLoading } = useTournamentsCatalog({
+  const { data, isLoading, isError, refetch } = useTournamentsCatalog({
     year,
     region,
     page: 1,
@@ -356,6 +357,10 @@ export default function TournamentsPage() {
       });
     return end && end !== start ? `${fmt(start)} – ${fmt(end)}` : fmt(start);
   };
+
+  if (isError) {
+    return <SpikeError onRetry={() => refetch()} />;
+  }
 
   return (
     <div className="flex flex-col gap-6 pb-12 fade-in">

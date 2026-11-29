@@ -21,6 +21,7 @@ import {
 } from "@/lib/assets";
 import AssetImage from "@/components/ui/AssetImage";
 import InfoTooltip from "@/components/ui/InfoTooltip";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 import { formatRating } from "@/lib/formatters";
 
 interface PlayerMatchesSectionProps {
@@ -120,20 +121,9 @@ export default function PlayerMatchesSection({
         </div>
       </div>
 
-      {/* Loading state skeleton */}
+      {/* Loading state */}
       {isLoading && displayedMatches.length === 0 ? (
-        <div className="flex flex-col gap-4">
-          {[1, 2, 3].map((n) => (
-            <div
-              key={n}
-              className="clip-card bg-card/60 border border-white/5 p-5 animate-pulse flex flex-col gap-4"
-            >
-              <div className="h-4 bg-white/5 rounded-xs w-1/3" />
-              <div className="h-12 bg-white/5 rounded-xs w-full" />
-              <div className="h-4 bg-white/5 rounded-xs w-1/4" />
-            </div>
-          ))}
-        </div>
+        <SpikeLoader label={t.common.loading} className="py-12" />
       ) : displayedMatches.length > 0 ? (
         <div className="flex flex-col gap-4">
           {displayedMatches.map((match) => {

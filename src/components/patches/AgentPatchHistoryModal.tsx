@@ -11,6 +11,7 @@ import {
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import AssetImage from "@/components/ui/AssetImage";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 import {
   X,
   History,
@@ -147,11 +148,7 @@ export default function AgentPatchHistoryModal({
           {/* Modal Scrollable Content: Timeline of notes */}
           <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
             {isLoading ? (
-              <div className="space-y-3">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-24 bg-card-alt/50 animate-pulse clip-card border border-border" />
-                ))}
-              </div>
+              <SpikeLoader size="sm" label={t.common.loading} className="py-10" />
             ) : history.length === 0 ? (
               <div className="text-center py-12 text-muted-fg">
                 <History className="w-10 h-10 mx-auto text-muted-fg mb-2" />

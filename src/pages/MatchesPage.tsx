@@ -21,6 +21,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import LiveDot from "@/components/ui/LiveDot";
 import SpikeLoader from "@/components/ui/SpikeLoader";
+import SpikeError from "@/components/ui/SpikeError";
 
 const YEARS = [2027, 2026, 2025, 2024, 2023, 2022, 2021];
 
@@ -69,7 +70,7 @@ export default function MatchesPage() {
 
   const hasTournamentSelection = filterMode === "tournament" && Boolean(selectedYear && selectedTournamentId);
 
-  const { data, isLoading } = useMatchesExplorer({
+  const { data, isLoading, isError, refetch } = useMatchesExplorer({
     preset: filterMode === "presets" ? preset : undefined,
     year: hasTournamentSelection ? Number(selectedYear) : undefined,
     tournamentId: hasTournamentSelection ? Number(selectedTournamentId) : undefined,
@@ -80,6 +81,10 @@ export default function MatchesPage() {
     pageSize: 20,
     enabled: isCustomValid || Boolean(debouncedSearch.trim()),
   });
+
+  if (isError) {
+    return <SpikeError onRetry={() => refetch()} />;
+  }
 
   const matches = data?.items || [];
   const total = data?.total || 0;

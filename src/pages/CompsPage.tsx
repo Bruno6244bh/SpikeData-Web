@@ -7,6 +7,7 @@ import CompDetailModal from "@/components/comps/CompDetailModal";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import SpikeLoader from "@/components/ui/SpikeLoader";
+import SpikeError from "@/components/ui/SpikeError";
 import type { TeamComposition } from "@/api/mockAgentsData";
 import { SearchX } from "lucide-react";
 
@@ -26,11 +27,17 @@ export default function CompsPage() {
     setSortBy,
     resetFilters,
     isLoading,
+    isError,
+    refetch,
     canLoadMore,
     loadMoreComps,
   } = useCompsStats();
 
   const [selectedComp, setSelectedComp] = useState<TeamComposition | null>(null);
+
+  if (isError) {
+    return <SpikeError onRetry={() => refetch()} />;
+  }
 
   return (
     <div className="flex flex-col gap-5 pb-12 fade-in">

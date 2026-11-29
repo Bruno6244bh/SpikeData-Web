@@ -10,6 +10,7 @@ import type { MapMetrics } from "@/api/mockMapsData";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import SpikeLoader from "@/components/ui/SpikeLoader";
+import SpikeError from "@/components/ui/SpikeError";
 import { SearchX } from "lucide-react";
 
 export default function MapsPage() {
@@ -27,9 +28,15 @@ export default function MapsPage() {
     setSortBy,
     resetFilters,
     isLoading,
+    isError,
+    refetch,
   } = useMapsStats();
 
   const [selectedMap, setSelectedMap] = useState<MapMetrics | null>(null);
+
+  if (isError) {
+    return <SpikeError onRetry={() => refetch()} />;
+  }
 
   return (
     <div className="flex flex-col gap-6 pb-12 fade-in">

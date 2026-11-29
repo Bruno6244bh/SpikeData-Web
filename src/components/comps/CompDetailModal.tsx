@@ -9,6 +9,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import Modal from "@/components/ui/Modal";
 import Badge from "@/components/ui/Badge";
 import AssetImage from "@/components/ui/AssetImage";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 import { MapPin, Swords, CalendarDays } from "lucide-react";
 
 interface CompDetailModalProps {
@@ -135,11 +136,7 @@ export default function CompDetailModal({ comp, filters, onClose }: CompDetailMo
             </div>
 
             {isLoading ? (
-              <div className="flex flex-col gap-2">
-                {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-10 bg-white/5 animate-pulse rounded-xs" />
-                ))}
-              </div>
+              <SpikeLoader size="sm" className="py-6" />
             ) : topMaps.length > 0 ? (
               <div className="flex flex-col gap-2">
                 {topMaps.map((map, index) => (
@@ -193,11 +190,7 @@ export default function CompDetailModal({ comp, filters, onClose }: CompDetailMo
             </div>
 
             {isLoading ? (
-              <div className="flex flex-col gap-2">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <div key={i} className="h-12 bg-white/5 animate-pulse rounded-xs" />
-                ))}
-              </div>
+              <SpikeLoader size="sm" className="py-6" />
             ) : recent.length > 0 ? (
               <div className="flex flex-col gap-2">
                 {recent.map((usage, index) => (

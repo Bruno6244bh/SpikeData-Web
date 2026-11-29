@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowRight, RefreshCw } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { usePlayerOfTheWeek } from "@/api/hooks/useStats";
-import Skeleton from "@/components/ui/Skeleton";
-import Button from "@/components/ui/Button";
+import SpikeLoader from "@/components/ui/SpikeLoader";
+import SpikeError from "@/components/ui/SpikeError";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   DEFAULT_PLAYER_SILHOUETTE,
@@ -24,31 +24,21 @@ export default function PlayerOfTheWeek() {
   if (isLoading) {
     return (
       <div className="clip-card bg-card border border-border-red overflow-hidden">
-        <Skeleton className="h-40" />
-        <div className="grid grid-cols-3 border-t border-border-red">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="py-3 text-center">
-              <Skeleton className="h-3 w-8 mx-auto mb-1" />
-              <Skeleton className="h-5 w-12 mx-auto" />
-            </div>
-          ))}
-        </div>
+        <SpikeLoader size="sm" className="py-16" />
       </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="clip-card bg-card border border-border-red p-4 space-y-2.5" role="alert">
-        <div className="flex items-center gap-2 font-display text-xs tracking-[0.14em] uppercase text-primary font-bold">
-          <AlertTriangle className="w-3.5 h-3.5" />
-          <span>{t.playerOfWeek.weeklyTitle}</span>
-        </div>
-        <p className="text-xs text-muted-fg font-mono">{t.common.sectionErrorTitle}</p>
-        <Button variant="primary" size="sm" onClick={() => refetch()}>
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>{t.common.retry}</span>
-        </Button>
+      <div className="clip-card bg-card border border-border-red p-4">
+        <SpikeError
+          size="sm"
+          className="py-6"
+          title={t.playerOfWeek.weeklyTitle}
+          description={t.common.sectionErrorTitle}
+          onRetry={() => refetch()}
+        />
       </div>
     );
   }

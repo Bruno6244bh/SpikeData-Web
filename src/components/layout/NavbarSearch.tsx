@@ -4,8 +4,6 @@ import { Search, X, Users, MapPin, Layers, FileText, ArrowRight, Sparkles, User 
 import { useLanguage } from "@/context/LanguageContext";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
-import { VALORANT_AGENTS, MAPS_LIST } from "@/api/mockAgentsData";
-import { PRO_TEAMS_LIST } from "@/api/mockMapsData";
 import { useApiAgents, useApiMaps } from "@/api/hooks/useApiAgents";
 import { useApiTeams } from "@/api/hooks/useApiTeams";
 
@@ -117,14 +115,14 @@ export default function NavbarSearch({
         role: a.role ? a.role.charAt(0).toUpperCase() + a.role.slice(1) : a.role,
       }));
     }
-    return VALORANT_AGENTS.map((a) => ({ id: a.id, name: a.name, role: a.role }));
+    return [];
   }, [agentsQuery.data]);
 
   const mapsCatalog = useMemo(() => {
     if (mapsQuery.data?.items?.length) {
       return mapsQuery.data.items.map((m) => ({ id: m.code || m.name, name: m.name }));
     }
-    return MAPS_LIST.map((m) => ({ id: m.id, name: m.name }));
+    return [];
   }, [mapsQuery.data]);
 
   const teamsCatalog = useMemo(() => {
@@ -135,7 +133,7 @@ export default function NavbarSearch({
         region: team.country || "VCT",
       }));
     }
-    return PRO_TEAMS_LIST.map((team) => ({ id: team.id, name: team.name, region: `VCT ${team.region}` }));
+    return [];
   }, [teamsQuery.data]);
 
   // Filtered search results

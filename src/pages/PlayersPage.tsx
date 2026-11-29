@@ -31,6 +31,7 @@ import {
 } from "@/lib/assets";
 import VctSubNav from "@/components/layout/VctSubNav";
 import SpikeLoader from "@/components/ui/SpikeLoader";
+import SpikeError from "@/components/ui/SpikeError";
 import AssetImage from "@/components/ui/AssetImage";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
@@ -62,6 +63,8 @@ export default function PlayersPage() {
     filters,
     spotlights,
     isLoading,
+    isError,
+    refetch,
     setSearch,
     setRegion,
     setRole,
@@ -215,6 +218,10 @@ export default function PlayersPage() {
 
   const isFiltered =
     Boolean(filters.search) || filters.region !== "all" || filters.role !== "all";
+
+  if (isError) {
+    return <SpikeError onRetry={() => refetch()} />;
+  }
 
   return (
     <div className="flex flex-col gap-5 pb-12 fade-in">

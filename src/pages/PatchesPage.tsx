@@ -6,6 +6,8 @@ import PatchPickRateChart from "@/components/patches/PatchPickRateChart";
 import PatchDetailModal from "@/components/patches/PatchDetailModal";
 import AgentPatchHistoryModal from "@/components/patches/AgentPatchHistoryModal";
 import Card from "@/components/ui/Card";
+import SpikeLoader from "@/components/ui/SpikeLoader";
+import SpikeError from "@/components/ui/SpikeError";
 
 export default function PatchesPage() {
   const { t } = useLanguage();
@@ -16,7 +18,18 @@ export default function PatchesPage() {
     summaries,
     notes,
     total,
+    isLoading,
+    isError,
+    refetch,
   } = usePatches();
+
+  if (isLoading) {
+    return <SpikeLoader label={t.common.loading} className="py-20" />;
+  }
+
+  if (isError || (summaries.length === 0 && notes.length === 0)) {
+    return <SpikeError onRetry={() => refetch()} />;
+  }
 
   return (
     <div className="space-y-6 animate-fade-in pb-12">

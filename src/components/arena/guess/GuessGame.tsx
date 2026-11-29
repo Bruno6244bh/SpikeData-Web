@@ -22,6 +22,7 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import AssetImage from "@/components/ui/AssetImage";
 import Button from "@/components/ui/Button";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 import type {
   GuessAttribute,
   GuessAttributeStatus,
@@ -59,11 +60,7 @@ export default function GuessGame(props: GuessGameProps) {
   const { data: challenge, isLoading, isError, refetch } = useGuessDaily(props.game);
 
   if (isLoading) {
-    return (
-      <div className="py-16 text-center font-mono text-xs uppercase tracking-widest text-muted-fg">
-        {s.loadingDaily}
-      </div>
-    );
+    return <SpikeLoader label={s.loadingDaily} className="py-16" />;
   }
 
   if (isError || !challenge) {

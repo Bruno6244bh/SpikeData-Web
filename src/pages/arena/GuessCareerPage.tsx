@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -56,11 +57,7 @@ export default function GuessCareerPage() {
   const { data: challenge, isLoading, isError, refetch } = useGuessCareerDaily();
 
   if (isLoading) {
-    return (
-      <div className="py-16 text-center font-mono text-xs uppercase tracking-widest text-muted-fg">
-        {s.loadingDaily}
-      </div>
-    );
+    return <SpikeLoader label={s.loadingDaily} className="py-16" />;
   }
 
   if (isError || !challenge) {

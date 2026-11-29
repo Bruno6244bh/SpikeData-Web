@@ -541,11 +541,7 @@ export default function PickemPage() {
       {/* Play Tab */}
       {tab === "play" && selectedTournamentId !== null && (
         <>
-          {detailLoading && (
-            <div className="py-12 text-center font-mono text-xs uppercase text-muted-fg">
-              {s.loadingMatches}
-            </div>
-          )}
+          {detailLoading && <SpikeLoader label={s.loadingMatches} className="py-12" />}
 
           {detailError && (
             <div className="py-10 text-center space-y-3" role="alert">

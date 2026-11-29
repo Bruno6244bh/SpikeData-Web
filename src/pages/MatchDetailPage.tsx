@@ -27,7 +27,8 @@ import AssetImage from "@/components/ui/AssetImage";
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import LiveDot from "@/components/ui/LiveDot";
-import Skeleton from "@/components/ui/Skeleton";
+import SpikeLoader from "@/components/ui/SpikeLoader";
+import SpikeError from "@/components/ui/SpikeError";
 
 interface AggregatedSeriesRow {
   player_id: number;
@@ -174,22 +175,13 @@ export default function MatchDetailPage() {
   );
 
   if (isLoading) {
-    return (
-      <div className="flex flex-col gap-6 py-6 pb-12 fade-in">
-        <Skeleton className="h-44 w-full" />
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-96 w-full" />
-      </div>
-    );
+    return <SpikeLoader label={t.common.loading} className="py-20" />;
   }
 
   if (!match) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
-        <AlertCircle className="w-12 h-12 text-primary" />
-        <h2 className="font-display text-3xl font-black text-white uppercase">
-          {t.common.notFoundTitle}
-        </h2>
+      <div className="flex flex-col items-center justify-center py-8 gap-2 text-center">
+        <SpikeError title={t.common.notFoundTitle} />
         <Link
           to="/matches"
           className="clip-btn bg-[var(--color-primary-btn)] text-white font-display text-xs font-bold px-5 py-2 uppercase tracking-wider no-underline"
@@ -628,7 +620,7 @@ export default function MatchDetailPage() {
         /* ==================== UPCOMING / PREDICTION VIEW ==================== */
         <div className="flex flex-col gap-7">
           {isPredictionLoading ? (
-            <Skeleton className="h-80 w-full" />
+            <SpikeLoader label={t.common.loading} className="py-12" />
           ) : isPredictionError ? (
             <Card padding="lg" className="flex items-center gap-3 text-muted-fg">
               <AlertCircle className="w-5 h-5 text-primary shrink-0" />

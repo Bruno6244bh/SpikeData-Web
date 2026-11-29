@@ -22,6 +22,7 @@ import { AllAnswersModal } from "@/components/arena/valogrid/AllAnswersModal";
 import Button from "@/components/ui/Button";
 import RulesDisclosure from "@/components/arena/RulesDisclosure";
 import Card from "@/components/ui/Card";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 
 const MAX_AMMO = 11;
 
@@ -214,11 +215,7 @@ export default function ValoGridPage() {
   };
 
   if (isLoading || !board || !pool) {
-    return (
-      <div className="py-16 text-center font-mono text-xs uppercase tracking-widest text-muted-fg">
-        {s.loadingPool}
-      </div>
-    );
+    return <SpikeLoader label={s.loadingPool} className="py-16" />;
   }
 
   const hasActiveProgress = !gameOver && (solvedCount > 0 || ammoRemaining < MAX_AMMO);

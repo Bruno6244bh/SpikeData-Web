@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertCircle, ArrowLeft, Crown, LayoutGrid, Trophy, Users } from "lucide-react";
+import { ArrowLeft, Crown, LayoutGrid, Trophy, Users } from "lucide-react";
 import { useTournamentDetail } from "@/api/hooks/useTournaments";
 import type { GroupStandingItem, MatchResponse, TournamentGroupItem } from "@/api/types";
 import { useLanguage } from "@/context/LanguageContext";
@@ -10,7 +10,8 @@ import TournamentGroupStandings from "@/components/tournaments/TournamentGroupSt
 import AssetImage from "@/components/ui/AssetImage";
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
-import Skeleton from "@/components/ui/Skeleton";
+import SpikeLoader from "@/components/ui/SpikeLoader";
+import SpikeError from "@/components/ui/SpikeError";
 
 function isGslSubroundText(text: string): boolean {
   const low = text.toLowerCase();
@@ -243,21 +244,13 @@ export default function TournamentDetailPage() {
   const showGroups = hasGroups && activeTab === "groups";
 
   if (isLoading) {
-    return (
-      <div className="flex flex-col gap-6 py-6 pb-12 fade-in">
-        <Skeleton className="h-36 w-full" />
-        <Skeleton className="h-72 w-full" />
-      </div>
-    );
+    return <SpikeLoader label={t.common.loading} className="py-20" />;
   }
 
   if (!tournament) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
-        <AlertCircle className="w-12 h-12 text-primary" />
-        <h2 className="font-display text-3xl font-black text-white uppercase">
-          {t.common.notFoundTitle}
-        </h2>
+      <div className="flex flex-col items-center justify-center py-8 gap-2 text-center">
+        <SpikeError title={t.common.notFoundTitle} />
         <Link
           to="/tournaments"
           className="clip-btn bg-[var(--color-primary-btn)] text-white font-display text-xs font-bold px-5 py-2 uppercase tracking-wider no-underline"

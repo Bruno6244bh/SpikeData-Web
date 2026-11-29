@@ -840,9 +840,7 @@ export default function FantasyPage() {
                 </div>
 
                 {!leagueLeaderboardData?.entries?.length ? (
-                  <div className="py-6 text-center font-mono text-xs text-muted-fg">
-                    Carregando ranking da liga...
-                  </div>
+                  <SpikeLoader size="sm" label="Carregando ranking da liga..." className="py-6" />
                 ) : (
                   <div className="divide-y divide-border font-mono text-xs">
                     {leagueLeaderboardData.entries.map((entry) => (

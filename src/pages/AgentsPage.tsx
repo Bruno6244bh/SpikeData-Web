@@ -1,12 +1,19 @@
 import { useAgentsStats } from "@/api/hooks/useAgentsStats";
+import { useLanguage } from "@/context/LanguageContext";
 import AgentFilterBar from "@/components/agents/AgentFilterBar";
 import AllAgentsSection from "@/components/agents/AllAgentsSection";
 import MostPickedChartSection from "@/components/agents/MostPickedChartSection";
+import SpikeLoader from "@/components/ui/SpikeLoader";
+import SpikeError from "@/components/ui/SpikeError";
 
 export default function AgentsPage() {
+  const { t } = useLanguage();
   const {
     filters,
     agentStats,
+    isLoading,
+    isError,
+    refetch,
     setRoleFilter,
     setMapFilter,
     setTournamentFilter,
@@ -15,6 +22,14 @@ export default function AgentsPage() {
     setSearchQuery,
     resetFilters,
   } = useAgentsStats();
+
+  if (isLoading) {
+    return <SpikeLoader label={t.common.loading} className="py-20" />;
+  }
+
+  if (isError) {
+    return <SpikeError onRetry={() => refetch()} />;
+  }
 
   return (
     <div className="flex flex-col gap-8 pb-12 fade-in">

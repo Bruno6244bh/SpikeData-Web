@@ -8,6 +8,7 @@ import {
 } from "@/api/hooks/useArena";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 
 interface PickemLeaguesPanelProps {
   isAuthenticated: boolean;
@@ -56,11 +57,7 @@ export default function PickemLeaguesPanel({
   }
 
   if (isLoading) {
-    return (
-      <div className="py-12 text-center font-mono text-xs uppercase text-muted-fg">
-        Carregando sua liga...
-      </div>
-    );
+    return <SpikeLoader label="Carregando sua liga..." className="py-12" />;
   }
 
   const extractError = (err: unknown, fallback: string) =>

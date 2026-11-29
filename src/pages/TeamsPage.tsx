@@ -22,6 +22,7 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import SpikeLoader from "@/components/ui/SpikeLoader";
+import SpikeError from "@/components/ui/SpikeError";
 
 export default function TeamsPage() {
   const { t } = useLanguage();
@@ -45,12 +46,16 @@ export default function TeamsPage() {
     staleTime: 1000 * 60 * 5,
   });
 
-  const { data, isLoading } = useTeamsCatalog({
+  const { data, isLoading, isError, refetch } = useTeamsCatalog({
     name: debouncedSearch,
     sortBy: "recent_title",
     page,
     pageSize: 24,
   });
+
+  if (isError) {
+    return <SpikeError onRetry={() => refetch()} />;
+  }
 
   const teams = data?.items || [];
   const total = data?.total || 0;

@@ -9,7 +9,6 @@ import {
   CartesianGrid,
   ReferenceLine,
 } from "recharts";
-import { MOCK_PATCH_NOTES } from "@/api/mockPatchesData";
 import { useAgentPickRateHistory } from "@/api/hooks/useAgentPickRateHistory";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
@@ -92,7 +91,7 @@ export default function PatchPickRateChart({ onOpenPatchModal }: PatchPickRateCh
 
   const patchEventsMap = useMemo(() => {
     const map = new Map<string, Array<{ change_type: string; ability: string | null }>>();
-    const notes = allNotesData?.items?.length ? allNotesData.items : MOCK_PATCH_NOTES;
+    const notes = allNotesData?.items ?? [];
     notes.forEach((note) => {
       const key = `${note.patch}-${note.agent.toLowerCase()}`;
       const existing = map.get(key) || [];

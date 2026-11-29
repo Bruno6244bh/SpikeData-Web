@@ -6,6 +6,7 @@ import LiveDot from "@/components/ui/LiveDot";
 import Modal from "@/components/ui/Modal";
 import Badge from "@/components/ui/Badge";
 import AssetImage from "@/components/ui/AssetImage";
+import SpikeLoader from "@/components/ui/SpikeLoader";
 import { useLanguage } from "@/context/LanguageContext";
 import { getTeamLogoUrl } from "@/lib/assets";
 import type { MatchResponse } from "@/api/types";
@@ -188,10 +189,8 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
         {/* Match cards list */}
         <div className="flex items-stretch overflow-x-auto min-h-[64px] scrollbar-none divide-x divide-white/5">
           {isLoading && (
-            <div className="flex gap-3 py-2.5 items-center w-full">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="h-11 w-44 bg-white/5 animate-pulse rounded flex-shrink-0" />
-              ))}
+            <div className="flex items-center justify-center w-full py-2">
+              <SpikeLoader size="sm" className="py-1" />
             </div>
           )}
 

@@ -6,7 +6,6 @@ import {
   ArrowLeftRight,
   Trophy,
   Users,
-  AlertCircle,
   Shield,
   ArrowRight,
 } from "lucide-react";
@@ -17,7 +16,8 @@ import PlayerMatchesSection from "@/components/players/PlayerMatchesSection";
 import PlayerTransfersSection from "@/components/players/PlayerTransfersSection";
 import PlayerTrophiesSection from "@/components/players/PlayerTrophiesSection";
 import PlayerAgentPoolSection from "@/components/players/PlayerAgentPoolSection";
-import Skeleton from "@/components/ui/Skeleton";
+import SpikeLoader from "@/components/ui/SpikeLoader";
+import SpikeError from "@/components/ui/SpikeError";
 import AssetImage from "@/components/ui/AssetImage";
 import Button from "@/components/ui/Button";
 import { getPlayerPhotoUrl, getAgentIconUrl, getAgentCdnFallbackIcon } from "@/lib/assets";
@@ -44,33 +44,19 @@ export default function PlayerDetailPage() {
   } = usePlayerDetail(id);
 
   if (isLoading) {
-    return (
-      <div className="flex flex-col gap-6 py-6 pb-12 fade-in">
-        <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-64 w-full" />
-        <div className="flex gap-2">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-10 w-28" />
-          ))}
-        </div>
-        <Skeleton className="h-96 w-full" />
-      </div>
-    );
+    return <SpikeLoader label={t.common.loading} className="py-20" />;
   }
 
   if (!player) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
-        <AlertCircle className="w-12 h-12 text-primary" />
-        <h2 className="font-display text-3xl font-black text-white uppercase">
-          {t.players.notFoundTitle}
-        </h2>
-        <p className="font-body text-muted-fg max-w-md">
-          {t.players.notFoundDesc}
-        </p>
+      <div className="flex flex-col items-center justify-center py-8 gap-2 text-center">
+        <SpikeError
+          title={t.players.notFoundTitle}
+          description={t.players.notFoundDesc}
+        />
         <Link
           to="/players"
-          className="mt-2 clip-btn bg-[var(--color-primary-btn)] hover:bg-[#b91c2c] text-white font-display text-[13px] font-bold px-5 py-2 uppercase tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="clip-btn bg-[var(--color-primary-btn)] hover:bg-[#b91c2c] text-white font-display text-[13px] font-bold px-5 py-2 uppercase tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {t.players.backToList}
         </Link>

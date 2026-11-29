@@ -1,8 +1,7 @@
-import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useWeeklyMostPlayed } from "@/api/hooks/useStats";
 import { ROLE_COLORS } from "@/lib/constants";
-import Skeleton from "@/components/ui/Skeleton";
-import Button from "@/components/ui/Button";
+import SpikeLoader from "@/components/ui/SpikeLoader";
+import SpikeError from "@/components/ui/SpikeError";
 import { getAgentIconUrl, getAgentCdnFallbackIcon } from "@/lib/assets";
 import { useLanguage } from "@/context/LanguageContext";
 import AssetImage from "@/components/ui/AssetImage";
@@ -14,24 +13,21 @@ export default function TopAgentWeek() {
   if (isLoading) {
     return (
       <div className="bg-card border border-border p-4">
-        <Skeleton className="h-4 w-32 mb-2.5" />
-        <Skeleton className="h-12 w-full" />
+        <SpikeLoader size="sm" className="py-4" />
       </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="clip-card bg-card border border-border-red p-4 space-y-2.5" role="alert">
-        <div className="flex items-center gap-2 font-display text-xs tracking-[0.14em] uppercase text-primary font-bold">
-          <AlertTriangle className="w-3.5 h-3.5" />
-          <span>{t.topAgentWeek.title}</span>
-        </div>
-        <p className="text-xs text-muted-fg font-mono">{t.common.sectionErrorTitle}</p>
-        <Button variant="primary" size="sm" onClick={() => refetch()}>
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>{t.common.retry}</span>
-        </Button>
+      <div className="clip-card bg-card border border-border-red p-4">
+        <SpikeError
+          size="sm"
+          className="py-4"
+          title={t.topAgentWeek.title}
+          description={t.common.sectionErrorTitle}
+          onRetry={() => refetch()}
+        />
       </div>
     );
   }
