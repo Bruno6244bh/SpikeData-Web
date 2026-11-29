@@ -20,10 +20,12 @@ export default function TopAgentWeek() {
 
   if (isError) {
     return (
-      <div className="clip-card bg-card border border-border-red p-4">
+      <div className="bg-card border border-border p-4">
+        <div className="font-display text-xs tracking-[0.14em] uppercase text-muted-fg mb-2.5">
+          {t.topAgentWeek.title}
+        </div>
         <SpikeError
-          size="sm"
-          className="py-4"
+          compact
           title={t.topAgentWeek.title}
           description={t.common.sectionErrorTitle}
           onRetry={() => refetch()}
