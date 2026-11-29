@@ -1,0 +1,71 @@
+{
+  "version": "2026.1",
+  "sources": [
+    "https://competitiveops.riotgames.com/",
+    "https://valorantesports.com/"
+  ],
+  "tiebreakers": {
+    "order": [
+      "head_to_head_match",
+      "head_to_head_map_diff",
+      "head_to_head_round_diff",
+      "overall_map_diff",
+      "overall_round_diff"
+    ],
+    "subgroup_recalculation": true
+  },
+  "swiss": {
+    "eight_team": {
+      "wins_to_advance": 2,
+      "losses_to_eliminate": 2,
+      "best_of": 3,
+      "rematch_protection": true,
+      "allow_same_region_after_round": 2,
+      "pairing_mode": "live_draw"
+    },
+    "sixteen_team": {
+      "wins_to_advance": 3,
+      "losses_to_eliminate": 3,
+      "best_of": 3,
+      "rematch_protection": true,
+      "allow_same_region_after_round": 2,
+      "pairing_mode": "live_draw"
+    }
+  },
+  "playoffs": {
+    "best_of_overrides": {
+      "lower_final": 5,
+      "grand_final": 5,
+      "default": 3
+    },
+    "bracket_flip_on_drop": true,
+    "slot_convention": {
+      "drop_slot": "A",
+      "advance_slot": "B"
+    }
+  },
+  "formats": {
+    "kickoff_2026": {
+      "elimination": "triple",
+      "brackets": ["upper", "middle", "lower", "grand_final"],
+      "teams": 12,
+      "top_4_bye": true
+    },
+    "masters": {
+      "stages": ["swiss", "playoffs"],
+      "playoffs_elimination": "double",
+      "playoffs_draw": true
+    },
+    "champions": {
+      "stages": ["gsl_groups", "playoffs"],
+      "group_size": 4,
+      "advance_per_group": 2,
+      "playoffs_elimination": "double"
+    },
+    "intl_league": {
+      "stages": ["round_robin_groups", "playoffs"],
+      "playoffs_elimination": "double",
+      "fixed_seeding": true
+    }
+  }
+}
