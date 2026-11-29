@@ -93,7 +93,7 @@ export function useMatchDetail(idOrVlr: string | undefined) {
       const { data } = await api.get<MatchMapWithStatsResponse[]>(`/api/v1/matches/${idOrVlr}/stats`);
       return data;
     },
-    enabled: Boolean(idOrVlr && match),
+    enabled: Boolean(idOrVlr && match && match.status !== "upcoming"),
     staleTime: 1000 * 60 * 10,
   });
 
@@ -103,7 +103,7 @@ export function useMatchDetail(idOrVlr: string | undefined) {
       const { data } = await api.get<MatchPredictionResponse>(`/api/v1/matches/${idOrVlr}/prediction`);
       return data;
     },
-    enabled: Boolean(idOrVlr && match),
+    enabled: Boolean(idOrVlr),
     staleTime: 1000 * 60 * 5,
   });
 

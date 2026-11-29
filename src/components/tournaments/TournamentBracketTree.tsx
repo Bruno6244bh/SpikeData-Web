@@ -14,11 +14,12 @@ interface BracketColumn {
   matches: MatchResponse[];
 }
 
-function classifyBracketSection(m: MatchResponse): "upper" | "lower" | "grand_final" {
+function classifyBracketSection(m: MatchResponse): "upper" | "middle" | "lower" | "grand_final" {
   const bt = (m.bracket_type || "").toLowerCase();
   const rn = `${m.round_name || ""} ${m.stage_name || ""}`.toLowerCase();
 
   if (bt === "grand_final" || rn.includes("grand final")) return "grand_final";
+  if (bt === "middle" || rn.includes("middle") || rn.includes("mid bracket")) return "middle";
   if (bt === "lower" || rn.includes("lower") || rn.includes("loser")) return "lower";
   return "upper";
 }
@@ -241,14 +242,16 @@ function BracketSectionTree({
 export default function TournamentBracketTree({ matches }: { matches: MatchResponse[] }) {
   const { t } = useLanguage();
 
-  const { upperCols, lowerCols, grandFinalMatches } = useMemo(() => {
+  const { upperCols, middleCols, lowerCols, grandFinalMatches } = useMemo(() => {
     const upper: MatchResponse[] = [];
+    const middle: MatchResponse[] = [];
     const lower: MatchResponse[] = [];
     const gf: MatchResponse[] = [];
 
     for (const m of matches) {
       const sec = classifyBracketSection(m);
       if (sec === "grand_final") gf.push(m);
+      else if (sec === "middle") middle.push(m);
       else if (sec === "lower") lower.push(m);
       else upper.push(m);
     }
@@ -266,6 +269,7 @@ export default function TournamentBracketTree({ matches }: { matches: MatchRespo
 
     return {
       upperCols: uCols,
+      middleCols: buildColumns(middle),
       lowerCols: buildColumns(lower),
       grandFinalMatches: uCols.length === 0 ? gf : [],
     };
@@ -280,6 +284,14 @@ export default function TournamentBracketTree({ matches }: { matches: MatchRespo
           title={t.vct.upperBracketLabel}
           columns={upperCols}
           accentClass="text-white"
+        />
+      )}
+
+      {middleCols.length > 0 && (
+        <BracketSectionTree
+          title="Middle Bracket"
+          columns={middleCols}
+          accentClass="text-amber-400"
         />
       )}
 
