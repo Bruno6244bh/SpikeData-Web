@@ -30,6 +30,50 @@ export const translations = {
         contestRateDesc: "How often a map is picked or banned across vetos instead of being left uncontested.",
       },
     },
+    chat: {
+      title: "Stats chat",
+      subtitle: "Ask about players, matches, agents, maps and patches.",
+      you: "You",
+      assistant: "Assistant",
+      inputLabel: "Your question",
+      placeholder: "Ask a question…",
+      send: "Send",
+      stop: "Stop",
+      newChat: "New chat",
+      thinking: "Thinking…",
+      disclaimer: "AI-generated answers can be wrong. Check important numbers on the stats pages.",
+      suggestions: [
+        "Compare aspas and TenZ",
+        "Which agents are picked most on Ascent in 2026?",
+        "Top 5 players by ACS at Valorant Champions 2026",
+      ],
+      errors: {
+        chat_disabled: "The chat is not enabled on this server.",
+        chat_rate_limited: "Too many questions in a short time. Wait a minute and try again.",
+        chat_daily_limit: "The chat reached today's limit. Come back tomorrow.",
+        chat_too_long: "This message or conversation is too long. Start a new chat.",
+        chat_too_complex: "That question needed too many lookups. Try a narrower one.",
+        chat_invalid: "The message could not be sent. Start a new chat.",
+        chat_failed: "The answer could not be generated. Try again.",
+      },
+      tools: {
+        find_players: "Searching players",
+        find_teams: "Searching teams",
+        find_tournaments: "Searching tournaments",
+        get_player_stats: "Player stats",
+        get_player_leaderboard: "Player ranking",
+        get_team_roster: "Team roster",
+        get_recent_results: "Recent results",
+        get_upcoming_matches: "Upcoming matches",
+        get_match_details: "Match details",
+        get_agent_stats: "Agent stats",
+        get_map_stats: "Map stats",
+        get_team_compositions: "Team compositions",
+        get_patch_notes: "Patch notes",
+        get_weekly_highlights: "Weekly highlights",
+        other: "Looking up stats",
+      },
+    },
     nav: {
       overview: "Overview",
       agents: "Agents",
@@ -1060,6 +1104,50 @@ export const translations = {
         contestRateDesc: "Frequência com que o mapa é escolhido ou banido no veto, em vez de ficar fora da série.",
       },
     },
+    chat: {
+      title: "Chat de estatísticas",
+      subtitle: "Pergunte sobre jogadores, partidas, agentes, mapas e patches.",
+      you: "Você",
+      assistant: "Assistente",
+      inputLabel: "Sua pergunta",
+      placeholder: "Faça uma pergunta…",
+      send: "Enviar",
+      stop: "Parar",
+      newChat: "Nova conversa",
+      thinking: "Pensando…",
+      disclaimer: "Respostas geradas por IA podem errar. Confira números importantes nas páginas de estatísticas.",
+      suggestions: [
+        "Compare aspas e TenZ",
+        "Quais agentes são mais escolhidos na Ascent em 2026?",
+        "Top 5 jogadores em ACS no Valorant Champions 2026",
+      ],
+      errors: {
+        chat_disabled: "O chat não está ativado neste servidor.",
+        chat_rate_limited: "Muitas perguntas em pouco tempo. Aguarde um minuto e tente de novo.",
+        chat_daily_limit: "O chat atingiu o limite de hoje. Volte amanhã.",
+        chat_too_long: "A mensagem ou a conversa está longa demais. Comece uma nova conversa.",
+        chat_too_complex: "A pergunta exigiu consultas demais. Tente uma mais específica.",
+        chat_invalid: "Não foi possível enviar a mensagem. Comece uma nova conversa.",
+        chat_failed: "Não foi possível gerar a resposta. Tente de novo.",
+      },
+      tools: {
+        find_players: "Buscando jogadores",
+        find_teams: "Buscando times",
+        find_tournaments: "Buscando torneios",
+        get_player_stats: "Estatísticas do jogador",
+        get_player_leaderboard: "Ranking de jogadores",
+        get_team_roster: "Elenco do time",
+        get_recent_results: "Resultados recentes",
+        get_upcoming_matches: "Próximas partidas",
+        get_match_details: "Detalhes da partida",
+        get_agent_stats: "Estatísticas de agentes",
+        get_map_stats: "Estatísticas de mapas",
+        get_team_compositions: "Composições",
+        get_patch_notes: "Notas de atualização",
+        get_weekly_highlights: "Destaques da semana",
+        other: "Consultando estatísticas",
+      },
+    },
     nav: {
       overview: "Visão Geral",
       agents: "Agentes",
@@ -2064,7 +2152,11 @@ export const translations = {
 } as const;
 
 type RecursiveString<T> = {
-  [K in keyof T]: T[K] extends object ? RecursiveString<T[K]> : string;
+  [K in keyof T]: T[K] extends readonly unknown[]
+    ? readonly string[]
+    : T[K] extends object
+      ? RecursiveString<T[K]>
+      : string;
 };
 
 export type TranslationDictionary = RecursiveString<typeof translations.en>;

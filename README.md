@@ -52,6 +52,11 @@ Para detalhes completos de arquitetura, rotas, hooks e componentes, consulte [`D
 
 ## Changelog
 
+### v1.04 — 2026-11-29
+- **Chat de estatísticas (`/chat`)**: página em teste, sem link no menu. Usa `useChat` (Vercel AI SDK 7) com `POST /api/v1/chat`.
+- **IDs internos**: elenco, vetos, composições e stats de partida chamados com ID interno enviam `id_type=internal`, para não trazer dados de outro time ou partida.
+- **Qualidade**: testes com Vitest + MSW (`npm test`) e CI com lint, testes e build.
+
 ### v1.03 — 2026-11-26
 - **Layout Global (Navbar VCT & Rodapé)**: Removido o botão `Overview` da barra superior (logo `SPIKEDATA` navega para `/`), removida a `HeroBar` do topo e migrados os contadores de base (`Partidas`, `Jogadores`, `Torneios`) para o [`Footer.tsx`](./src/components/layout/Footer.tsx) junto do copyright `SPIKEDATA © 2026 · TODOS OS DIREITOS RESERVADOS`. Adicionado menu dropdown **`VCT ▾`** em [`Navbar.tsx`](./src/components/layout/Navbar.tsx) e barra [`VctSubNav.tsx`](./src/components/layout/VctSubNav.tsx) ligando **Jogadores**, **Times**, **Partidas** e **Torneios**.
 - **Hub de Jogadores (`/players`)**: Reformulada [`PlayersPage.tsx`](./src/pages/PlayersPage.tsx) com barra tática de descoberta (filtros por função, região, temporada/semana, ordenação por Rating 3.0/ACS/K-D/ADR e alternância entre Cards Visuais com time/agentes e Tabela), além de link da equipe atual em [`PlayerHeroHeader.tsx`](./src/components/players/PlayerHeroHeader.tsx).

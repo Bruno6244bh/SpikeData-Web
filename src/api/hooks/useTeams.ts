@@ -48,11 +48,15 @@ export function useTeamDetail(idOrVlr: string | undefined) {
   });
 
   const resolvedId = teamQuery.data?.id;
+  // O ID interno colide com o vlr_id de outros times: a API precisa saber qual é qual.
+  const idParams = resolvedId ? { id_type: "internal" } : undefined;
 
   const rosterQuery = useQuery<TeamRosterResponse>({
     queryKey: ["vct-team-roster", resolvedId || idOrVlr],
     queryFn: async () => {
-      const { data } = await api.get<TeamRosterResponse>(`/api/v1/teams/${resolvedId || idOrVlr}/roster`);
+      const { data } = await api.get<TeamRosterResponse>(`/api/v1/teams/${resolvedId || idOrVlr}/roster`, {
+        params: idParams,
+      });
       return data;
     },
     enabled: Boolean(resolvedId || idOrVlr),
@@ -63,7 +67,8 @@ export function useTeamDetail(idOrVlr: string | undefined) {
     queryKey: ["vct-team-vetoes", resolvedId || idOrVlr],
     queryFn: async () => {
       const { data } = await api.get<TeamVetoAnalyticsResponse>(
-        `/api/v1/teams/${resolvedId || idOrVlr}/vetoes`
+        `/api/v1/teams/${resolvedId || idOrVlr}/vetoes`,
+        { params: idParams }
       );
       return data;
     },
@@ -75,7 +80,8 @@ export function useTeamDetail(idOrVlr: string | undefined) {
     queryKey: ["vct-team-comps", resolvedId || idOrVlr],
     queryFn: async () => {
       const { data } = await api.get<TeamCompositionsListResponse>(
-        `/api/v1/teams/${resolvedId || idOrVlr}/compositions`
+        `/api/v1/teams/${resolvedId || idOrVlr}/compositions`,
+        { params: idParams }
       );
       return data;
     },

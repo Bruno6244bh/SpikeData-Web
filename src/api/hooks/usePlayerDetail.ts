@@ -154,7 +154,8 @@ export function usePlayerDetail(idOrVlr: string | undefined) {
       }
 
       // Tenta pelo id numérico
-      if (playerId && playerId !== vlrId) {
+      // Só sem vlr_id: a rota dá prioridade ao vlr_id, e o id interno poderia trazer outro jogador.
+      if (playerId && !vlrId) {
         try {
           const { data } = await api.get(`/api/v1/stats/players/${playerId}`);
           if (data && (data.maps_played !== undefined || data.player_id)) return data;
@@ -297,7 +298,9 @@ export function usePlayerDetail(idOrVlr: string | undefined) {
     queryFn: async () => {
       if (!currentTeamId) return null;
       try {
-        const { data } = await api.get(`/api/v1/teams/${currentTeamId}/roster`);
+        const { data } = await api.get(`/api/v1/teams/${currentTeamId}/roster`, {
+          params: { id_type: "internal" },
+        });
         return data;
       } catch (err) {
         console.warn("[SpikeData] Falha ao carregar elenco do time:", err);
@@ -387,7 +390,9 @@ export function usePlayerDetail(idOrVlr: string | undefined) {
       const results = await Promise.all(
         candidateMatchIds.map(async (matchId) => {
           try {
-            const { data } = await api.get(`/api/v1/matches/${matchId}/stats`);
+            const { data } = await api.get(`/api/v1/matches/${matchId}/stats`, {
+              params: { id_type: "internal" },
+            });
             return { matchId, stats: Array.isArray(data) ? data : [] };
           } catch {
             return { matchId, stats: [] };

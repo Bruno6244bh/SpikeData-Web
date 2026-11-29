@@ -36,4 +36,10 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+/** Para quem não usa o axios (o stream do chat usa fetch). */
+export const CHAT_ENDPOINT: { url: string; headers: Record<string, string> } = {
+  url: `${API_BASE}/api/v1/chat`,
+  headers: API_KEY ? { "X-API-Key": API_KEY } : {},
+};
+
 export default api;
