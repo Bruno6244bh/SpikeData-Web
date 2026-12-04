@@ -5,7 +5,7 @@ import path from "node:path";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  const backendTarget = env.VITE_BACKEND_URL || process.env.VITE_BACKEND_URL || "https://valorant-api.lugiac.dedyn.io";
+  const backendTarget = env.VITE_BACKEND_URL || process.env.VITE_BACKEND_URL || "http://localhost:8000";
 
   return {
   plugins: [react(), tailwindcss()],
@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
   },
   server: {
     host: "0.0.0.0",
-    port: 3000,
+    port: 3001,
     proxy: {
       "/api": {
         target: backendTarget,

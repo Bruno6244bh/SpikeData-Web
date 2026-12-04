@@ -1,0 +1,22 @@
+services:
+  spike-arena:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_DIR: spikeArena
+    container_name: spike-arena-web
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+
+  spike-data:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_DIR: spikeData
+    container_name: spike-data-web
+    ports:
+      - "3001:80"
+    restart: unless-stopped

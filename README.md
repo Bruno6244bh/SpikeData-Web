@@ -41,9 +41,12 @@ VITE_API_KEY=seu_api_key
 ### 2. Comandos
 ```cmd
 npm install
-npm run dev      # Inicia o servidor Vite em http://localhost:3000
-npm run build    # Type-check (tsc -b) + build de produção em dist/
-npm run lint     # Verificação estática com oxlint
+npm run dev       # Inicia o SpikeArena (versão principal) em http://localhost:3000
+npm run dev:data  # Inicia o SpikeData (versão paralela) em http://localhost:3001
+npm run build     # Type-check + build de produção do SpikeArena (spikeArena/dist)
+npm run build:all # Build de produção de ambos os sites
+npm run lint:all  # Verificação estática com oxlint nos dois sites
+npm run test:all  # Testes unitários nos dois sites
 ```
 
 Para detalhes completos de arquitetura, rotas, hooks e componentes, consulte [`DOCS.md`](./DOCS.md).
@@ -51,6 +54,19 @@ Para detalhes completos de arquitetura, rotas, hooks e componentes, consulte [`D
 ---
 
 ## Changelog
+
+### v2.02 — 2026-12-03
+- **SpikeArena — Destaque Central + Stream PiP + Footer limpo**:
+  - Coluna central da Home (`HomeFeaturedGame`) passa a exibir o **Jogo do Dia** em rotação diária automática entre os 6 modos (`ValoGrid`, `Guess Player`, `Guess Org` e `Guess Career` jogáveis direto na Home; `Fantasy` e `Pick'em` com prévia e botão de gerenciamento).
+  - `TwitchPlayer` movido para a base da coluna esquerda em 16:9 sem barras (`compactPip`), expandindo em modo Picture-in-Picture com as barras superior e inferior ao passar o mouse (`hover`), abaixo do `CombinedHomeLeaderboard`.
+  - Removidos os contadores globais (`Partidas`, `Jogadores`, `Torneios`) do `Footer` do `spikeArena` (mantidos apenas no `spikeData`).
+
+### v2.01 — 2026-12-03
+- **SpikeArena — Home com Leaderboards (`OverviewPage` + `HomeLeaderboards` + `useCombinedLeaderboard`)**: Removidos os cards semanais (`PlayerOfTheWeek`, `TopAgentWeek`, `TopMapWeek`) e reorganizada a Home em 3 colunas alinhadas à altura do `TwitchPlayer`: à esquerda o **Ranking Geral** (soma de Pick'em Global + Fantasy Temporada), no centro o player da Twitch, e à direita dois containers divididos igualmente (50%/50%) para **Pick'em** e **Fantasy**.
+
+### v2.00 — 2026-12-03
+- **Separação em dois projetos independentes (`spikeArena/` e `spikeData/`)**: Criada a estrutura de workspaces na raiz com pastas isoladas para cada versão. O **SpikeArena** passa a ser o site principal (`npm run dev` na porta `3000`, `vercel.json` e `Dockerfile` padrão), mantendo o **SpikeData** preservado em paralelo (`npm run dev:data` na porta `3001`). Adicionado `docker-compose.yml` para subir ambos os containers simultaneamente.
+- **SpikeArena — Navbar e Rotas**: Removidas as abas de Agentes, Comps, Mapas, VCT, Patches, Arena e a busca global; cada um dos 6 mini games (`Fantasy`, `Pick'em`, `ValoGrid`, `Guess Player`, `Guess Org`, `Guess Career`) ocupa um botão dedicado na barra superior. Mantidos o design, logo, `SpikeLoader`, `SpikeError`, autenticação e Home (`OverviewPage`).
 
 ### v1.04 — 2026-11-29
 - **Chat de estatísticas (`/chat`)**: página em teste, sem link no menu. Usa `useChat` (Vercel AI SDK 7) com `POST /api/v1/chat`.
