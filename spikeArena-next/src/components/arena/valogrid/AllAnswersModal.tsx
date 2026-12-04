@@ -36,11 +36,11 @@ export const AllAnswersModal: React.FC<AllAnswersModalProps> = ({
       ariaLabelledBy="valogrid-answers-title"
       className="flex flex-col"
     >
-      <div className="flex items-center justify-between border-b border-border-red bg-card-alt px-5 py-4">
+      <div className="flex items-center justify-between border-b border-border-red bg-card-alt px-3.5 sm:px-5 py-3 sm:py-4">
         <div>
           <h2
             id="valogrid-answers-title"
-            className="font-display text-2xl font-extrabold uppercase tracking-wide text-white"
+            className="font-display text-lg sm:text-2xl font-extrabold uppercase tracking-wide text-white"
           >
             {s.vgModalAllTitle}
           </h2>
@@ -58,7 +58,7 @@ export const AllAnswersModal: React.FC<AllAnswersModalProps> = ({
         </button>
       </div>
 
-      <div className="overflow-y-auto p-5 grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      <div className="overflow-y-auto p-3.5 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-3.5">
         {[0, 1, 2].map((r) =>
           [0, 1, 2].map((c) => {
             const rowCat = board.rows[r];

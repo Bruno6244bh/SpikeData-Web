@@ -130,7 +130,7 @@ export default function PickemScoreButtons({
                 onSelectScore(match.id, sa, sb, match.teamA?.id, match.teamB?.id);
               }}
               className={`${
-                compact ? "py-1 px-1 text-[11px]" : "py-1.5 px-2 text-xs"
+                compact ? "py-1.5 sm:py-1 px-1 text-[11px] min-h-[34px] sm:min-h-0" : "py-2 sm:py-1.5 px-2 text-xs min-h-[38px] sm:min-h-0"
               } font-mono font-bold tabular-nums border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 isSelected
                   ? "border-primary bg-primary text-white shadow-[0_0_12px_rgba(255,70,85,0.35)]"

@@ -300,3 +300,185 @@ export function FantasyHomeLeaderboard({ className = "" }: { className?: string 
     </LeaderboardShell>
   );
 }
+
+type MobileLeaderboardTab = "combined" | "pickem" | "fantasy";
+
+export function MobileHomeLeaderboards({ className = "" }: { className?: string }) {
+  const { t, language } = useLanguage();
+  const { user } = useAuth();
+  const r = t.arena.homeRankings;
+  const [activeTab, setActiveTab] = useState<MobileLeaderboardTab>("combined");
+  const [fantasyScope, setFantasyScope] = useState<"season" | "week">("season");
+  const currentUserId = user ? Number(user.id) : null;
+
+  const combined = useCombinedLeaderboard();
+  const pickem = usePickemLeaderboard(null);
+  const fantasy = useFantasyLeaderboard(fantasyScope);
+
+  const combinedEntries = combined.entries.slice(0, 10);
+  const pickemEntries = (pickem.data?.entries ?? []).slice(0, 5);
+  const fantasyEntries = (fantasy.data?.entries ?? []).slice(0, 5);
+
+  const tabs: { id: MobileLeaderboardTab; label: string; icon: LucideIcon; color: string }[] = [
+    { id: "combined", label: language === "pt" ? "Geral" : "Overall", icon: Trophy, color: "#f5a623" },
+    { id: "pickem", label: "Pick'em", icon: ListChecks, color: "#ff4655" },
+    { id: "fantasy", label: "Fantasy", icon: Swords, color: "#00d4aa" },
+  ];
+
+  const isLoading =
+    activeTab === "combined"
+      ? combined.isLoading
+      : activeTab === "pickem"
+      ? pickem.isLoading
+      : fantasy.isLoading;
+
+  const isError =
+    activeTab === "combined"
+      ? combined.isError
+      : activeTab === "pickem"
+      ? pickem.isError
+      : fantasy.isError;
+
+  const isEmpty =
+    activeTab === "combined"
+      ? combinedEntries.length === 0
+      : activeTab === "pickem"
+      ? pickemEntries.length === 0
+      : fantasyEntries.length === 0;
+
+  const emptyText =
+    activeTab === "combined"
+      ? r.emptyCombined
+      : activeTab === "pickem"
+      ? r.emptyPickem
+      : r.emptyFantasy;
+
+  const handleRetry = () => {
+    if (activeTab === "combined") combined.refetch();
+    else if (activeTab === "pickem") void pickem.refetch();
+    else void fantasy.refetch();
+  };
+
+  return (
+    <section
+      className={`clip-card bg-card border border-border-red flex flex-col overflow-hidden ${className}`}
+    >
+      {/* Segmented Tabs Header */}
+      <div className="p-2 border-b border-border bg-card-alt/70 flex items-center justify-between gap-2">
+        <div className="grid grid-cols-3 gap-1 flex-1 bg-background/60 p-0.5 border border-border">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`min-h-[36px] px-2 py-1.5 flex items-center justify-center gap-1.5 font-display text-xs font-bold uppercase tracking-[0.06em] cursor-pointer transition-colors ${
+                  isActive
+                    ? "bg-card-alt text-white border border-border-red shadow-sm"
+                    : "text-muted-fg hover:text-fg-dim border border-transparent"
+                }`}
+              >
+                <Icon
+                  className="w-3.5 h-3.5 flex-shrink-0"
+                  style={{ color: isActive ? tab.color : undefined }}
+                />
+                <span className="truncate">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {activeTab === "fantasy" && (
+          <div className="flex border border-border bg-background/60 p-0.5 flex-shrink-0">
+            {(["season", "week"] as const).map((sKey) => (
+              <button
+                key={sKey}
+                type="button"
+                onClick={() => setFantasyScope(sKey)}
+                className={`px-2 py-1.5 font-mono text-[10px] font-bold uppercase cursor-pointer transition-colors ${
+                  fantasyScope === sKey
+                    ? "bg-accent/20 text-accent"
+                    : "text-muted-fg hover:text-white"
+                }`}
+              >
+                {sKey === "season" ? r.seasonShort : r.weekShort}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Dynamic-height body capped at 280px (no empty black voids) */}
+      <div className="max-h-[280px] overflow-y-auto divide-y divide-white/[0.05]">
+        {isLoading ? (
+          <div className="flex items-center justify-center py-6">
+            <SpikeLoader size="sm" />
+          </div>
+        ) : isError ? (
+          <div className="flex items-center justify-center p-3">
+            <SpikeError
+              compact
+              title={
+                activeTab === "combined"
+                  ? r.combinedTitle
+                  : activeTab === "pickem"
+                  ? r.pickemTitle
+                  : r.fantasyTitle
+              }
+              description={t.common.sectionErrorTitle}
+              onRetry={handleRetry}
+            />
+          </div>
+        ) : isEmpty ? (
+          <div className="py-6 px-4 text-center font-mono text-xs text-muted-fg">
+            {emptyText}
+          </div>
+        ) : activeTab === "combined" ? (
+          combinedEntries.map((entry) => (
+            <LeaderboardRow
+              key={entry.userId}
+              rank={entry.rank}
+              nickname={entry.nickname}
+              isCurrentUser={currentUserId === entry.userId}
+              youLabel={r.youBadge}
+              detail={`P ${formatPoints(entry.pickemPoints)} · F ${formatPoints(entry.fantasyPoints)}`}
+              points={entry.totalPoints}
+              pointsUnit={r.ptsShort}
+              pointsColorClass="text-warn"
+            />
+          ))
+        ) : activeTab === "pickem" ? (
+          pickemEntries.map((entry) => (
+            <LeaderboardRow
+              key={entry.userId}
+              rank={entry.rank}
+              nickname={entry.nickname}
+              isCurrentUser={currentUserId === entry.userId}
+              youLabel={r.youBadge}
+              detail={`${entry.winnerHits}W · ${entry.exactScoreHits}EX`}
+              points={entry.totalPoints}
+              pointsUnit={r.ptsShort}
+              pointsColorClass="text-primary"
+            />
+          ))
+        ) : (
+          fantasyEntries.map((entry) => (
+            <LeaderboardRow
+              key={entry.userId}
+              rank={entry.rank}
+              nickname={entry.nickname}
+              isCurrentUser={currentUserId === entry.userId}
+              youLabel={r.youBadge}
+              detail={entry.captainIgn ? `👑 ${entry.captainIgn}` : undefined}
+              points={entry.totalPoints}
+              pointsUnit={r.ptsShort}
+              pointsColorClass="text-accent"
+            />
+          ))
+        )}
+      </div>
+    </section>
+  );
+}

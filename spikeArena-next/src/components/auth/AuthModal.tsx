@@ -246,7 +246,7 @@ export default function AuthModal() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-2.5 sm:p-4 fade-in"
       onClick={() => {
         if (!needsNickname) closeAuthModal();
       }}
@@ -255,7 +255,7 @@ export default function AuthModal() {
       aria-labelledby="auth-modal-title"
     >
       <div
-        className="clip-card relative w-full max-w-md bg-card border border-border-red shadow-[0_24px_64px_rgba(0,0,0,0.9)] p-6 space-y-5"
+        className="clip-card relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-card border border-border-red shadow-[0_24px_64px_rgba(0,0,0,0.9)] p-4 sm:p-6 space-y-4 sm:space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
@@ -315,7 +315,7 @@ export default function AuthModal() {
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
                 placeholder={t.auth.nicknamePlaceholder}
-                className="w-full border border-border bg-background px-3 py-2 font-mono text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="w-full border border-border bg-background px-3 py-2 font-mono text-base sm:text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               />
               {renderNicknameFeedback()}
             </div>
@@ -410,7 +410,7 @@ export default function AuthModal() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t.auth.emailPlaceholder}
-                    className="w-full border border-border bg-background px-3 py-2 font-mono text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="w-full border border-border bg-background px-3 py-2 font-mono text-base sm:text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -429,7 +429,7 @@ export default function AuthModal() {
                       autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full border border-border bg-background px-3 py-2 pr-10 font-mono text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="w-full border border-border bg-background px-3 py-2 pr-10 font-mono text-base sm:text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     />
                     <button
                       type="button"
@@ -465,7 +465,7 @@ export default function AuthModal() {
                     value={nickname}
                     onChange={(e) => setNickname(e.target.value)}
                     placeholder={t.auth.nicknamePlaceholder}
-                    className="w-full border border-border bg-background px-3 py-2 font-mono text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="w-full border border-border bg-background px-3 py-2 font-mono text-base sm:text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   />
                   {renderNicknameFeedback()}
                 </div>
@@ -485,7 +485,7 @@ export default function AuthModal() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t.auth.emailPlaceholder}
-                    className="w-full border border-border bg-background px-3 py-2 font-mono text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="w-full border border-border bg-background px-3 py-2 font-mono text-base sm:text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -506,7 +506,7 @@ export default function AuthModal() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={t.auth.passwordPlaceholder}
-                      className="w-full border border-border bg-background px-3 py-2 pr-10 font-mono text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="w-full border border-border bg-background px-3 py-2 pr-10 font-mono text-base sm:text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     />
                     <button
                       type="button"
@@ -535,7 +535,7 @@ export default function AuthModal() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder={t.auth.confirmPasswordPlaceholder}
-                    className="w-full border border-border bg-background px-3 py-2 font-mono text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="w-full border border-border bg-background px-3 py-2 font-mono text-base sm:text-sm text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   />
                 </div>
 

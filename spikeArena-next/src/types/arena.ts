@@ -404,6 +404,10 @@ export interface PickemLeague {
 export interface PickemMyLeagueResponse {
   hasLeague: boolean;
   league?: PickemLeague | null;
+  leagues?: PickemLeague[];
+  maxLeagues?: number;
+  canCreate?: boolean;
+  canJoin?: boolean;
   tournamentId?: number | null;
   leaderboard: PickemLeaderboardEntry[];
 }
@@ -546,4 +550,8 @@ export interface FantasyLeague {
 export interface FantasyMyLeagueStatus {
   inLeague: boolean;
   league?: FantasyLeague | null;
+  leagues?: FantasyLeague[];
+  maxLeagues?: number;
+  canCreate?: boolean;
+  canJoin?: boolean;
 }

@@ -98,13 +98,13 @@ export default function LanguageSwitch() {
         onClick={() => setLanguage("en")}
         title="Switch to English"
         aria-pressed={language === "en"}
-        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xs transition-colors duration-200 cursor-pointer font-mono text-xs font-bold tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+        className={`flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 rounded-xs transition-colors duration-200 cursor-pointer font-mono text-[11px] sm:text-xs font-bold tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
           language === "en"
             ? "bg-[var(--color-primary-btn)] text-white"
             : "text-fg-dim hover:text-white hover:bg-white/5"
         }`}
       >
-        <UsaFlag className="w-3.5 h-2.5" />
+        <UsaFlag className="hidden min-[360px]:block w-3.5 h-2.5" />
         <span>EN</span>
       </button>
 
@@ -114,13 +114,13 @@ export default function LanguageSwitch() {
         onClick={() => setLanguage("pt")}
         title="Mudar para Português (Brasil)"
         aria-pressed={language === "pt"}
-        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xs transition-colors duration-200 cursor-pointer font-mono text-xs font-bold tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+        className={`flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 rounded-xs transition-colors duration-200 cursor-pointer font-mono text-[11px] sm:text-xs font-bold tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
           language === "pt"
             ? "bg-[var(--color-primary-btn)] text-white"
             : "text-fg-dim hover:text-white hover:bg-white/5"
         }`}
       >
-        <BrazilFlag className="w-3.5 h-2.5" />
+        <BrazilFlag className="hidden min-[360px]:block w-3.5 h-2.5" />
         <span>PT</span>
       </button>
     </div>

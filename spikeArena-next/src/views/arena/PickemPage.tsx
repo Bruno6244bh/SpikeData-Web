@@ -295,7 +295,7 @@ export default function PickemPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 fade-in">
+    <div className="w-full min-w-0 max-w-7xl mx-auto space-y-6 fade-in">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-3">
@@ -317,33 +317,52 @@ export default function PickemPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 font-mono text-xs">
+        <div className="w-full sm:w-auto space-y-2 sm:space-y-0">
           {feedback && (
-            <span
-              role="status"
-              className={`clip-badge inline-flex items-center gap-1.5 border px-2.5 py-1 font-bold fade-in ${
-                feedback.type === "ok"
-                  ? "bg-accent-dim border-accent/40 text-accent"
-                  : "bg-red-950/60 border-red-500/50 text-red-300"
-              }`}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              {feedback.msg}
-            </span>
+            <div className="sm:hidden">
+              <span
+                role="status"
+                className={`clip-badge inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-xs font-bold fade-in ${
+                  feedback.type === "ok"
+                    ? "bg-accent-dim border-accent/40 text-accent"
+                    : "bg-red-950/60 border-red-500/50 text-red-300"
+                }`}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                {feedback.msg}
+              </span>
+            </div>
           )}
-          <div>
-            {s.pickemPicks}: <strong className="text-white">{myPicksData?.totalPicks ?? 0}</strong>
-          </div>
-          <div>
-            {s.pickemHits}: <strong className="text-accent">{myPicksData?.winnerHits ?? 0}</strong>
-          </div>
-          <div>
-            {s.pickemExactHits}:{" "}
-            <strong className="text-amber-300">{myPicksData?.exactScoreHits ?? 0}</strong>
-          </div>
-          <div>
-            {s.pickemPoints}:{" "}
-            <strong className="text-primary text-sm">{myPicksData?.totalPoints ?? 0}</strong>
+          <div className="grid grid-cols-4 sm:flex sm:flex-wrap sm:items-center gap-1.5 sm:gap-4 font-mono text-[11px] sm:text-xs tabular-nums">
+            {feedback && (
+              <span
+                role="status"
+                className={`hidden sm:inline-flex clip-badge items-center gap-1.5 border px-2.5 py-1 font-bold fade-in ${
+                  feedback.type === "ok"
+                    ? "bg-accent-dim border-accent/40 text-accent"
+                    : "bg-red-950/60 border-red-500/50 text-red-300"
+                }`}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                {feedback.msg}
+              </span>
+            )}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:gap-1 bg-card/70 sm:bg-transparent border border-border sm:border-none py-1.5 px-1 sm:p-0 text-center sm:text-left">
+              <span className="text-[10px] sm:text-xs text-muted-fg">{s.pickemPicks}<span className="hidden sm:inline">:</span></span>
+              <strong className="text-white text-sm sm:text-xs">{myPicksData?.totalPicks ?? 0}</strong>
+            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:gap-1 bg-card/70 sm:bg-transparent border border-border sm:border-none py-1.5 px-1 sm:p-0 text-center sm:text-left">
+              <span className="text-[10px] sm:text-xs text-muted-fg">{s.pickemHits}<span className="hidden sm:inline">:</span></span>
+              <strong className="text-accent text-sm sm:text-xs">{myPicksData?.winnerHits ?? 0}</strong>
+            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:gap-1 bg-card/70 sm:bg-transparent border border-border sm:border-none py-1.5 px-1 sm:p-0 text-center sm:text-left">
+              <span className="text-[10px] sm:text-xs text-muted-fg">{s.pickemExactHits}<span className="hidden sm:inline">:</span></span>
+              <strong className="text-amber-300 text-sm sm:text-xs">{myPicksData?.exactScoreHits ?? 0}</strong>
+            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:gap-1 bg-card/70 sm:bg-transparent border border-border sm:border-none py-1.5 px-1 sm:p-0 text-center sm:text-left">
+              <span className="text-[10px] sm:text-xs text-muted-fg">{s.pickemPoints}<span className="hidden sm:inline">:</span></span>
+              <strong className="text-primary text-sm">{myPicksData?.totalPoints ?? 0}</strong>
+            </div>
           </div>
         </div>
       </div>
@@ -505,11 +524,12 @@ export default function PickemPage() {
 
       {/* Main Mode Tabs */}
       <div className="flex items-center justify-between flex-wrap gap-3 border-b border-border pb-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none flex-nowrap w-full sm:w-auto pb-0.5">
           <Button
             variant={tab === "play" ? "primary" : "secondary"}
             size="sm"
             onClick={() => setTab("play")}
+            className="shrink-0 whitespace-nowrap"
           >
             <GitBranch className="w-3.5 h-3.5" /> {language === "pt" ? "Chaves & Grupos" : "Brackets & Groups"}
           </Button>
@@ -517,6 +537,7 @@ export default function PickemPage() {
             variant={tab === "leaderboard" ? "primary" : "secondary"}
             size="sm"
             onClick={() => setTab("leaderboard")}
+            className="shrink-0 whitespace-nowrap"
           >
             <Trophy className="w-3.5 h-3.5" /> {language === "pt" ? "Ranking Global" : "Global Leaderboard"}
           </Button>
@@ -524,6 +545,7 @@ export default function PickemPage() {
             variant={tab === "leagues" ? "primary" : "secondary"}
             size="sm"
             onClick={() => setTab("leagues")}
+            className="shrink-0 whitespace-nowrap"
           >
             <Users className="w-3.5 h-3.5" /> {language === "pt" ? "Ligas Privadas" : "Private Leagues"}
           </Button>
@@ -557,7 +579,7 @@ export default function PickemPage() {
               {/* Stage Selector + Save/Clear Actions */}
               {(detail.stages?.length ?? 0) > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-2 overflow-x-auto scrollbar-none flex-nowrap w-full sm:w-auto pb-0.5">
                     {(detail.stages ?? []).map((st) => {
                       const isActive = st.id === selectedStage?.id;
                       return (
@@ -565,7 +587,7 @@ export default function PickemPage() {
                           key={st.id}
                           type="button"
                           onClick={() => setSelectedStageId(st.id)}
-                          className={`inline-flex items-center gap-2 px-3 py-1.5 border font-display text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer ${
+                          className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3 py-1.5 border font-display text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer ${
                             isActive
                               ? "border-primary bg-primary text-white"
                               : "border-border bg-card text-fg-dim hover:text-white hover:border-white/30"
@@ -743,6 +765,32 @@ export default function PickemPage() {
                     ? "Playoffs — Os confrontos serão preenchidos assim que a fase anterior for concluída."
                     : "Nenhuma partida cadastrada nesta fase ainda."}
                 </Card>
+              )}
+
+              {/* Mobile sticky bottom save bar when there are unsaved changes */}
+              {selectedStage?.isActivePhase && isDirty && (
+                <div className="sticky bottom-0 z-30 lg:hidden -mx-3 sm:-mx-5 px-3 sm:px-5 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] bg-card/95 backdrop-blur-md border-t border-primary/50 shadow-[0_-10px_30px_rgba(0,0,0,0.8)] grid grid-cols-2 gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={saveBulkMutation.isPending}
+                    onClick={handleClearDraft}
+                    className="w-full justify-center"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Limpar
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={saveBulkMutation.isPending || !isDirty}
+                    onClick={handleSaveAllPicks}
+                    className="w-full justify-center"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    {saveBulkMutation.isPending ? "Salvando..." : "Salvar Palpites"}
+                  </Button>
+                </div>
               )}
             </div>
           )}

@@ -174,7 +174,7 @@ function GuessBoard({
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 fade-in">
+    <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6 fade-in">
       {challenge.isFallback && (
         <div className="clip-badge flex flex-wrap items-center justify-between gap-2 border border-amber-500/50 bg-amber-950/30 px-3.5 py-2 font-mono text-xs text-amber-200">
           <span className="inline-flex items-center gap-2">
@@ -187,29 +187,31 @@ function GuessBoard({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
-        <div className="flex items-center gap-3">
+      <div className={`flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 border-b border-border ${embedded ? "pb-2.5 sm:pb-3" : "pb-3.5 sm:pb-4"}`}>
+        <div className="flex items-center gap-3 min-w-0">
           {!embedded && (
             <Link
               to="/"
               aria-label={s.backToArena}
-              className="w-9 h-9 flex items-center justify-center border border-border bg-card text-muted-fg hover:text-white no-underline"
+              className="w-9 h-9 flex items-center justify-center border border-border bg-card text-muted-fg hover:text-white no-underline flex-shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
           )}
-          <div>
-            <div className="font-mono text-xs text-accent tracking-[0.2em] uppercase">
+          <div className="min-w-0">
+            <div className="font-mono text-[11px] sm:text-xs text-accent tracking-[0.14em] sm:tracking-[0.2em] uppercase truncate">
               {s.dailyChallenge} • {challenge.date}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-black text-white uppercase">
-              {copy.title}
-            </h1>
+            {!embedded && (
+              <h1 className="font-display text-2xl sm:text-3xl font-black text-white uppercase">
+                {copy.title}
+              </h1>
+            )}
           </div>
         </div>
-        <div className="text-right font-mono text-xs text-muted-fg">
+        <div className="text-right font-mono text-xs text-muted-fg whitespace-nowrap">
           {s.triesLabel}:{" "}
-          <span className="text-white font-bold">
+          <span className="text-white font-bold tabular-nums">
             {results.length}/{challenge.maxTries}
           </span>
         </div>
@@ -218,7 +220,7 @@ function GuessBoard({
       {finished && (
         <div
           role="status"
-          className={`clip-card flex items-center gap-4 border p-4 text-sm text-white ${
+          className={`clip-card flex flex-wrap items-center gap-3 sm:gap-4 border p-3 sm:p-4 text-sm text-white ${
             won ? "border-accent/60 bg-accent/10" : "border-primary/60 bg-primary/10"
           }`}
         >
@@ -226,10 +228,10 @@ function GuessBoard({
             <AssetImage
               src={answer.imageUrl ? imageUrl(answer.imageUrl) : null}
               alt={answer.name}
-              className={`w-16 h-16 shrink-0 border border-border ${imageClassName}`}
+              className={`w-12 h-12 sm:w-16 sm:h-16 shrink-0 border border-border ${imageClassName}`}
             />
           )}
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0 flex-1">
             <div className="flex items-center gap-2">
               {won ? (
                 <CheckCircle2 className="w-5 h-5 text-accent shrink-0" />
@@ -289,14 +291,14 @@ function GuessBoard({
                 }
               }}
               placeholder={copy.search}
-              className="w-full border border-border bg-card py-3 pl-10 pr-4 font-mono text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
+              className="w-full border border-border bg-card py-2.5 sm:py-3 pl-9 sm:pl-10 pr-3 sm:pr-4 font-mono text-base sm:text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
             />
           </div>
 
           {query.trim() !== "" && (
             <div className="max-h-56 overflow-y-auto divide-y divide-border/60 border border-border bg-background/60">
               {filteredCandidates.length === 0 && (
-                <div className="px-3.5 py-2 font-mono text-xs text-muted-fg">{s.guessNoResults}</div>
+                <div className="px-3.5 py-2.5 font-mono text-xs text-muted-fg">{s.guessNoResults}</div>
               )}
               {filteredCandidates.map((cand, idx) => (
                 <button
@@ -304,7 +306,7 @@ function GuessBoard({
                   type="button"
                   disabled={submitGuess.isPending}
                   onClick={() => handlePick(cand)}
-                  className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     idx === selectedIdx ? "bg-primary/15 text-white" : "hover:bg-white/[0.04]"
                   }`}
                 >
@@ -329,9 +331,9 @@ function GuessBoard({
             <span className="font-display text-lg font-black text-white uppercase">{pending.name}</span>
             <span className="font-mono text-xs text-muted-fg">{pending.detail ?? ""}</span>
           </div>
-          <div className="flex flex-wrap gap-2" aria-hidden="true">
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5 sm:gap-2" aria-hidden="true">
             {Array.from({ length: tileCount }, (_, i) => (
-              <div key={i} className="h-[66px] min-w-[92px] animate-pulse border border-border bg-card" />
+              <div key={i} className="h-[64px] sm:h-[66px] sm:min-w-[92px] animate-pulse border border-border bg-card" />
             ))}
           </div>
         </div>
@@ -356,21 +358,21 @@ function GuessBoard({
                   )}
                   <span className="font-mono text-xs text-muted-fg">{guess.detail ?? ""}</span>
                 </div>
-                <ul className="flex flex-wrap gap-2">
+                <ul className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5 sm:gap-2">
                   {guess.attributes.map((attribute) => {
                     const { tile, Icon } = STATUS_STYLES[attribute.status];
                     return (
                       <li
                         key={attribute.key}
-                        className={`flex min-w-[92px] flex-col items-center gap-1 border px-2.5 py-2 text-center ${tile}`}
+                        className={`flex sm:min-w-[92px] flex-col items-center justify-center gap-1 border px-1.5 sm:px-2.5 py-2 text-center min-w-0 ${tile}`}
                       >
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-fg">
+                        <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-wider text-fg truncate max-w-full">
                           {s.guessAttributes[attribute.key]}
                         </span>
-                        <span className="font-display text-base font-bold leading-none text-white">
+                        <span className="font-display text-sm sm:text-base font-bold leading-none text-white truncate max-w-full">
                           {formatValue(attribute)}
                         </span>
-                        <Icon className="w-4 h-4 text-white" strokeWidth={3} aria-hidden="true" />
+                        <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" strokeWidth={3} aria-hidden="true" />
                         <span className="sr-only">{s.guessStatus[attribute.status]}</span>
                       </li>
                     );

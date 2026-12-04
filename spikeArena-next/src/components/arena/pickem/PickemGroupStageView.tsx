@@ -272,14 +272,14 @@ function GroupStandingsCard({
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-border bg-card-alt/40 font-mono text-[10px] text-muted-fg uppercase tracking-wider">
-              <th className="py-2 px-2.5 w-11 text-center">#</th>
-              <th className="py-2 px-2.5">Time</th>
-              <th className="py-2 px-2 text-center whitespace-nowrap">W - L</th>
-              <th className="py-2 px-2 text-center whitespace-nowrap">Mapas</th>
-              <th className="py-2 px-2.5 text-right whitespace-nowrap">Status</th>
+              <th className="py-2 px-1.5 sm:px-2.5 w-9 sm:w-11 text-center">#</th>
+              <th className="py-2 px-1.5 sm:px-2.5">Time</th>
+              <th className="py-2 px-1.5 sm:px-2 text-center whitespace-nowrap">W-L</th>
+              <th className="py-2 px-1.5 sm:px-2 text-center whitespace-nowrap">Mapas</th>
+              <th className="py-2 px-1.5 sm:px-2.5 text-right whitespace-nowrap">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border font-mono text-xs tabular-nums">
+          <tbody className="divide-y divide-border font-mono text-[11px] sm:text-xs tabular-nums">
             {rows.map((row) => (
               <tr
                 key={`${group.id}-${row.teamId}`}
@@ -287,10 +287,10 @@ function GroupStandingsCard({
                   row.isAdvanced ? "border-l-2 border-l-accent" : ""
                 }`}
               >
-                <td className="py-2 px-2.5 text-center font-bold">
-                  <div className="inline-flex items-center gap-1">
+                <td className="py-2 px-1.5 sm:px-2.5 text-center font-bold">
+                  <div className="inline-flex items-center gap-0.5 sm:gap-1">
                     <span
-                      className={`inline-flex items-center justify-center w-6 h-6 text-[11px] ${
+                      className={`inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 text-[10px] sm:text-[11px] ${
                         row.isAdvanced
                           ? "bg-accent/15 text-accent border border-accent/40"
                           : "text-muted-fg"
@@ -313,9 +313,9 @@ function GroupStandingsCard({
                   </div>
                 </td>
 
-                <td className="py-2 px-2.5 min-w-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-6 h-6 bg-card-alt border border-border p-0.5 flex items-center justify-center shrink-0">
+                <td className="py-2 px-1.5 sm:px-2.5 min-w-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                    <div className="w-5 h-5 sm:w-6 sm:h-6 bg-card-alt border border-border p-0.5 flex items-center justify-center shrink-0">
                       {row.teamLogoUrl ? (
                         <AssetImage
                           src={getTeamLogoUrl(row.teamLogoUrl)}
@@ -327,23 +327,23 @@ function GroupStandingsCard({
                         <Shield className="w-3 h-3 text-muted-fg" />
                       )}
                     </div>
-                    <span className="font-display text-sm font-extrabold text-white uppercase truncate max-w-[190px]">
+                    <span className="font-display text-xs sm:text-sm font-extrabold text-white uppercase truncate max-w-[100px] sm:max-w-[190px]">
                       {row.teamTag || row.teamName}
                     </span>
                   </div>
                 </td>
 
-                <td className="py-2 px-2 text-center font-bold whitespace-nowrap">
+                <td className="py-2 px-1.5 sm:px-2 text-center font-bold whitespace-nowrap">
                   <span className="text-accent">{row.matchesWon}</span>
-                  <span className="text-muted-fg mx-1">-</span>
+                  <span className="text-muted-fg mx-0.5 sm:mx-1">-</span>
                   <span className="text-red-400">{row.matchesLost}</span>
                 </td>
 
-                <td className="py-2 px-2 text-center text-fg-dim whitespace-nowrap">
+                <td className="py-2 px-1.5 sm:px-2 text-center text-fg-dim whitespace-nowrap">
                   {row.mapsWon}-{row.mapsLost}
                 </td>
 
-                <td className="py-2 px-2.5 text-right whitespace-nowrap">
+                <td className="py-2 px-1.5 sm:px-2.5 text-right whitespace-nowrap">
                   {row.isAdvanced ? (
                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-accent/15 border border-accent/35 text-accent text-[10px] font-bold uppercase">
                       <CheckCircle2 className="w-3 h-3" />

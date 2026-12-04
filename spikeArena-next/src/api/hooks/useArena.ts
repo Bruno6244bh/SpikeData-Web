@@ -410,7 +410,23 @@ export function useCreateFantasyLeague() {
       return res.data;
     },
     onSuccess: (league) => {
-      queryClient.setQueryData(["arena", "fantasy", "my-league"], { inLeague: true, league });
+      queryClient.setQueryData<FantasyMyLeagueStatus>(
+        ["arena", "fantasy", "my-league"],
+        (prev) => {
+          const prevList = prev?.leagues ?? (prev?.league ? [prev.league] : []);
+          const nextList = [league, ...prevList.filter((l) => l.id !== league.id)];
+          const maxLeagues = prev?.maxLeagues ?? 3;
+          const ownedCount = nextList.filter((l) => l.myRole === "owner").length;
+          return {
+            inLeague: true,
+            league: nextList[0] ?? league,
+            leagues: nextList,
+            maxLeagues,
+            canCreate: nextList.length < maxLeagues && ownedCount < 1,
+            canJoin: nextList.length < maxLeagues,
+          };
+        }
+      );
       void queryClient.invalidateQueries({ queryKey: ["arena", "fantasy", "my-league"] });
     },
   });
@@ -426,7 +442,23 @@ export function useJoinFantasyLeague() {
       return res.data;
     },
     onSuccess: (league) => {
-      queryClient.setQueryData(["arena", "fantasy", "my-league"], { inLeague: true, league });
+      queryClient.setQueryData<FantasyMyLeagueStatus>(
+        ["arena", "fantasy", "my-league"],
+        (prev) => {
+          const prevList = prev?.leagues ?? (prev?.league ? [prev.league] : []);
+          const nextList = [...prevList.filter((l) => l.id !== league.id), league];
+          const maxLeagues = prev?.maxLeagues ?? 3;
+          const ownedCount = nextList.filter((l) => l.myRole === "owner").length;
+          return {
+            inLeague: true,
+            league: nextList[0] ?? league,
+            leagues: nextList,
+            maxLeagues,
+            canCreate: nextList.length < maxLeagues && ownedCount < 1,
+            canJoin: nextList.length < maxLeagues,
+          };
+        }
+      );
       void queryClient.invalidateQueries({ queryKey: ["arena", "fantasy", "my-league"] });
     },
   });
@@ -435,8 +467,12 @@ export function useJoinFantasyLeague() {
 export function useLeaveFantasyLeague() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
-      const res = await api.post<FantasyMyLeagueStatus>("/api/v1/arena/fantasy/my-league/leave");
+    mutationFn: async (leagueId?: number) => {
+      const res = await api.post<FantasyMyLeagueStatus>(
+        "/api/v1/arena/fantasy/my-league/leave",
+        undefined,
+        { params: leagueId ? { league_id: leagueId } : undefined }
+      );
       return res.data;
     },
     onSuccess: (data) => {
@@ -449,8 +485,10 @@ export function useLeaveFantasyLeague() {
 export function useDeleteFantasyLeague() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
-      const res = await api.delete<FantasyMyLeagueStatus>("/api/v1/arena/fantasy/my-league");
+    mutationFn: async (leagueId?: number) => {
+      const res = await api.delete<FantasyMyLeagueStatus>("/api/v1/arena/fantasy/my-league", {
+        params: leagueId ? { league_id: leagueId } : undefined,
+      });
       return res.data;
     },
     onSuccess: (data) => {
@@ -460,13 +498,17 @@ export function useDeleteFantasyLeague() {
   });
 }
 
-export function useMyLeagueLeaderboard(enabled: boolean, scope: "week" | "season") {
+export function useMyLeagueLeaderboard(
+  enabled: boolean,
+  scope: "week" | "season",
+  leagueId?: number | null
+) {
   return useQuery<FantasyLeaderboardResponse>({
-    queryKey: ["arena", "fantasy", "my-league", "leaderboard", scope],
+    queryKey: ["arena", "fantasy", "my-league", "leaderboard", scope, leagueId ?? null],
     queryFn: async () => {
       const res = await api.get<FantasyLeaderboardResponse>(
         "/api/v1/arena/fantasy/my-league/leaderboard",
-        { params: { scope } }
+        { params: leagueId ? { scope, league_id: leagueId } : { scope } }
       );
       return res.data;
     },
@@ -594,12 +636,19 @@ export function usePickemLeaderboard(tournamentId: number | null) {
   });
 }
 
-export function usePickemMyLeague(enabled: boolean, tournamentId: number | null) {
+export function usePickemMyLeague(
+  enabled: boolean,
+  tournamentId: number | null,
+  leagueId?: number | null
+) {
   return useQuery<PickemMyLeagueResponse>({
-    queryKey: ["arena", "pickem", "my-league", tournamentId],
+    queryKey: ["arena", "pickem", "my-league", tournamentId, leagueId ?? null],
     queryFn: async () => {
+      const params: Record<string, number> = {};
+      if (tournamentId) params.tournament_id = tournamentId;
+      if (leagueId) params.league_id = leagueId;
       const res = await api.get<PickemMyLeagueResponse>("/api/v1/arena/pickem/leagues/me", {
-        params: tournamentId ? { tournament_id: tournamentId } : undefined,
+        params: Object.keys(params).length > 0 ? params : undefined,
       });
       return res.data;
     },
@@ -639,8 +688,10 @@ export function useJoinPickemLeague() {
 export function useLeavePickemLeague() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
-      const res = await api.delete<PickemMyLeagueResponse>("/api/v1/arena/pickem/leagues/me");
+    mutationFn: async (leagueId?: number) => {
+      const res = await api.delete<PickemMyLeagueResponse>("/api/v1/arena/pickem/leagues/me", {
+        params: leagueId ? { league_id: leagueId } : undefined,
+      });
       return res.data;
     },
     onSuccess: () => {

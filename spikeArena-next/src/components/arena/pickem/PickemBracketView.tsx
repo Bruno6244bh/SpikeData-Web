@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Shield, Trophy } from "lucide-react";
 import type { PickemMatchDetail, PickemUserPick } from "@/types/arena";
 import { getTeamLogoUrl } from "@/lib/assets";
@@ -184,12 +184,25 @@ function PickemBracketSection({
 }) {
   if (columns.length === 0) return null;
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [activeRoundIdx, setActiveRoundIdx] = useState(0);
+
+  const scrollToRound = (idx: number) => {
+    setActiveRoundIdx(idx);
+    const el = scrollRef.current;
+    if (!el) return;
+    const child = el.querySelector<HTMLElement>(`[data-round-idx="${idx}"]`);
+    if (child) {
+      child.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  };
+
   return (
     <Card
       padding="md"
       className="bg-[#0e1015] border border-border shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] overflow-hidden"
     >
-      <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+      <div className="flex items-center justify-between pb-3 mb-3 md:mb-4 border-b border-white/10">
         <h3 className={`font-display text-lg font-black uppercase tracking-[0.14em] ${accentClass}`}>
           {title}
         </h3>
@@ -198,7 +211,30 @@ function PickemBracketSection({
         </span>
       </div>
 
-      <div className="overflow-x-auto pb-2">
+      {/* Mobile round navigator pills */}
+      {columns.length > 1 && (
+        <div className="md:hidden flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-3 mb-2">
+          {columns.map((col, idx) => (
+            <button
+              key={`pill-${col.key}`}
+              type="button"
+              onClick={() => scrollToRound(idx)}
+              className={`shrink-0 whitespace-nowrap px-2.5 py-1 border font-mono text-[10px] font-bold uppercase cursor-pointer transition-colors ${
+                activeRoundIdx === idx
+                  ? "border-primary bg-primary/20 text-white"
+                  : "border-border bg-card text-muted-fg hover:text-white"
+              }`}
+            >
+              {col.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div
+        ref={scrollRef}
+        className="overflow-x-auto scrollbar-none pb-2 snap-x snap-mandatory md:snap-none"
+      >
         <div className="inline-flex items-stretch min-w-full">
           {columns.map((col, colIdx) => {
             const nextCol = columns[colIdx + 1];
@@ -209,8 +245,8 @@ function PickemBracketSection({
             );
 
             return (
-              <div key={col.key} className="flex items-stretch">
-                <div className="flex flex-col min-w-[244px]">
+              <div key={col.key} data-round-idx={colIdx} className="flex items-stretch snap-center md:snap-none">
+                <div className="flex flex-col min-w-[260px] md:min-w-[244px]">
                   <div className="text-center mb-4">
                     <div className="font-display text-xs font-extrabold uppercase tracking-[0.12em] text-fg-dim">
                       {col.label}

@@ -128,29 +128,29 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
 
   return (
     <div className="border-b border-border-red bg-[#0f1014]">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
+      <div className="max-w-[1280px] mx-auto px-3 sm:px-6">
         {/* Header row com abas e link Ver Todas as Partidas */}
-        <div className="flex flex-wrap items-center justify-between gap-y-1 border-b border-white/4">
-          <div className="flex items-center flex-wrap sm:flex-nowrap min-w-0">
-            <div className="flex items-center gap-2 pr-3 sm:pr-5 border-r border-border-red flex-shrink-0 h-9">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <div className="flex items-center justify-between gap-1.5 border-b border-white/4">
+          <div className="flex items-center min-w-0 flex-1 overflow-x-auto scrollbar-none">
+            <div className="flex items-center gap-1.5 sm:gap-2 pr-2 sm:pr-5 border-r border-border-red flex-shrink-0 h-9">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="flex-shrink-0">
                 <circle cx="6" cy="6" r="5" stroke="rgba(255,70,85,0.5)" strokeWidth="1" />
                 <line x1="6" y1="2" x2="6" y2="6" stroke="#ff4655" strokeWidth="1.5" strokeLinecap="round" />
                 <line x1="6" y1="6" x2="9" y2="8" stroke="#ff4655" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
-              <span className="font-display text-xs font-bold tracking-[0.1em] uppercase text-muted-fg whitespace-nowrap">
+              <span className="hidden sm:inline font-display text-xs font-bold tracking-[0.1em] uppercase text-muted-fg whitespace-nowrap">
                 {t.schedule.title}
               </span>
               {liveCount > 0 && (
                 <div className="flex items-center gap-1 bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded-xs">
                   <LiveDot size={5} />
-                  <span className="font-mono text-xs text-primary font-bold tabular-nums">{liveCount}</span>
+                  <span className="font-mono text-[11px] sm:text-xs text-primary font-bold tabular-nums">{liveCount}</span>
                 </div>
               )}
             </div>
 
             {/* 3 Tabs: Today, Tomorrow, Completed */}
-            <div className="flex gap-0 pl-1">
+            <div className="flex gap-0 pl-0.5 sm:pl-1 flex-nowrap">
               {[
                 { id: "today" as const, label: t.schedule.tabToday },
                 { id: "tomorrow" as const, label: t.schedule.tabTomorrow },
@@ -162,7 +162,7 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`font-display text-xs font-semibold tracking-[0.08em] px-3 sm:px-4 h-9 cursor-pointer border-none bg-transparent uppercase transition-colors duration-150 relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    className={`font-display text-[11px] sm:text-xs font-semibold tracking-[0.06em] sm:tracking-[0.08em] px-2.5 sm:px-4 h-9 cursor-pointer border-none bg-transparent uppercase whitespace-nowrap transition-colors duration-150 relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                       isActive
                         ? "text-primary font-bold border-b-2 border-primary"
                         : "text-muted-fg border-b-2 border-transparent hover:text-fg-dim"
@@ -179,15 +179,16 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
           <button
             type="button"
             onClick={() => setShowAllModal(true)}
-            className="flex items-center gap-1.5 px-3 h-9 font-display text-xs font-bold tracking-[0.1em] uppercase text-muted-fg hover:text-white transition-colors group bg-transparent border-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 h-9 flex-shrink-0 font-display text-[11px] sm:text-xs font-bold tracking-[0.08em] sm:tracking-[0.1em] uppercase text-muted-fg hover:text-white transition-colors group bg-transparent border-none cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <span>{t.schedule.viewAll}</span>
+            <span className="hidden sm:inline">{t.schedule.viewAll}</span>
+            <span className="sm:hidden">{language === "pt" ? "Todas" : "All"}</span>
             <ArrowRight className="w-3.5 h-3.5 text-primary transform group-hover:translate-x-0.5 transition-transform duration-150" />
           </button>
         </div>
 
         {/* Match cards list */}
-        <div className="flex items-stretch overflow-x-auto min-h-[64px] scrollbar-none divide-x divide-white/5">
+        <div className="flex items-stretch overflow-x-auto min-h-[64px] scrollbar-none divide-x divide-white/5 snap-x snap-mandatory lg:snap-none">
           {isLoading && (
             <div className="flex items-center justify-center w-full py-2">
               <SpikeLoader size="sm" className="py-1" />
@@ -230,7 +231,7 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
                   type="button"
                   onClick={() => handleMatchClick(match)}
                   title={`${teamAName} vs ${teamBName} - ${tournamentLabel}${stageLabel ? ` (${stageLabel})` : ""}`}
-                  className={`flex flex-col justify-center gap-1 px-4 py-2.5 flex-1 min-w-[300px] max-w-[calc(100%/3)] text-left cursor-pointer transition-colors duration-150 group select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`flex flex-col justify-center gap-1 px-3.5 sm:px-4 py-2.5 flex-shrink-0 snap-start w-[82vw] max-w-[300px] sm:w-[290px] lg:flex-1 lg:min-w-[300px] lg:w-auto lg:max-w-[calc(100%/3)] text-left cursor-pointer transition-colors duration-150 group select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     isLive
                       ? "bg-primary/10 border-b-2 border-b-primary hover:bg-primary/15"
                       : "hover:bg-white/5"
@@ -369,7 +370,7 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
               : null;
 
           return (
-            <div className="p-5 sm:p-6 pr-12 space-y-5">
+            <div className="p-4 sm:p-6 pr-11 sm:pr-12 space-y-4 sm:space-y-5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={isLive ? "primary" : isCompleted ? "accent" : "neutral"} size="sm">
                   {isLive ? t.schedule.live : isCompleted ? t.schedule.completed : t.schedule.scheduled}
@@ -379,47 +380,47 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
                 </Badge>
               </div>
 
-              <div className="clip-card bg-card-alt border border-border p-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
+              <div className="clip-card bg-card-alt border border-border p-3 sm:p-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
+                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                   <AssetImage
                     src={selectedMatch.team_a?.logo_url ? getTeamLogoUrl(selectedMatch.team_a.logo_url) : null}
                     alt={teamATag}
                     fallbackLabel={teamATag.slice(0, 3)}
-                    className="w-10 h-10 object-contain flex-shrink-0"
+                    className="w-8 h-8 sm:w-10 sm:h-10 object-contain flex-shrink-0"
                     fallbackClassName="clip-badge text-xs"
                   />
                   <div className="min-w-0">
-                    <div className="font-display text-lg font-black text-white uppercase truncate">
+                    <div className="font-display text-base sm:text-lg font-black text-white uppercase truncate">
                       {teamATag}
                     </div>
-                    <div className="font-mono text-xs text-muted-fg truncate">{teamAName}</div>
+                    <div className="font-mono text-[11px] sm:text-xs text-muted-fg truncate">{teamAName}</div>
                   </div>
                 </div>
 
-                <div className="text-center px-2 tabular-nums">
+                <div className="text-center px-1 sm:px-2 tabular-nums">
                   {isCompleted || isLive ? (
-                    <div className="font-display text-2xl sm:text-3xl font-black text-white">
+                    <div className="font-display text-xl sm:text-3xl font-black text-white whitespace-nowrap">
                       {selectedMatch.score_team_a} <span className="text-muted-fg">:</span> {selectedMatch.score_team_b}
                     </div>
                   ) : (
-                    <span className="font-display text-base font-extrabold text-muted-fg uppercase">
+                    <span className="font-display text-sm sm:text-base font-extrabold text-muted-fg uppercase">
                       VS
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center justify-end gap-2.5 min-w-0 text-right">
+                <div className="flex items-center justify-end gap-2 sm:gap-2.5 min-w-0 text-right">
                   <div className="min-w-0">
-                    <div className="font-display text-lg font-black text-white uppercase truncate">
+                    <div className="font-display text-base sm:text-lg font-black text-white uppercase truncate">
                       {teamBTag}
                     </div>
-                    <div className="font-mono text-xs text-muted-fg truncate">{teamBName}</div>
+                    <div className="font-mono text-[11px] sm:text-xs text-muted-fg truncate">{teamBName}</div>
                   </div>
                   <AssetImage
                     src={selectedMatch.team_b?.logo_url ? getTeamLogoUrl(selectedMatch.team_b.logo_url) : null}
                     alt={teamBTag}
                     fallbackLabel={teamBTag.slice(0, 3)}
-                    className="w-10 h-10 object-contain flex-shrink-0"
+                    className="w-8 h-8 sm:w-10 sm:h-10 object-contain flex-shrink-0"
                     fallbackClassName="clip-badge text-xs"
                   />
                 </div>
@@ -473,9 +474,9 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
         closeLabel={t.common.close}
         ariaLabel={t.schedule.allMatchesTitle}
       >
-        <div className="p-5 sm:p-6 pr-12 space-y-4">
+        <div className="p-4 sm:p-6 pr-11 sm:pr-12 space-y-4">
           <div className="border-b border-border pb-3">
-            <h2 className="font-display text-2xl font-black text-white uppercase tracking-wide">
+            <h2 className="font-display text-xl sm:text-2xl font-black text-white uppercase tracking-wide">
               {t.schedule.allMatchesTitle}
             </h2>
             <p className="font-mono text-xs text-muted-fg mt-0.5">
@@ -488,7 +489,7 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
               {t.schedule.noMatchesInTab}
             </p>
           ) : (
-            <div className="divide-y divide-border/70 max-h-[60vh] overflow-y-auto pr-1">
+            <div className="divide-y divide-border/70 max-h-[62dvh] overflow-y-auto pr-1">
               {fullModalMatches.map((m) => {
                 const isLive = m.status === "ongoing";
                 const isCompleted = isMatchCompleted(m);

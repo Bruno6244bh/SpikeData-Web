@@ -87,13 +87,33 @@ export default function FantasyPage() {
   const [inviteCodeInput, setInviteCodeInput] = useState("");
   const [leagueMsg, setLeagueMsg] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [selectedLeagueId, setSelectedLeagueId] = useState<number | null>(null);
+  const [confirmLeagueAction, setConfirmLeagueAction] = useState<"leave" | "delete" | null>(null);
 
   const { data: leaderboardData } = useFantasyLeaderboard(lbScope);
   const { data: myLeagueData } = useMyFantasyLeague(isAuthenticated);
-  const inLeague = Boolean(myLeagueData?.inLeague && myLeagueData.league);
+  const myLeagues = useMemo(() => {
+    if (myLeagueData?.leagues?.length) return myLeagueData.leagues;
+    return myLeagueData?.league ? [myLeagueData.league] : [];
+  }, [myLeagueData]);
+  const maxLeagues = myLeagueData?.maxLeagues ?? 3;
+  const hasOwnedLeague = myLeagues.some((l) => l.myRole === "owner");
+  const canCreateLeague = myLeagueData?.canCreate ?? (myLeagues.length < maxLeagues && !hasOwnedLeague);
+  const canJoinLeague = myLeagueData?.canJoin ?? myLeagues.length < maxLeagues;
+
+  const selectedLeague = useMemo(() => {
+    if (myLeagues.length === 0) return null;
+    return myLeagues.find((l) => l.id === selectedLeagueId) ?? myLeagues[0];
+  }, [myLeagues, selectedLeagueId]);
+
+  useEffect(() => {
+    setConfirmLeagueAction(null);
+  }, [selectedLeague?.id]);
+
   const { data: leagueLeaderboardData } = useMyLeagueLeaderboard(
-    isAuthenticated && inLeague && tab === "league",
-    leagueScope
+    isAuthenticated && Boolean(selectedLeague) && tab === "league",
+    leagueScope,
+    selectedLeague?.id ?? null
   );
   const createLeagueMutation = useCreateFantasyLeague();
   const joinLeagueMutation = useJoinFantasyLeague();
@@ -268,7 +288,7 @@ export default function FantasyPage() {
   const getSlotLabel = (slot: string) => (t.roles as Record<string, string>)[slot] ?? slot;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 fade-in">
+    <div className="w-full min-w-0 max-w-5xl mx-auto space-y-6 fade-in">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-3">
           <Link
@@ -334,8 +354,8 @@ export default function FantasyPage() {
         }
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-2">
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3 border-b border-border pb-2.5">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none flex-nowrap w-full sm:w-auto pb-0.5">
           {(
             [
               ["lineup", language === "pt" ? "Minha Escalação" : "My Lineup", Swords],
@@ -349,6 +369,7 @@ export default function FantasyPage() {
               variant={tab === key ? "primary" : "secondary"}
               size="sm"
               onClick={() => setTab(key)}
+              className="shrink-0 whitespace-nowrap"
             >
               <Icon className="w-3.5 h-3.5" />
               {label}
@@ -357,7 +378,7 @@ export default function FantasyPage() {
         </div>
 
         {countdownMs !== null && (
-          <div className="inline-flex items-center gap-2 border border-primary/40 bg-primary/10 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-primary tabular-nums ml-auto">
+          <div className="inline-flex items-center justify-center sm:justify-start gap-2 border border-primary/40 bg-primary/10 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-primary tabular-nums w-full sm:w-auto sm:ml-auto">
             <Clock className="w-3.5 h-3.5 shrink-0" />
             <span>
               {language === "pt" ? "Fecha em" : "Locks in"}{" "}
@@ -390,7 +411,7 @@ export default function FantasyPage() {
             </Card>
           ) : (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
                 {SLOTS.map((slot) => {
                   const picked = roster[slot];
                   const slotScore = slotScoreBySlot.get(slot);
@@ -401,6 +422,8 @@ export default function FantasyPage() {
                     <div
                       key={slot}
                       className={`relative clip-card border transition-colors ${
+                        slot === "Flex" ? "col-span-2 sm:col-span-1" : ""
+                      } ${
                         isSelected
                           ? "border-warn bg-warn/10"
                           : "border-border bg-card/80 hover:border-border-red"
@@ -409,9 +432,9 @@ export default function FantasyPage() {
                       <button
                         type="button"
                         onClick={() => setActiveSlot(slot)}
-                        className="w-full h-full p-3.5 flex flex-col gap-1.5 min-h-[140px] text-left cursor-pointer"
+                        className="w-full h-full p-3 sm:p-3.5 flex flex-col gap-1.5 min-h-[128px] sm:min-h-[140px] text-left cursor-pointer"
                       >
-                        <span className="font-mono text-xs text-muted-fg uppercase pr-10">
+                        <span className="font-mono text-xs text-muted-fg uppercase pr-16 sm:pr-14 truncate">
                           {getSlotLabel(slot)}
                         </span>
 
@@ -452,13 +475,14 @@ export default function FantasyPage() {
                       </button>
 
                       {picked && !isLocked && (
-                        <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
+                        <div className="absolute top-2 right-2 flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setCaptainId(picked.id)}
                             title="Definir como Capitão (1.5x)"
-                            className={`p-1 cursor-pointer ${
-                              isCap ? "text-warn" : "text-muted-fg hover:text-warn"
+                            aria-label="Definir como Capitão (1.5x)"
+                            className={`w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center border border-border/70 bg-background/80 cursor-pointer transition-colors ${
+                              isCap ? "text-warn border-warn/60" : "text-muted-fg hover:text-warn"
                             }`}
                           >
                             <Crown className="w-3.5 h-3.5" />
@@ -467,7 +491,8 @@ export default function FantasyPage() {
                             type="button"
                             onClick={() => removePlayer(slot)}
                             title={`${s.fantasyRemoveTitle} ${picked.ign}`}
-                            className="p-1 text-muted-fg hover:text-primary cursor-pointer"
+                            aria-label={`${s.fantasyRemoveTitle} ${picked.ign}`}
+                            className="w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center border border-border/70 bg-background/80 text-muted-fg hover:text-primary cursor-pointer transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -501,12 +526,13 @@ export default function FantasyPage() {
                 </div>
 
                 {!isLocked && (
-                  <div className="flex items-center gap-2">
+                  <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-2">
                     <Button
                       variant="secondary"
                       size="sm"
                       disabled={!isComplete || !captainId || saveMutation.isPending}
                       onClick={handleSave}
+                      className="w-full sm:w-auto justify-center"
                     >
                       <Save className="w-3.5 h-3.5" />
                       Salvar Rascunho
@@ -516,6 +542,7 @@ export default function FantasyPage() {
                       size="sm"
                       disabled={!isComplete || !captainId || lockMutation.isPending}
                       onClick={handleLock}
+                      className="w-full sm:w-auto justify-center"
                     >
                       <Lock className="w-3.5 h-3.5" />
                       Travar Time
@@ -526,18 +553,18 @@ export default function FantasyPage() {
 
               {!isLocked && (
                 <Card padding="md" className="bg-card/80 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                     <div className="font-mono text-xs text-muted-fg uppercase tracking-wider">
                       MERCADO ({getSlotLabel(activeSlot)})
                     </div>
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="w-full sm:w-auto">
                       <input
                         type="text"
                         aria-label={s.fantasyFilterPlaceholder}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder={s.fantasyFilterPlaceholder}
-                        className="border border-border bg-background px-3 py-1.5 font-mono text-xs text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        className="w-full sm:w-64 border border-border bg-background px-3 py-2 sm:py-1.5 font-mono text-base sm:text-xs text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       />
                     </div>
                   </div>
@@ -671,200 +698,375 @@ export default function FantasyPage() {
                 </h2>
                 <p className="font-mono text-xs text-muted-fg max-w-md mx-auto">
                   {language === "pt"
-                    ? "Crie uma liga com código de convite ou entre na liga dos seus amigos."
-                    : "Create a league with an invite code or join your friends' league."}
+                    ? "Crie uma liga com código de convite ou entre em até 3 ligas com seus amigos."
+                    : "Create a league with an invite code or join up to 3 leagues with your friends."}
                 </p>
               </div>
               <Button variant="primary" onClick={() => openAuthModal("login")}>
                 <LogIn className="w-4 h-4" /> {language === "pt" ? "Entrar / Criar Conta" : "Sign In / Sign Up"}
               </Button>
             </Card>
-          ) : !inLeague ? (
-            <div className="grid md:grid-cols-2 gap-4">
-              <Card padding="md" className="bg-card/80 space-y-3">
-                <h2 className="font-display text-lg font-black text-white uppercase">
-                  Criar Liga Privada
-                </h2>
-                <p className="font-mono text-xs text-muted-fg">
-                  Gere um código alfanumérico único para convidar seus amigos. Cada jogador pode participar de apenas 1 liga.
-                </p>
-                <input
-                  type="text"
-                  value={leagueNameInput}
-                  onChange={(e) => setLeagueNameInput(e.target.value)}
-                  placeholder="Nome da liga (ex: Squad Radiante)"
-                  maxLength={60}
-                  className="w-full border border-border bg-background px-3 py-2 font-mono text-xs text-white placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                />
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={leagueNameInput.trim().length < 3 || createLeagueMutation.isPending}
-                  onClick={async () => {
-                    setLeagueMsg(null);
-                    try {
-                      await createLeagueMutation.mutateAsync(leagueNameInput.trim());
-                      setLeagueNameInput("");
-                      setLeagueMsg({ type: "ok", msg: "Liga criada com sucesso!" });
-                    } catch (err: unknown) {
-                      const detail =
-                        (err as { response?: { data?: { detail?: string } } })?.response?.data
-                          ?.detail || "Erro ao criar liga.";
-                      setLeagueMsg({ type: "err", msg: detail });
-                    }
-                  }}
-                >
-                  <Plus className="w-3.5 h-3.5" /> Criar Liga
-                </Button>
-              </Card>
+          ) : (
+            <div className="space-y-5">
+              {/* Top: Criar Liga Privada & Entrar com Código (sempre visíveis) */}
+              <div className="grid md:grid-cols-2 gap-4">
+                <Card padding="md" className="bg-card/80 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-display text-lg font-black text-white uppercase">
+                      Criar Liga Privada
+                    </h2>
+                    <span className="font-mono text-[10px] uppercase text-muted-fg">
+                      {hasOwnedLeague ? "1/1 criada" : "0/1 criada"}
+                    </span>
+                  </div>
+                  <p className="font-mono text-xs text-muted-fg">
+                    Gere um código alfanumérico único para convidar amigos. Cada jogador pode participar de até {maxLeagues} ligas (máx. 1 criada).
+                  </p>
+                  <input
+                    type="text"
+                    value={leagueNameInput}
+                    onChange={(e) => setLeagueNameInput(e.target.value)}
+                    disabled={!canCreateLeague || createLeagueMutation.isPending}
+                    placeholder="Nome da liga (ex: Squad Radiante)"
+                    maxLength={60}
+                    className="w-full border border-border bg-background px-3 py-2 font-mono text-base sm:text-xs text-white placeholder:text-muted-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={
+                        !canCreateLeague ||
+                        leagueNameInput.trim().length < 3 ||
+                        createLeagueMutation.isPending
+                      }
+                      onClick={async () => {
+                        setLeagueMsg(null);
+                        try {
+                          const created = await createLeagueMutation.mutateAsync(leagueNameInput.trim());
+                          setLeagueNameInput("");
+                          setSelectedLeagueId(created.id);
+                          setLeagueMsg({ type: "ok", msg: "Liga criada com sucesso!" });
+                        } catch (err: unknown) {
+                          const detail =
+                            (err as { response?: { data?: { detail?: string } } })?.response?.data
+                              ?.detail || "Erro ao criar liga.";
+                          setLeagueMsg({ type: "err", msg: detail });
+                        }
+                      }}
+                    >
+                      <Plus className="w-3.5 h-3.5" />{" "}
+                      {createLeagueMutation.isPending ? "Criando..." : "Criar Liga"}
+                    </Button>
+                    {!canCreateLeague && (
+                      <span className="font-mono text-[11px] text-warn">
+                        {hasOwnedLeague
+                          ? "Você já criou sua 1 liga própria."
+                          : `Limite de ${maxLeagues} ligas atingido.`}
+                      </span>
+                    )}
+                  </div>
+                </Card>
 
-              <Card padding="md" className="bg-card/80 space-y-3">
-                <h2 className="font-display text-lg font-black text-white uppercase">
-                  Entrar com Código
-                </h2>
-                <p className="font-mono text-xs text-muted-fg">
-                  Insira o código alfanumérico compartilhado pelo criador da liga.
-                </p>
-                <input
-                  type="text"
-                  value={inviteCodeInput}
-                  onChange={(e) => setInviteCodeInput(e.target.value.toUpperCase())}
-                  placeholder="Código (ex: VCT9X2KP)"
-                  maxLength={12}
-                  className="w-full border border-border bg-background px-3 py-2 font-mono text-xs text-white uppercase placeholder:text-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                />
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={inviteCodeInput.trim().length < 4 || joinLeagueMutation.isPending}
-                  onClick={async () => {
-                    setLeagueMsg(null);
-                    try {
-                      await joinLeagueMutation.mutateAsync(inviteCodeInput.trim());
-                      setInviteCodeInput("");
-                      setLeagueMsg({ type: "ok", msg: "Você entrou na liga!" });
-                    } catch (err: unknown) {
-                      const detail =
-                        (err as { response?: { data?: { detail?: string } } })?.response?.data
-                          ?.detail || "Código inválido ou erro ao entrar.";
-                      setLeagueMsg({ type: "err", msg: detail });
-                    }
-                  }}
-                >
-                  <LogIn className="w-3.5 h-3.5" /> Entrar na Liga
-                </Button>
-              </Card>
+                <Card padding="md" className="bg-card/80 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-display text-lg font-black text-white uppercase">
+                      Entrar com Código
+                    </h2>
+                    <span className="font-mono text-[10px] uppercase text-muted-fg">
+                      {myLeagues.length}/{maxLeagues} ligas
+                    </span>
+                  </div>
+                  <p className="font-mono text-xs text-muted-fg">
+                    Insira o código alfanumérico compartilhado pelo criador da liga (até {maxLeagues} ligas no total).
+                  </p>
+                  <input
+                    type="text"
+                    value={inviteCodeInput}
+                    onChange={(e) => setInviteCodeInput(e.target.value.toUpperCase())}
+                    disabled={!canJoinLeague || joinLeagueMutation.isPending}
+                    placeholder="Código (ex: VCT9X2KP)"
+                    maxLength={12}
+                    className="w-full border border-border bg-background px-3 py-2 font-mono text-base sm:text-xs text-white uppercase placeholder:text-muted-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={
+                        !canJoinLeague ||
+                        inviteCodeInput.trim().length < 4 ||
+                        joinLeagueMutation.isPending
+                      }
+                      onClick={async () => {
+                        setLeagueMsg(null);
+                        try {
+                          const joined = await joinLeagueMutation.mutateAsync(inviteCodeInput.trim());
+                          setInviteCodeInput("");
+                          setSelectedLeagueId(joined.id);
+                          setLeagueMsg({ type: "ok", msg: "Você entrou na liga!" });
+                        } catch (err: unknown) {
+                          const detail =
+                            (err as { response?: { data?: { detail?: string } } })?.response?.data
+                              ?.detail || "Código inválido ou erro ao entrar.";
+                          setLeagueMsg({ type: "err", msg: detail });
+                        }
+                      }}
+                    >
+                      <LogIn className="w-3.5 h-3.5" />{" "}
+                      {joinLeagueMutation.isPending ? "Entrando..." : "Entrar na Liga"}
+                    </Button>
+                    {!canJoinLeague && (
+                      <span className="font-mono text-[11px] text-warn">
+                        Limite de {maxLeagues} ligas atingido.
+                      </span>
+                    )}
+                  </div>
+                </Card>
+              </div>
 
               {leagueMsg && (
                 <div
-                  className={`md:col-span-2 font-mono text-xs font-bold ${
-                    leagueMsg.type === "ok" ? "text-accent" : "text-primary"
+                  role="status"
+                  className={`border px-3.5 py-2 font-mono text-xs font-bold ${
+                    leagueMsg.type === "ok"
+                      ? "border-accent/40 bg-accent-dim text-accent"
+                      : "border-primary/50 bg-primary/15 text-primary"
                   }`}
                 >
                   {leagueMsg.msg}
                 </div>
               )}
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <Card padding="md" className="bg-card/80 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <div className="font-mono text-xs text-warn uppercase tracking-wider">
-                    LIGA PRIVADA • {myLeagueData!.league!.membersCount} MEMBRO(S)
-                  </div>
-                  <h2 className="font-display text-2xl font-black text-white uppercase">
-                    {myLeagueData!.league!.name}
-                  </h2>
-                </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(myLeagueData!.league!.inviteCode);
-                      setCopiedCode(true);
-                      window.setTimeout(() => setCopiedCode(false), 1800);
-                    }}
-                    className="inline-flex items-center gap-2 border border-warn/40 bg-warn/10 px-3 py-1.5 font-mono text-xs font-bold text-warn cursor-pointer"
-                    title="Copiar código da liga"
-                  >
-                    CÓDIGO: {myLeagueData!.league!.inviteCode}
-                    {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  </button>
-
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={leaveLeagueMutation.isPending}
-                    onClick={() => void leaveLeagueMutation.mutateAsync()}
-                  >
-                    <LogOut className="w-3.5 h-3.5" /> Sair
-                  </Button>
-
-                  {myLeagueData!.league!.myRole === "owner" && (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      disabled={deleteLeagueMutation.isPending}
-                      onClick={() => void deleteLeagueMutation.mutateAsync()}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" /> Excluir Liga
-                    </Button>
-                  )}
-                </div>
-              </Card>
-
-              <Card padding="md" className="bg-card/80 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-lg font-black text-white uppercase">
-                    {leagueScope === "week"
-                      ? `Leaderboard da Liga • ${week?.code ?? "Semana"}`
-                      : "Leaderboard da Liga • Temporada"}
+              {/* Minhas Ligas (X/3) */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-lg font-black text-white uppercase tracking-wide flex items-center gap-2">
+                    <Users className="w-4 h-4 text-warn" />
+                    Minhas Ligas ({myLeagues.length}/{maxLeagues})
                   </h3>
-                  <div className="flex gap-2">
-                    <Button
-                      variant={leagueScope === "week" ? "primary" : "secondary"}
-                      size="sm"
-                      onClick={() => setLeagueScope("week")}
-                    >
-                      Semana
-                    </Button>
-                    <Button
-                      variant={leagueScope === "season" ? "primary" : "secondary"}
-                      size="sm"
-                      onClick={() => setLeagueScope("season")}
-                    >
-                      Temporada
-                    </Button>
-                  </div>
                 </div>
 
-                {!leagueLeaderboardData?.entries?.length ? (
-                  <SpikeLoader size="sm" label="Carregando ranking da liga..." className="py-6" />
+                {myLeagues.length === 0 ? (
+                  <Card padding="md" className="bg-card/60 text-center font-mono text-xs text-muted-fg">
+                    Você ainda não participa de nenhuma liga privada. Crie a sua acima ou entre com o código de um amigo.
+                  </Card>
                 ) : (
-                  <div className="divide-y divide-border font-mono text-xs">
-                    {leagueLeaderboardData.entries.map((entry) => (
-                      <div key={entry.userId} className="py-2.5 flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <span className="w-6 text-warn font-bold">#{entry.rank}</span>
-                          <span className="text-white font-bold">{entry.nickname}</span>
-                          {entry.userId === myLeagueData!.league!.ownerUserId && (
-                            <span className="text-[10px] px-1.5 py-0.5 border border-warn/40 text-warn uppercase">
-                              Dono
-                            </span>
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {myLeagues.map((lg) => {
+                        const isSelected = selectedLeague?.id === lg.id;
+                        const isOwner = lg.myRole === "owner";
+                        return (
+                          <button
+                            key={lg.id}
+                            type="button"
+                            onClick={() => setSelectedLeagueId(lg.id)}
+                            className={`clip-card border p-3 text-left transition-colors cursor-pointer ${
+                              isSelected
+                                ? "border-warn bg-warn/10"
+                                : "border-border bg-card/70 hover:border-border-red"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <span
+                                className={`px-1.5 py-0.5 border font-mono text-[10px] font-bold uppercase ${
+                                  isOwner
+                                    ? "border-warn/50 bg-warn/15 text-warn"
+                                    : "border-accent/40 bg-accent-dim text-accent"
+                                }`}
+                              >
+                                {isOwner ? "DONO" : "MEMBRO"}
+                              </span>
+                              <span className="font-mono text-[10px] text-muted-fg tabular-nums">
+                                {lg.membersCount} membro(s)
+                              </span>
+                            </div>
+                            <div className="font-display text-base font-black text-white uppercase truncate">
+                              {lg.name}
+                            </div>
+                            <div className="mt-1 font-mono text-[11px] text-muted-fg">
+                              CÓDIGO: <strong className="text-fg">{lg.inviteCode}</strong>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {selectedLeague && (
+                      <div className="space-y-4">
+                        <Card
+                          padding="md"
+                          className="bg-card/80 border-warn/40 flex flex-wrap items-center justify-between gap-4"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-mono text-xs text-warn uppercase tracking-wider flex items-center gap-2">
+                              <span>LIGA PRIVADA • {selectedLeague.membersCount} MEMBRO(S)</span>
+                              <span
+                                className={`px-1.5 py-0.5 border text-[10px] font-bold ${
+                                  selectedLeague.myRole === "owner"
+                                    ? "border-warn/50 bg-warn/15 text-warn"
+                                    : "border-accent/40 bg-accent-dim text-accent"
+                                }`}
+                              >
+                                {selectedLeague.myRole === "owner" ? "DONO" : "MEMBRO"}
+                              </span>
+                            </div>
+                            <h2 className="font-display text-xl sm:text-2xl font-black text-white uppercase truncate">
+                              {selectedLeague.name}
+                            </h2>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void navigator.clipboard?.writeText(selectedLeague.inviteCode);
+                                setCopiedCode(true);
+                                window.setTimeout(() => setCopiedCode(false), 1800);
+                              }}
+                              className="inline-flex items-center gap-2 border border-warn/40 bg-warn/10 px-3 py-1.5 font-mono text-xs font-bold text-warn cursor-pointer"
+                              title="Copiar código da liga"
+                            >
+                              CÓDIGO: {selectedLeague.inviteCode}
+                              {copiedCode ? (
+                                <Check className="w-3.5 h-3.5" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+
+                            {confirmLeagueAction === null ? (
+                              <>
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  disabled={leaveLeagueMutation.isPending}
+                                  onClick={() => setConfirmLeagueAction("leave")}
+                                >
+                                  <LogOut className="w-3.5 h-3.5" /> Sair
+                                </Button>
+
+                                {selectedLeague.myRole === "owner" && (
+                                  <Button
+                                    variant="primary"
+                                    size="sm"
+                                    disabled={deleteLeagueMutation.isPending}
+                                    onClick={() => setConfirmLeagueAction("delete")}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" /> Excluir Liga
+                                  </Button>
+                                )}
+                              </>
+                            ) : (
+                              <div className="flex items-center gap-1.5">
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  disabled={
+                                    leaveLeagueMutation.isPending || deleteLeagueMutation.isPending
+                                  }
+                                  onClick={async () => {
+                                    setLeagueMsg(null);
+                                    try {
+                                      if (confirmLeagueAction === "delete") {
+                                        await deleteLeagueMutation.mutateAsync(selectedLeague.id);
+                                        setLeagueMsg({ type: "ok", msg: "Liga excluída com sucesso." });
+                                      } else {
+                                        await leaveLeagueMutation.mutateAsync(selectedLeague.id);
+                                        setLeagueMsg({ type: "ok", msg: "Você saiu da liga." });
+                                      }
+                                      setConfirmLeagueAction(null);
+                                      setSelectedLeagueId(null);
+                                    } catch (err: unknown) {
+                                      const detail =
+                                        (err as { response?: { data?: { detail?: string } } })
+                                          ?.response?.data?.detail || "Erro ao processar ação.";
+                                      setLeagueMsg({ type: "err", msg: detail });
+                                    }
+                                  }}
+                                >
+                                  {confirmLeagueAction === "delete"
+                                    ? "Confirmar Exclusão"
+                                    : "Confirmar Saída"}
+                                </Button>
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => setConfirmLeagueAction(null)}
+                                >
+                                  Cancelar
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </Card>
+
+                        <Card padding="md" className="bg-card/80 space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="font-display text-base sm:text-lg font-black text-white uppercase">
+                              {leagueScope === "week"
+                                ? `Leaderboard • ${selectedLeague.name} (${week?.code ?? "Semana"})`
+                                : `Leaderboard • ${selectedLeague.name} (Temporada)`}
+                            </h3>
+                            <div className="flex gap-2">
+                              <Button
+                                variant={leagueScope === "week" ? "primary" : "secondary"}
+                                size="sm"
+                                onClick={() => setLeagueScope("week")}
+                              >
+                                Semana
+                              </Button>
+                              <Button
+                                variant={leagueScope === "season" ? "primary" : "secondary"}
+                                size="sm"
+                                onClick={() => setLeagueScope("season")}
+                              >
+                                Temporada
+                              </Button>
+                            </div>
+                          </div>
+
+                          {!leagueLeaderboardData?.entries?.length ? (
+                            <SpikeLoader size="sm" label="Carregando ranking da liga..." className="py-6" />
+                          ) : (
+                            <div className="divide-y divide-border font-mono text-xs">
+                              {leagueLeaderboardData.entries.map((entry) => (
+                                <div
+                                  key={entry.userId}
+                                  className="py-2.5 flex items-center justify-between gap-2"
+                                >
+                                  <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                                    <span className="w-6 text-warn font-bold shrink-0">
+                                      #{entry.rank}
+                                    </span>
+                                    <span className="text-white font-bold truncate">
+                                      {entry.nickname}
+                                    </span>
+                                    {entry.userId === selectedLeague.ownerUserId && (
+                                      <span className="text-[10px] px-1.5 py-0.5 border border-warn/40 text-warn uppercase shrink-0">
+                                        Dono
+                                      </span>
+                                    )}
+                                    {entry.captainIgn && (
+                                      <span className="text-muted-fg truncate hidden sm:inline">
+                                        👑 {entry.captainIgn}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="text-accent font-bold tabular-nums shrink-0">
+                                    {entry.totalPoints.toFixed(1)} pts
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
                           )}
-                          {entry.captainIgn && (
-                            <span className="text-muted-fg">👑 {entry.captainIgn}</span>
-                          )}
-                        </div>
-                        <span className="text-accent font-bold tabular-nums">
-                          {entry.totalPoints.toFixed(1)} pts
-                        </span>
+                        </Card>
                       </div>
-                    ))}
-                  </div>
+                    )}
+                  </>
                 )}
-              </Card>
+              </div>
             </div>
           )}
         </>

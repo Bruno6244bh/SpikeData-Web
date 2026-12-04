@@ -7,6 +7,8 @@ import { LanguageProvider, useLanguage } from "@/context/LanguageContext";
 import { DataSourceProvider } from "@/context/DataSourceContext";
 import { AuthProvider } from "@/context/AuthContext";
 import AuthModal from "@/components/auth/AuthModal";
+import AdSlot from "@/components/ads/AdSlot";
+import AdInterstitialModal from "@/components/ads/AdInterstitialModal";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import PageContainer from "@/components/layout/PageContainer";
@@ -42,15 +44,19 @@ function AppShell({ children }: { children: ReactNode }) {
         </ErrorBoundary>
       )}
 
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col relative">
+        <AdSlot placement="desktop-rail-left" />
+        <AdSlot placement="desktop-rail-right" />
         <PageContainer className="w-full flex-1 flex flex-col">
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>{children}</Suspense>
           </ErrorBoundary>
         </PageContainer>
+        {isFocusMode && <AdSlot placement="mobile-page-bottom" />}
       </div>
 
       <Footer />
+      <AdInterstitialModal />
     </div>
   );
 }

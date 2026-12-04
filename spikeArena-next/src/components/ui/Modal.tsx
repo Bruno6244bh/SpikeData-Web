@@ -125,7 +125,7 @@ export default function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 sm:p-5 fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-2.5 sm:p-5 fade-in"
       onClick={onClose}
       role="presentation"
     >
@@ -137,7 +137,7 @@ export default function Modal({
         aria-labelledby={ariaLabelledBy}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        className={`clip-card relative w-full ${SIZE_CLASSES[size]} max-h-[90vh] overflow-y-auto bg-card border border-border-red shadow-[0_24px_64px_rgba(0,0,0,0.8)] focus:outline-none ${className}`}
+        className={`clip-card relative w-full ${SIZE_CLASSES[size]} max-h-[90dvh] overflow-y-auto bg-card border border-border-red shadow-[0_24px_64px_rgba(0,0,0,0.8)] focus:outline-none ${className}`}
       >
         {showCloseButton && (
           <button

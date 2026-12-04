@@ -100,7 +100,7 @@ function GuessCareerBoard({
   embedded: boolean;
   onReload: () => void;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const s = t.arena.subpages;
   const submitGuess = useSubmitGuessCareer();
 
@@ -218,7 +218,7 @@ function GuessCareerBoard({
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 fade-in">
+    <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6 fade-in">
       {challenge.isFallback && (
         <div className="clip-badge flex flex-wrap items-center justify-between gap-2 border border-amber-500/50 bg-amber-950/30 px-3.5 py-2 font-mono text-xs text-amber-200">
           <span className="inline-flex items-center gap-2">
@@ -232,39 +232,41 @@ function GuessCareerBoard({
       )}
 
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
-        <div className="flex items-center gap-3">
+      <div className={`flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 border-b border-border ${embedded ? "pb-2.5 sm:pb-3" : "pb-3.5 sm:pb-4"}`}>
+        <div className="flex items-center gap-3 min-w-0">
           {!embedded && (
             <Link
               to="/"
               aria-label={s.backToArena}
-              className="w-9 h-9 flex items-center justify-center border border-border bg-card text-muted-fg hover:text-white no-underline"
+              className="w-9 h-9 flex items-center justify-center border border-border bg-card text-muted-fg hover:text-white no-underline flex-shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
           )}
-          <div>
-            <div className="font-mono text-xs text-accent tracking-[0.2em] uppercase">
+          <div className="min-w-0">
+            <div className="font-mono text-[11px] sm:text-xs text-accent tracking-[0.14em] sm:tracking-[0.2em] uppercase truncate">
               {s.dailyChallenge} • {challenge.date}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-black text-white uppercase">
-              {s.guessCareerTitle}
-            </h1>
+            {!embedded && (
+              <h1 className="font-display text-2xl sm:text-3xl font-black text-white uppercase">
+                {s.guessCareerTitle}
+              </h1>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-3 font-mono text-xs">
-          <div className="border border-border bg-card px-3 py-1.5 text-muted-fg">
+        <div className="flex items-center gap-2 sm:gap-3 font-mono text-[11px] sm:text-xs">
+          <div className="border border-border bg-card px-2 sm:px-3 py-1 sm:py-1.5 text-muted-fg whitespace-nowrap">
             {s.guessCareerWorth}:{" "}
             <span className="text-warn font-bold tabular-nums">{currentPotentialPoints} PTS</span>
           </div>
-          <div className="border border-border bg-card px-3 py-1.5 text-muted-fg">
+          <div className="border border-border bg-card px-2 sm:px-3 py-1 sm:py-1.5 text-muted-fg whitespace-nowrap">
             {s.triesLabel}:{" "}
             <span className="text-white font-bold tabular-nums">
               {results.length}/{challenge.maxTries}
             </span>
           </div>
-          <div className="hidden sm:block border border-border bg-card px-3 py-1.5 text-muted-fg">
+          <div className="hidden sm:block border border-border bg-card px-3 py-1.5 text-muted-fg whitespace-nowrap">
             {s.guessCareerTotalScore}:{" "}
             <span className="text-accent font-bold tabular-nums">{storage.totalPoints}</span>
           </div>
@@ -272,37 +274,37 @@ function GuessCareerBoard({
       </div>
 
       {/* Career Orgs Timeline */}
-      <div className="clip-card border border-border bg-card/80 p-4 sm:p-5 space-y-3">
+      <div className="clip-card border border-border bg-card/80 p-3 sm:p-5 space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 font-mono text-xs text-muted-fg tracking-[0.18em] uppercase">
-            <Building2 className="w-3.5 h-3.5 text-accent" />
+          <span className="inline-flex items-center gap-1.5 sm:gap-2 font-mono text-[11px] sm:text-xs text-muted-fg tracking-[0.14em] sm:tracking-[0.18em] uppercase">
+            <Building2 className="w-3.5 h-3.5 text-accent flex-shrink-0" />
             {s.guessCareerOrgsLabel}
           </span>
-          <span className="font-mono text-xs text-muted-fg">
+          <span className="font-mono text-[11px] sm:text-xs text-muted-fg flex-shrink-0">
             {challenge.orgs.length} {challenge.orgs.length === 1 ? "ORG" : "ORGS"}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
           {challenge.orgs.map((org, idx) => (
-            <div key={`${org.id}-${idx}`} className="flex items-center gap-2.5">
-              <div className="flex items-center gap-2.5 border border-border bg-background/70 px-3 py-2">
+            <div key={`${org.id}-${idx}`} className="flex items-center gap-1.5 sm:gap-2.5">
+              <div className="flex items-center gap-2 sm:gap-2.5 border border-border bg-background/70 px-2.5 py-1.5 sm:px-3 sm:py-2">
                 <AssetImage
                   src={org.logoUrl ? getTeamLogoUrl(org.logoUrl) : null}
                   alt={org.name}
-                  className="w-7 h-7 object-contain shrink-0"
+                  className="w-6 h-6 sm:w-7 sm:h-7 object-contain shrink-0"
                 />
                 <div className="leading-tight">
-                  <div className="font-display text-sm font-bold text-white uppercase">
+                  <div className="font-display text-xs sm:text-sm font-bold text-white uppercase">
                     {org.tag || org.name}
                   </div>
                   {org.tag && org.name !== org.tag && (
-                    <div className="font-mono text-[10px] text-muted-fg">{org.name}</div>
+                    <div className="font-mono text-[9px] sm:text-[10px] text-muted-fg">{org.name}</div>
                   )}
                 </div>
               </div>
               {idx < challenge.orgs.length - 1 && (
-                <ArrowRight className="w-4 h-4 text-muted-fg shrink-0" aria-hidden="true" />
+                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-fg shrink-0" aria-hidden="true" />
               )}
             </div>
           ))}
@@ -310,104 +312,104 @@ function GuessCareerBoard({
       </div>
 
       {/* Progressive Hints */}
-      <div className="space-y-2.5">
-        <div className="font-mono text-xs text-muted-fg tracking-[0.18em] uppercase">
+      <div className="space-y-2">
+        <div className="font-mono text-[11px] sm:text-xs text-muted-fg tracking-[0.14em] sm:tracking-[0.18em] uppercase">
           {s.guessCareerHintsLabel}
         </div>
-        <div className="grid sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
           {/* Hint 1: Tournament */}
           <div
-            className={`clip-card border p-3.5 space-y-1.5 ${
+            className={`clip-card border p-2 sm:p-3.5 space-y-1 sm:space-y-1.5 min-w-0 ${
               unlockedHints.tournament
                 ? "border-warn/50 bg-warn/10"
                 : "border-border/70 bg-card/40 text-muted-fg"
             }`}
           >
-            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
+            <div className="flex items-center gap-1 sm:gap-2 font-mono text-[9px] sm:text-[11px] uppercase tracking-wider">
               {unlockedHints.tournament ? (
-                <Trophy className="w-3.5 h-3.5 text-warn" />
+                <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-warn flex-shrink-0" />
               ) : (
-                <Lock className="w-3.5 h-3.5 text-muted-fg" />
+                <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-muted-fg flex-shrink-0" />
               )}
-              <span>{s.guessCareerHint1Title}</span>
+              <span className="truncate">{s.guessCareerHint1Title}</span>
             </div>
             {unlockedHints.tournament ? (
-              <div className="font-display text-sm font-bold text-white leading-snug">
+              <div className="font-display text-xs sm:text-sm font-bold text-white leading-snug break-words">
                 {unlockedHints.tournament}
               </div>
             ) : (
-              <div className="font-mono text-xs text-muted-fg">{s.guessCareerHint1Locked}</div>
+              <div className="font-mono text-[10px] sm:text-xs text-muted-fg leading-tight">{s.guessCareerHint1Locked}</div>
             )}
           </div>
 
           {/* Hint 2: Country Flag */}
           <div
-            className={`clip-card border p-3.5 space-y-1.5 ${
+            className={`clip-card border p-2 sm:p-3.5 space-y-1 sm:space-y-1.5 min-w-0 ${
               unlockedHints.country
                 ? "border-accent/50 bg-accent/10"
                 : "border-border/70 bg-card/40 text-muted-fg"
             }`}
           >
-            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
+            <div className="flex items-center gap-1 sm:gap-2 font-mono text-[9px] sm:text-[11px] uppercase tracking-wider">
               {unlockedHints.country ? (
-                <Flag className="w-3.5 h-3.5 text-accent" />
+                <Flag className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-accent flex-shrink-0" />
               ) : (
-                <Lock className="w-3.5 h-3.5 text-muted-fg" />
+                <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-muted-fg flex-shrink-0" />
               )}
-              <span>{s.guessCareerHint2Title}</span>
+              <span className="truncate">{s.guessCareerHint2Title}</span>
             </div>
             {unlockedHints.country ? (
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
                 {unlockedHints.countryCode && !flagError ? (
                   <img
                     src={`https://flagcdn.com/w80/${unlockedHints.countryCode.toLowerCase()}.png`}
                     alt={unlockedHints.country}
-                    className="w-7 h-5 object-cover border border-border shrink-0"
+                    className="w-5 h-3.5 sm:w-7 sm:h-5 object-cover border border-border shrink-0"
                     onError={() => setFlagError(true)}
                   />
                 ) : (
-                  <span className="border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-white">
+                  <span className="border border-border bg-background px-1 py-0.5 font-mono text-[10px] sm:text-xs text-white">
                     {unlockedHints.countryCode ?? "??"}
                   </span>
                 )}
-                <span className="font-display text-sm font-bold text-white uppercase">
+                <span className="font-display text-xs sm:text-sm font-bold text-white uppercase truncate">
                   {unlockedHints.country}
                 </span>
               </div>
             ) : (
-              <div className="font-mono text-xs text-muted-fg">{s.guessCareerHint2Locked}</div>
+              <div className="font-mono text-[10px] sm:text-xs text-muted-fg leading-tight">{s.guessCareerHint2Locked}</div>
             )}
           </div>
 
           {/* Hint 3: Most Played Agent */}
           <div
-            className={`clip-card border p-3.5 space-y-1.5 ${
+            className={`clip-card border p-2 sm:p-3.5 space-y-1 sm:space-y-1.5 min-w-0 ${
               unlockedHints.mostPlayedAgent
                 ? "border-primary/50 bg-primary/10"
                 : "border-border/70 bg-card/40 text-muted-fg"
             }`}
           >
-            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
+            <div className="flex items-center gap-1 sm:gap-2 font-mono text-[9px] sm:text-[11px] uppercase tracking-wider">
               {unlockedHints.mostPlayedAgent ? (
-                <Crosshair className="w-3.5 h-3.5 text-primary" />
+                <Crosshair className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-primary flex-shrink-0" />
               ) : (
-                <Lock className="w-3.5 h-3.5 text-muted-fg" />
+                <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-muted-fg flex-shrink-0" />
               )}
-              <span>{s.guessCareerHint3Title}</span>
+              <span className="truncate">{s.guessCareerHint3Title}</span>
             </div>
             {unlockedHints.mostPlayedAgent ? (
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
                 <AssetImage
                   src={getAgentIconUrl(unlockedHints.mostPlayedAgent)}
                   alt={unlockedHints.mostPlayedAgent}
-                  className="w-7 h-7 object-contain shrink-0"
+                  className="w-5 h-5 sm:w-7 sm:h-7 object-contain shrink-0"
                 />
-                <span className="font-display text-sm font-bold text-white uppercase">
+                <span className="font-display text-xs sm:text-sm font-bold text-white uppercase truncate">
                   {unlockedHints.mostPlayedAgent}
                 </span>
               </div>
             ) : (
-              <div className="font-mono text-xs text-muted-fg">{s.guessCareerHint3Locked}</div>
+              <div className="font-mono text-[10px] sm:text-xs text-muted-fg leading-tight">{s.guessCareerHint3Locked}</div>
             )}
           </div>
         </div>
@@ -496,15 +498,15 @@ function GuessCareerBoard({
                   handlePick(filteredCandidates[selectedIdx] ?? filteredCandidates[0]);
                 }
               }}
-              placeholder={s.guessPlayerSearch}
-              className="w-full border border-border bg-card py-3 pl-10 pr-4 font-mono text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
+              placeholder={language === "pt" ? "Digite o nick do jogador..." : "Type player IGN..."}
+              className="w-full border border-border bg-card py-2.5 sm:py-3 pl-9 sm:pl-10 pr-3 sm:pr-4 font-mono text-base sm:text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
             />
           </div>
 
           {query.trim() !== "" && (
             <div className="max-h-56 overflow-y-auto divide-y divide-border/60 border border-border bg-background/60">
               {filteredCandidates.length === 0 && (
-                <div className="px-3.5 py-2 font-mono text-xs text-muted-fg">
+                <div className="px-3.5 py-2.5 font-mono text-xs text-muted-fg">
                   {s.guessNoResults}
                 </div>
               )}
@@ -514,7 +516,7 @@ function GuessCareerBoard({
                   type="button"
                   disabled={submitGuess.isPending}
                   onClick={() => handlePick(cand)}
-                  className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     idx === selectedIdx ? "bg-primary/15 text-white" : "hover:bg-white/[0.04]"
                   }`}
                 >

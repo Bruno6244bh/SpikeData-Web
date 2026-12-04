@@ -115,7 +115,7 @@ export const PlayerSearchModal: React.FC<PlayerSearchModalProps> = ({
       size="md"
       ariaLabelledBy="valogrid-search-title"
     >
-      <div className="flex items-center justify-between border-b border-border bg-card-alt px-5 py-3.5">
+      <div className="flex items-center justify-between border-b border-border bg-card-alt px-3.5 sm:px-5 py-3 sm:py-3.5">
         <div>
           <div className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-primary">
             L{cell.row + 1} × C{cell.col + 1}
@@ -137,7 +137,7 @@ export const PlayerSearchModal: React.FC<PlayerSearchModalProps> = ({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-b border-border bg-background px-5 py-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 border-b border-border bg-background px-3.5 sm:px-5 py-3 sm:py-3.5">
         <div className="clip-badge border border-border bg-card-alt p-2.5">
           <span
             className="clip-badge inline-block px-1.5 py-0.5 font-mono text-xs font-bold uppercase text-background"
@@ -223,7 +223,7 @@ export const PlayerSearchModal: React.FC<PlayerSearchModalProps> = ({
           </div>
         </div>
       ) : (
-        <div className="p-5">
+        <div className="p-3.5 sm:p-5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-fg" />
             <input
@@ -259,7 +259,7 @@ export const PlayerSearchModal: React.FC<PlayerSearchModalProps> = ({
                 }
               }}
               placeholder={s.vgSearchPlaceholder}
-              className="w-full border border-border bg-background py-2.5 pl-10 pr-4 font-mono text-xs text-white placeholder-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
+              className="w-full border border-border bg-background py-2.5 pl-10 pr-4 font-mono text-base sm:text-xs text-white placeholder-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
             />
           </div>
 
@@ -300,7 +300,7 @@ export const PlayerSearchModal: React.FC<PlayerSearchModalProps> = ({
                     disabled={alreadyUsed}
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => handleSelect(p)}
-                    className={`w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-colors ${
+                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 text-left transition-colors ${
                       alreadyUsed
                         ? "opacity-45 cursor-not-allowed bg-card"
                         : isActive

@@ -32,58 +32,60 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 
   return (
     <Card variant="accent" className="hero-crimson-glow">
-      <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-        <div className="flex items-center gap-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 px-3 py-3 sm:px-6 sm:py-4">
+        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
           {showBackButton && (
             <Link
               to="/"
-              className="clip-badge flex h-9 w-9 items-center justify-center border border-border bg-card-alt text-muted-fg hover:text-white hover:border-primary transition-colors no-underline"
+              className="clip-badge flex h-9 w-9 flex-shrink-0 items-center justify-center border border-border bg-card-alt text-muted-fg hover:text-white hover:border-primary transition-colors no-underline"
               title={s.backToArena}
               aria-label={s.backToArena}
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
           )}
-          <div className="clip-badge flex h-10 w-10 items-center justify-center border border-border-red bg-primary-dim">
-            <Crosshair className="h-5 w-5 text-primary" />
+          <div className="clip-badge flex h-8 w-8 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center border border-border-red bg-primary-dim">
+            <Crosshair className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
           </div>
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold uppercase leading-none tracking-tight text-white">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="font-display text-xl sm:text-3xl font-extrabold uppercase leading-none tracking-tight text-white">
                 VALO<span className="text-primary">GRID</span>
               </h1>
               <Badge variant="primary" size="sm">
                 SPIKEARENA
               </Badge>
             </div>
-            <p className="mt-1 font-mono text-xs uppercase tracking-[0.14em] text-muted-fg">
+            <p className="mt-1 font-mono text-[11px] sm:text-xs uppercase tracking-[0.1em] sm:tracking-[0.14em] text-muted-fg truncate">
               {s.vgSubtitle}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-6 tabular-nums">
-          <div className="text-right">
-            <div className="font-display text-2xl font-extrabold leading-none text-white sm:text-3xl">
-              {solvedCount}
-              <span className="text-muted-fg">/9</span>
+        <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-4 sm:gap-6 tabular-nums">
+          <div className="flex items-center gap-4 sm:gap-6">
+            <div className="text-left sm:text-right">
+              <div className="font-display text-xl sm:text-3xl font-extrabold leading-none text-white">
+                {solvedCount}
+                <span className="text-muted-fg">/9</span>
+              </div>
+              <div className="mt-0.5 font-mono text-[10px] sm:text-xs uppercase tracking-[0.1em] sm:tracking-[0.14em] text-muted-fg">
+                {s.vgHits}
+              </div>
             </div>
-            <div className="mt-0.5 font-mono text-xs uppercase tracking-[0.14em] text-muted-fg">
-              {s.vgHits}
-            </div>
-          </div>
 
-          <div className="text-right">
-            <div
-              className={`font-display text-2xl font-extrabold leading-none sm:text-3xl ${
-                ammoRemaining <= 3 ? "text-primary" : "text-white"
-              }`}
-            >
-              {ammoRemaining}
-              <span className="text-muted-fg">/{maxAmmo}</span>
-            </div>
-            <div className="mt-0.5 font-mono text-xs uppercase tracking-[0.14em] text-muted-fg">
-              {s.vgTries}
+            <div className="text-left sm:text-right">
+              <div
+                className={`font-display text-xl sm:text-3xl font-extrabold leading-none ${
+                  ammoRemaining <= 3 ? "text-primary" : "text-white"
+                }`}
+              >
+                {ammoRemaining}
+                <span className="text-muted-fg">/{maxAmmo}</span>
+              </div>
+              <div className="mt-0.5 font-mono text-[10px] sm:text-xs uppercase tracking-[0.1em] sm:tracking-[0.14em] text-muted-fg">
+                {s.vgTries}
+              </div>
             </div>
           </div>
 
