@@ -178,9 +178,6 @@ export default function LiveDataBadge() {
 
                     <div className="flex items-center justify-between text-xs font-mono text-muted-fg">
                       <span>{item.module[language] || item.module.en}</span>
-                      {item.endpoint && (
-                        <span className="text-amber-300 font-mono">{item.endpoint}</span>
-                      )}
                     </div>
 
                     {item.details && (
@@ -194,7 +191,7 @@ export default function LiveDataBadge() {
             </div>
           )}
 
-          {/* Section 2: DADOS REAIS DA DATABASE (Supabase DB) */}
+          {/* Section 2: DADOS REAIS (PRODUÇÃO) */}
           {liveSources.length > 0 && (
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center gap-1.5 font-mono text-xs uppercase font-bold text-emerald-400 tracking-wider">
@@ -216,17 +213,12 @@ export default function LiveDataBadge() {
                         </span>
                       </div>
                       <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-xs px-1.5 py-0.5 font-bold uppercase">
-                        SUPABASE DB
+                        LIVE
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between text-xs font-mono text-muted-fg">
                       <span>{item.module[language] || item.module.en}</span>
-                      {item.endpoint && (
-                        <code className="text-emerald-300 bg-black/40 px-1 py-0.5 border border-emerald-500/20">
-                          {item.endpoint}
-                        </code>
-                      )}
                     </div>
                   </div>
                 ))}

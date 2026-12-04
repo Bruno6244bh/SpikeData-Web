@@ -128,8 +128,8 @@ export function useCompsStats() {
     if (isLiveDb) {
       setSourceStatus("comps", "live", {
         details: {
-          en: "Queried live from Supabase PostgreSQL database",
-          pt: "Consultado em tempo real do banco de dados Supabase PostgreSQL",
+          en: "Synced with live composition statistics",
+          pt: "Sincronizado com estatísticas reais de composições",
         },
       });
     } else if (isError) {

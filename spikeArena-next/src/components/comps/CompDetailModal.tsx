@@ -1,0 +1,265 @@
+import type { TeamComposition } from "@/api/mockAgentsData";
+import {
+  useCompositionMatches,
+  type CompositionMatchFilters,
+} from "@/api/hooks/useCompositionMatches";
+import { getAgentCdnFallbackPortrait, getTeamLogoUrl } from "@/lib/assets";
+import { getRoleColor } from "@/lib/constants";
+import { useLanguage } from "@/context/LanguageContext";
+import Modal from "@/components/ui/Modal";
+import Badge from "@/components/ui/Badge";
+import AssetImage from "@/components/ui/AssetImage";
+import SpikeLoader from "@/components/ui/SpikeLoader";
+import { MapPin, Swords, CalendarDays } from "lucide-react";
+
+interface CompDetailModalProps {
+  comp: TeamComposition | null;
+  filters: CompositionMatchFilters;
+  onClose: () => void;
+}
+
+export default function CompDetailModal({ comp, filters, onClose }: CompDetailModalProps) {
+  const { t, formatDate } = useLanguage();
+  const { data, isLoading } = useCompositionMatches(comp, filters);
+
+  const topMaps = data?.topMaps ?? [];
+  const recent = data?.recent ?? [];
+  const maxUses = topMaps.length > 0 ? Math.max(...topMaps.map((m) => m.uses)) : 1;
+
+  return (
+    <Modal
+      isOpen={Boolean(comp)}
+      onClose={onClose}
+      size="lg"
+      showCloseButton
+      closeLabel="Close"
+      ariaLabel={comp ? comp.name : "Composition details"}
+    >
+      {comp && (
+        <>
+          {/* 1. Composition (agents) at the top */}
+          <div className="p-4 sm:p-5 pr-14 border-b border-border bg-card-alt/50">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
+              {comp.agents.map((agent, idx) => {
+                const roleColor = getRoleColor(agent.role);
+                const roleLabel = (t.roles as any)[agent.role] || agent.role;
+
+                return (
+                  <div
+                    key={agent.id}
+                    className={`bg-card-alt border border-border p-2.5 sm:p-3 clip-card flex flex-col items-center text-center relative overflow-hidden group hover:border-primary transition-colors ${
+                      idx === 4 ? "col-span-2 sm:col-span-1" : ""
+                    }`}
+                    style={{ borderTopColor: roleColor, borderTopWidth: "3px" }}
+                  >
+                    <AssetImage
+                      src={agent.portraitUrl}
+                      fallbackSrc={getAgentCdnFallbackPortrait(agent.name)}
+                      alt={agent.name}
+                      className="w-12 h-12 sm:w-16 sm:h-16 object-contain mb-1.5 group-hover:scale-105 transition-transform"
+                      fallbackClassName="rounded-xs"
+                    />
+                    <span className="font-display text-[13px] sm:text-[15px] font-extrabold text-white uppercase leading-none truncate w-full">
+                      {agent.name}
+                    </span>
+                    <span
+                      className="font-mono text-xs font-bold uppercase mt-1 px-1.5 py-0.5 clip-badge"
+                      style={{ color: roleColor, backgroundColor: `${roleColor}18` }}
+                    >
+                      {roleLabel}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 2. Key metrics */}
+          <div className="px-4 sm:px-5 py-4 grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-center border-b border-border tabular-nums">
+            <div className="bg-card-alt border border-border p-3 clip-badge">
+              <span className="text-xs text-muted-fg uppercase tracking-widest block mb-1">
+                {t.comps.modalPick}
+              </span>
+              <span className="text-[22px] font-extrabold text-accent leading-none block">
+                {comp.pickRate}%
+              </span>
+              <span className="text-xs text-muted-fg mt-1 block">{t.comps.modalPickDesc}</span>
+            </div>
+
+            <div className="bg-card-alt border border-border p-3 clip-badge">
+              <span className="text-xs text-muted-fg uppercase tracking-widest block mb-1">
+                {t.comps.modalWin}
+              </span>
+              <span className="text-[22px] font-extrabold text-white leading-none block">
+                {comp.winRate}%
+              </span>
+              <span className="text-xs text-muted-fg mt-1 block">{t.comps.modalWinDesc}</span>
+            </div>
+
+            <div className="bg-card-alt border border-border p-3 clip-badge">
+              <span className="text-xs text-muted-fg uppercase tracking-widest block mb-1">
+                {t.comps.modalMatches}
+              </span>
+              <span className="text-[22px] font-extrabold text-sky-300 leading-none block">
+                {comp.matchesPlayed}
+              </span>
+              <span className="text-xs text-muted-fg mt-1 block">{t.comps.modalMatchesDesc}</span>
+            </div>
+
+            <div className="bg-card-alt border border-border p-3 clip-badge">
+              <span className="text-xs text-muted-fg uppercase tracking-widest block mb-1">
+                {t.comps.modalRoundDiff}
+              </span>
+              <span
+                className={`text-[22px] font-extrabold leading-none block ${
+                  comp.roundDiff >= 0 ? "text-accent" : "text-primary"
+                }`}
+              >
+                {comp.roundDiff >= 0 ? `+${comp.roundDiff}` : comp.roundDiff}
+              </span>
+              <span className="text-xs text-muted-fg mt-1 block">
+                {comp.roundsWon} {t.comps.modalRoundsWon}
+              </span>
+            </div>
+          </div>
+
+          {/* 3. Top maps */}
+          <div className="px-4 sm:px-5 py-4 border-b border-border">
+            <div className="flex items-center gap-2 mb-3">
+              <MapPin className="w-4 h-4 text-primary" />
+              <h3 className="font-display text-[15px] font-extrabold tracking-[0.08em] text-white uppercase">
+                {t.comps.modalTopMapsTitle}
+              </h3>
+              <span className="font-mono text-xs text-muted-fg hidden sm:inline">
+                {t.comps.modalTopMapsSubtitle}
+              </span>
+            </div>
+
+            {isLoading ? (
+              <SpikeLoader size="sm" className="py-6" />
+            ) : topMaps.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                {topMaps.map((map, index) => (
+                  <div
+                    key={map.mapCode || map.mapName}
+                    className="flex items-center gap-3 bg-card-alt/70 border border-border px-3 py-2 clip-badge"
+                  >
+                    <Badge variant="primary" size="sm">
+                      #{index + 1}
+                    </Badge>
+                    <div className="flex items-center gap-2 min-w-[110px]">
+                      <MapPin className="w-3.5 h-3.5 text-accent flex-shrink-0" />
+                      <span className="font-display text-[14px] font-bold text-white uppercase truncate">
+                        {map.mapName}
+                      </span>
+                    </div>
+                    <div className="flex-1 stat-bar-track min-w-[40px]">
+                      <div
+                        className="progress-red h-full"
+                        style={{ width: `${Math.max(6, (map.uses / maxUses) * 100)}%` }}
+                      />
+                    </div>
+                    <span className="font-mono text-xs text-fg-dim font-bold whitespace-nowrap tabular-nums">
+                      {map.uses} {t.comps.modalUses}
+                    </span>
+                    <span
+                      className={`font-mono text-xs font-bold whitespace-nowrap tabular-nums ${
+                        map.winRate >= 50 ? "text-accent" : "text-primary"
+                      }`}
+                    >
+                      {map.winRate}% WR
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="font-mono text-xs text-muted-fg">{t.comps.modalNoData}</p>
+            )}
+          </div>
+
+          {/* 4. Last 5 appearances */}
+          <div className="px-4 sm:px-5 py-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Swords className="w-4 h-4 text-primary" />
+              <h3 className="font-display text-[15px] font-extrabold tracking-[0.08em] text-white uppercase">
+                {t.comps.modalRecentTitle}
+              </h3>
+              <span className="font-mono text-xs text-muted-fg hidden sm:inline">
+                {t.comps.modalRecentSubtitle}
+              </span>
+            </div>
+
+            {isLoading ? (
+              <SpikeLoader size="sm" className="py-6" />
+            ) : recent.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                {recent.map((usage, index) => (
+                  <div
+                    key={`${usage.matchId}-${usage.teamName}-${index}`}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-card-alt/70 border border-border px-3 py-2 clip-badge"
+                  >
+                    <span className="flex items-center gap-1.5 font-mono text-xs text-muted-fg w-[96px] flex-shrink-0">
+                      <CalendarDays className="w-3 h-3 text-muted-fg" />
+                      {usage.date
+                        ? formatDate(usage.date, { day: "2-digit", month: "short", year: "numeric" })
+                        : "—"}
+                    </span>
+
+                    <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end">
+                      {usage.teamLogo && (
+                        <img
+                          src={getTeamLogoUrl(usage.teamLogo)}
+                          alt={usage.teamName}
+                          className="w-4 h-4 object-contain flex-shrink-0"
+                        />
+                      )}
+                      <span className="font-display text-[13px] font-bold text-white uppercase truncate">
+                        {usage.teamTag || usage.teamName}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 flex-shrink-0 tabular-nums">
+                      <Badge variant={usage.won ? "accent" : "primary"} size="sm">
+                        {usage.scoreTeam} - {usage.scoreOpp}
+                      </Badge>
+                      <span
+                        className={`font-mono text-xs font-bold ${
+                          usage.won ? "text-accent" : "text-primary"
+                        }`}
+                      >
+                        {usage.won ? t.comps.modalWon : t.comps.modalLost}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                      <span className="font-mono text-xs text-muted-fg flex-shrink-0">
+                        {t.comps.modalVs}
+                      </span>
+                      {usage.opponentLogo && (
+                        <img
+                          src={getTeamLogoUrl(usage.opponentLogo)}
+                          alt={usage.opponentName}
+                          className="w-4 h-4 object-contain flex-shrink-0"
+                        />
+                      )}
+                      <span className="font-display text-[13px] font-bold text-fg-dim uppercase truncate">
+                        {usage.opponentTag || usage.opponentName}
+                      </span>
+                    </div>
+
+                    <span className="flex items-center gap-1 font-mono text-xs text-sky-300 font-bold whitespace-nowrap flex-shrink-0">
+                      <MapPin className="w-3 h-3" />
+                      {usage.mapName}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="font-mono text-xs text-muted-fg">{t.comps.modalNoData}</p>
+            )}
+          </div>
+        </>
+      )}
+    </Modal>
+  );
+}

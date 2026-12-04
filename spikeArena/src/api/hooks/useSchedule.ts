@@ -102,8 +102,8 @@ export function useSchedule(params: UseScheduleParams = {}) {
     } else if (query.data !== undefined) {
       setSourceStatus("schedule", "live", {
         details: {
-          en: "Live matches and upcoming schedule from Supabase",
-          pt: "Partidas ao vivo e agenda oficial consultadas do Supabase",
+          en: "Live matches and official upcoming schedule",
+          pt: "Partidas ao vivo e agenda oficial atualizada",
         },
       });
     }

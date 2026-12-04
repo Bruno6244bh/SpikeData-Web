@@ -84,8 +84,8 @@ export function useMapsStats() {
     if (isLiveDb) {
       setSourceStatus("mapsStats", "live", {
         details: {
-          en: "Queried live map picks and bans from Supabase database",
-          pt: "Consultado em tempo real taxas de picks e bans do banco Supabase",
+          en: "Synced with live map pick and ban rates",
+          pt: "Sincronizado com taxas reais de picks e bans por mapa",
         },
       });
     } else if (isError) {

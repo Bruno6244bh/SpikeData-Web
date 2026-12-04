@@ -66,8 +66,8 @@ export function useApiTournaments(params?: {
     } else if (query.data !== undefined) {
       setSourceStatus("tournaments", "live", {
         details: {
-          en: `Loaded ${query.data.length} official tournaments from Supabase DB`,
-          pt: `Carregados ${query.data.length} torneios oficiais do banco Supabase`,
+          en: `Loaded ${query.data.length} official tournaments`,
+          pt: `Carregados ${query.data.length} torneios oficiais`,
         },
       });
     }
