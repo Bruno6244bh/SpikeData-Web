@@ -8,11 +8,11 @@ export interface VctChannelConfig {
 }
 
 export const VCT_CHANNELS_LIST: VctChannelConfig[] = [
-  { id: "valorantesports_cn", label: "China", region: "CN" },
-  { id: "valorant_pacific", label: "Pacific", region: "PAC" },
+  { id: "valorant_br", label: "Brasil", region: "BR" },
   { id: "valorant_americas", label: "Americas", region: "AME" },
   { id: "valorant_emea", label: "EMEA", region: "EMEA" },
-  { id: "valorant", label: "Valorant", region: "GLOBAL" },
+  { id: "valorant_pacific", label: "Pacific", region: "PAC" },
+  { id: "valorantesports_cn", label: "China", region: "CN" },
 ];
 
 export const VCT_TWITCH_CHANNELS = VCT_CHANNELS_LIST.map((c) => c.id);
