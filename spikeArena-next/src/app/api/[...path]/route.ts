@@ -13,7 +13,12 @@ function isDirectBrowserNavigation(request: NextRequest, path: string[]): boolea
   }
   const fetchMode = request.headers.get("sec-fetch-mode");
   const fetchDest = request.headers.get("sec-fetch-dest");
-  return fetchMode === "navigate" || fetchDest === "document";
+  const accept = request.headers.get("accept") || "";
+  return (
+    fetchMode === "navigate" ||
+    fetchDest === "document" ||
+    accept.includes("text/html")
+  );
 }
 
 async function handler(request: NextRequest, context: RouteContext) {
