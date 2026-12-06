@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Eye, RefreshCw, Trophy } from "lucide-react";
-import { useValoGridPool } from "@/api/hooks/useArena";
+import { useValoGridFullPool, useValoGridPool } from "@/api/hooks/useArena";
 import { useLanguage } from "@/context/LanguageContext";
 import type {
   CellState,
@@ -43,6 +43,8 @@ export default function ValoGridPage() {
   const { t, language } = useLanguage();
   const s = t.arena.subpages;
   const { data: pool, isLoading, isFetching, refetch } = useValoGridPool();
+  // O tabuleiro nasce do tier 1 (igual para todos no desafio diário); busca e validação usam tudo.
+  const full = useValoGridFullPool(pool);
   const prevFallbackRef = useRef<boolean | undefined>(undefined);
   const mode: GameMode = "DAILY";
   const [board, setBoard] = useState<GeneratedBoard | null>(null);
@@ -64,11 +66,11 @@ export default function ValoGridPage() {
 
   const orgMap = useMemo(() => {
     const map: Record<string, ValoGridOrganization> = {};
-    for (const org of pool?.orgs ?? []) {
+    for (const org of full.orgs) {
       map[org.id] = org;
     }
     return map;
-  }, [pool]);
+  }, [full.orgs]);
 
   const startBoard = useCallback(
     (nextMode: GameMode) => {
@@ -325,7 +327,7 @@ export default function ValoGridPage() {
           rowCat={board.rows[searchModalCell.row]}
           colCat={board.cols[searchModalCell.col]}
           cell={grid[searchModalCell.row][searchModalCell.col]}
-          allPlayers={pool.players}
+          allPlayers={full.players}
           orgMap={orgMap}
           validPlayers={
             board.validPlayersByCell[searchModalCell.row][searchModalCell.col]
