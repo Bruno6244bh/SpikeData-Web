@@ -48,11 +48,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://api.SEU-DOMINIO.com/api/:path*"
+      "destination": "https://spikedata-api-production.up.railway.app/api/:path*"
     },
     {
       "source": "/media/:path*",
-      "destination": "https://api.SEU-DOMINIO.com/media/:path*"
+      "destination": "https://spikedata-api-production.up.railway.app/media/:path*"
     },
     {
       "source": "/((?!assets/).*)",

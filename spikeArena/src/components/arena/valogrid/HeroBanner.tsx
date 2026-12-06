@@ -13,6 +13,8 @@ interface HeroBannerProps {
   gameOver: boolean;
   confirmFinish?: boolean;
   showBackButton?: boolean;
+  compact?: boolean;
+  footnote?: string;
   onFinishGame: () => void;
   onCancelConfirm?: () => void;
 }
@@ -24,6 +26,8 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   gameOver,
   confirmFinish = false,
   showBackButton = true,
+  compact = false,
+  footnote,
   onFinishGame,
   onCancelConfirm,
 }) => {
@@ -31,9 +35,17 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   const s = t.arena.subpages;
 
   return (
-    <Card variant="accent" className="hero-crimson-glow">
-      <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-        <div className="flex items-center gap-3.5">
+    <Card
+      variant="accent"
+      className={compact ? "border-0! bg-transparent!" : "hero-crimson-glow"}
+      style={compact ? { clipPath: "none" } : undefined}
+    >
+      <div
+        className={`flex items-center justify-between gap-3 px-4 ${
+          compact ? "flex-wrap px-0! py-1 sm:flex-nowrap" : "flex-wrap py-4 sm:px-6"
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-3">
           {showBackButton && (
             <Link
               to="/"
@@ -44,45 +56,49 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               <ArrowLeft className="h-4 w-4" />
             </Link>
           )}
-          <div className="clip-badge flex h-10 w-10 items-center justify-center border border-border-red bg-primary-dim">
+          <div
+            className={`clip-badge flex shrink-0 items-center justify-center border border-border-red bg-primary-dim ${
+              compact ? "h-8 w-8" : "h-10 w-10"
+            }`}
+          >
             <Crosshair className="h-5 w-5 text-primary" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2.5">
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold uppercase leading-none tracking-tight text-white">
+              <h1 className={`font-display font-extrabold uppercase leading-none tracking-tight text-white ${compact ? "text-xl" : "text-2xl sm:text-3xl"}`}>
                 VALO<span className="text-primary">GRID</span>
               </h1>
               <Badge variant="primary" size="sm">
                 SPIKEARENA
               </Badge>
             </div>
-            <p className="mt-1 font-mono text-xs uppercase tracking-[0.14em] text-muted-fg">
-              {s.vgSubtitle}
+            <p className="mt-1 truncate font-body text-[13px] font-medium text-fg-dim">
+              {compact && footnote ? footnote : s.vgSubtitle}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-6 tabular-nums">
+        <div className={`flex shrink-0 items-center tabular-nums ${compact ? "gap-4" : "gap-6"}`}>
           <div className="text-right">
-            <div className="font-display text-2xl font-extrabold leading-none text-white sm:text-3xl">
+            <div className={`font-display font-extrabold leading-none text-white ${compact ? "text-xl" : "text-2xl sm:text-3xl"}`}>
               {solvedCount}
               <span className="text-muted-fg">/9</span>
             </div>
-            <div className="mt-0.5 font-mono text-xs uppercase tracking-[0.14em] text-muted-fg">
+            <div className="mt-0.5 font-body text-[13px] font-medium uppercase tracking-[0.04em] text-muted-fg">
               {s.vgHits}
             </div>
           </div>
 
           <div className="text-right">
             <div
-              className={`font-display text-2xl font-extrabold leading-none sm:text-3xl ${
+              className={`font-display font-extrabold leading-none ${compact ? "text-xl" : "text-2xl sm:text-3xl"} ${
                 ammoRemaining <= 3 ? "text-primary" : "text-white"
               }`}
             >
               {ammoRemaining}
               <span className="text-muted-fg">/{maxAmmo}</span>
             </div>
-            <div className="mt-0.5 font-mono text-xs uppercase tracking-[0.14em] text-muted-fg">
+            <div className="mt-0.5 font-body text-[13px] font-medium uppercase tracking-[0.04em] text-muted-fg">
               {s.vgTries}
             </div>
           </div>

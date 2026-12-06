@@ -30,6 +30,8 @@ interface LeaderboardShellProps {
   emptyText: string;
   onRetry: () => void;
   className?: string;
+  /** Render only the body (and headerRight) so the list can live inside a tabbed card. */
+  embedded?: boolean;
   children: ReactNode;
 }
 
@@ -45,9 +47,37 @@ function LeaderboardShell({
   emptyText,
   onRetry,
   className = "",
+  embedded = false,
   children,
 }: LeaderboardShellProps) {
   const { t } = useLanguage();
+
+  if (embedded) {
+    return (
+      <div className={className}>
+        {headerRight && <div className="flex items-center justify-end px-3 pt-3">{headerRight}</div>}
+        {isLoading ? (
+          <div className="flex items-center justify-center p-6">
+            <SpikeLoader size="sm" />
+          </div>
+        ) : isError ? (
+          <div className="p-3">
+            <SpikeError
+              compact
+              tone="warn"
+              title={title}
+              description={t.common.sectionErrorTitle}
+              onRetry={onRetry}
+            />
+          </div>
+        ) : isEmpty ? (
+          <div className="p-6 text-center font-mono text-xs text-muted-fg">{emptyText}</div>
+        ) : (
+          <div className="divide-y divide-white/[0.05]">{children}</div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <section
@@ -170,7 +200,9 @@ function LeaderboardRow({
   );
 }
 
-export function CombinedHomeLeaderboard({ className = "" }: { className?: string }) {
+type EmbedProps = { className?: string; embedded?: boolean };
+
+export function CombinedHomeLeaderboard({ className = "", embedded = false }: EmbedProps) {
   const { t } = useLanguage();
   const { user } = useAuth();
   const r = t.arena.homeRankings;
@@ -190,6 +222,7 @@ export function CombinedHomeLeaderboard({ className = "" }: { className?: string
       emptyText={r.emptyCombined}
       onRetry={refetch}
       className={className}
+      embedded={embedded}
     >
       {entries.map((entry) => (
         <LeaderboardRow
@@ -208,7 +241,7 @@ export function CombinedHomeLeaderboard({ className = "" }: { className?: string
   );
 }
 
-export function PickemHomeLeaderboard({ className = "" }: { className?: string }) {
+export function PickemHomeLeaderboard({ className = "", embedded = false }: EmbedProps) {
   const { t } = useLanguage();
   const { user } = useAuth();
   const r = t.arena.homeRankings;
@@ -227,6 +260,7 @@ export function PickemHomeLeaderboard({ className = "" }: { className?: string }
       emptyText={r.emptyPickem}
       onRetry={() => void refetch()}
       className={className}
+      embedded={embedded}
     >
       {entries.map((entry) => (
         <LeaderboardRow
@@ -245,7 +279,7 @@ export function PickemHomeLeaderboard({ className = "" }: { className?: string }
   );
 }
 
-export function FantasyHomeLeaderboard({ className = "" }: { className?: string }) {
+export function FantasyHomeLeaderboard({ className = "", embedded = false }: EmbedProps) {
   const { t } = useLanguage();
   const { user } = useAuth();
   const r = t.arena.homeRankings;
@@ -265,6 +299,7 @@ export function FantasyHomeLeaderboard({ className = "" }: { className?: string 
       emptyText={r.emptyFantasy}
       onRetry={() => void refetch()}
       className={className}
+      embedded={embedded}
       headerRight={
         <div className="flex border border-border bg-background/60 p-0.5">
           {(["season", "week"] as const).map((sKey) => (

@@ -27,6 +27,7 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import AssetImage from "@/components/ui/AssetImage";
 import Button from "@/components/ui/Button";
+import { useRecordDailyOnFinish } from "@/api/hooks/useDailyResults";
 import { getAgentIconUrl, getPlayerPhotoUrl, getTeamLogoUrl } from "@/lib/assets";
 import type {
   GuessCandidate,
@@ -118,6 +119,7 @@ function GuessCareerBoard({
   const finished = won || results.length >= challenge.maxTries;
   const answer = results.find((r) => r.revealedAnswer)?.revealedAnswer;
   const earnedPoints = results.find((r) => r.correct)?.pointsAwarded ?? 0;
+  useRecordDailyOnFinish("guess-career", finished, { score: earnedPoints, won });
   const currentPotentialPoints = finished
     ? earnedPoints
     : (POINTS_BY_ATTEMPT[results.length] ?? 25);

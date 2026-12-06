@@ -23,6 +23,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import AssetImage from "@/components/ui/AssetImage";
 import Button from "@/components/ui/Button";
 import SpikeLoader from "@/components/ui/SpikeLoader";
+import { useRecordDailyOnFinish } from "@/api/hooks/useDailyResults";
 import type {
   GuessAttribute,
   GuessAttributeStatus,
@@ -117,6 +118,10 @@ function GuessBoard({
 
   const won = results.some((r) => r.correct);
   const finished = won || results.length >= challenge.maxTries;
+  useRecordDailyOnFinish(game === "player" ? "guess-player" : "guess-org", finished, {
+    score: won ? results.length : null,
+    won,
+  });
   const answer = results.find((r) => r.revealedAnswer)?.revealedAnswer;
 
   const filteredCandidates = useMemo(() => {

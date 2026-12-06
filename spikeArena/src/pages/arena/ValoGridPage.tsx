@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Eye, RefreshCw, Trophy } from "lucide-react";
 import { useValoGridFullPool, useValoGridPool } from "@/api/hooks/useArena";
+import { useRecordDailyOnFinish } from "@/api/hooks/useDailyResults";
 import { useLanguage } from "@/context/LanguageContext";
 import type {
   CellState,
@@ -121,6 +122,8 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
     [grid]
   );
 
+  useRecordDailyOnFinish("valogrid", gameOver, { score: solvedCount, won: solvedCount === 9 });
+
   const completedBingos = useMemo(
     () => (grid.length === 3 ? getCompletedBingos(grid) : []),
     [grid]
@@ -232,7 +235,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
   };
 
   return (
-    <div className="space-y-6 fade-in">
+    <div className={`fade-in ${embedded ? "space-y-2" : "space-y-6"}`}>
       <HeroBanner
         solvedCount={solvedCount}
         ammoRemaining={ammoRemaining}
@@ -240,6 +243,12 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         gameOver={gameOver}
         confirmFinish={confirmAction === "finish"}
         showBackButton={!embedded}
+        compact={embedded}
+        footnote={`${
+          language === "pt" ? "Diário · reinicia 00:00 BRT" : "Daily · resets 00:00 BRT"
+        }${
+          pool.isFallback ? (language === "pt" ? " · demo offline" : " · offline demo") : ""
+        }`}
         onFinishGame={requestFinishGame}
         onCancelConfirm={() => setConfirmAction(null)}
       />
@@ -247,16 +256,19 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
       <RulesDisclosure
         title={s.howToPlayTitle}
         rules={[s.vgRule1, s.vgRule2, s.vgRule3]}
+        flat={embedded}
       />
 
-      {pool.isFallback && (
+      {pool.isFallback && !embedded && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 border border-warn/40 bg-warn/10 px-4 py-2.5 font-mono text-xs text-fg clip-badge"
+          className={`flex items-center justify-between gap-3 border border-warn/40 bg-warn/10 font-mono text-xs text-fg clip-badge ${
+            embedded ? "flex-nowrap px-3 py-1.5" : "flex-wrap px-4 py-2.5"
+          }`}
         >
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 text-warn" />
-            <span>
+            <span className={embedded ? "truncate" : undefined}>
               {language === "en"
                 ? `Offline demo pool active (${pool.totalPlayers} players). Live database unavailable.`
                 : `Modo demonstração offline (${pool.totalPlayers} jogadores). Base de dados da API indisponível no momento.`}
@@ -274,7 +286,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={`${embedded ? "hidden" : "flex"} flex-wrap items-center justify-between gap-3`}>
         <div className="inline-flex items-center gap-2 border border-primary/40 bg-primary/15 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-primary">
           <span>{s.vgModeDaily}</span>
           <span className="text-muted-fg">·</span>
@@ -320,6 +332,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         completedBingos={completedBingos}
         gameOver={gameOver}
         onSelectCell={(row, col) => setSearchModalCell({ row, col })}
+        compact={embedded}
       />
 
       {searchModalCell && (
