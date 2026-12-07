@@ -1,4 +1,4 @@
-# SpikeData Web
+# SpikeData Web (SpikeData / SpikeArena)
 
 Frontend web do ecossistema **SpikeData** — plataforma de análise estatística competitiva de **VALORANT** (VCT, Masters, Champions), com agenda de partidas, rankings de jogadores, composições, mapas, patch notes e minigames interativos (**Arena**).
 
