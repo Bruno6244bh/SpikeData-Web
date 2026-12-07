@@ -64,7 +64,10 @@ export function areCategoriesCompatible(
 /** Map que calcula o valor na primeira consulta e o reaproveita depois. */
 class LazyMap<K, V> {
   private readonly values = new Map<K, V>();
-  constructor(private readonly compute: (key: K) => V) {}
+  private readonly compute: (key: K) => V;
+  constructor(compute: (key: K) => V) {
+    this.compute = compute;
+  }
   get(key: K): V {
     if (this.values.has(key)) return this.values.get(key) as V;
     const value = this.compute(key);
