@@ -27,7 +27,8 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import AssetImage from "@/components/ui/AssetImage";
 import Button from "@/components/ui/Button";
-import { useRecordDailyOnFinish } from "@/api/hooks/useDailyResults";
+import { useArchiveDate, useRecordDailyOnFinish } from "@/api/hooks/useDailyResults";
+import DailyArchive, { ArchiveNotice } from "@/components/arena/DailyArchive";
 import { getAgentIconUrl, getPlayerPhotoUrl, getTeamLogoUrl } from "@/lib/assets";
 import type {
   GuessCandidate,
@@ -55,7 +56,8 @@ function isYesterday(prevDate: string | null, todayDate: string): boolean {
 export default function GuessCareerPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useLanguage();
   const s = t.arena.subpages;
-  const { data: challenge, isLoading, isError, refetch } = useGuessCareerDaily();
+  const archiveDate = useArchiveDate(embedded);
+  const { data: challenge, isLoading, isError, refetch } = useGuessCareerDaily(archiveDate);
 
   if (isLoading) {
     return <SpikeLoader label={s.loadingDaily} className="py-16" />;
@@ -87,6 +89,7 @@ export default function GuessCareerPage({ embedded = false }: { embedded?: boole
       key={challenge.challengeId}
       challenge={challenge}
       embedded={embedded}
+      archiveDate={archiveDate}
       onReload={() => refetch()}
     />
   );
@@ -96,8 +99,10 @@ function GuessCareerBoard({
   challenge,
   embedded,
   onReload,
+  archiveDate,
 }: {
   challenge: ResilientGuessCareerDaily;
+  archiveDate: string | null;
   embedded: boolean;
   onReload: () => void;
 }) {
@@ -119,7 +124,11 @@ function GuessCareerBoard({
   const finished = won || results.length >= challenge.maxTries;
   const answer = results.find((r) => r.revealedAnswer)?.revealedAnswer;
   const earnedPoints = results.find((r) => r.correct)?.pointsAwarded ?? 0;
-  useRecordDailyOnFinish("guess-career", finished, { score: earnedPoints, won });
+  useRecordDailyOnFinish("guess-career", finished, {
+    date: challenge.date,
+    score: earnedPoints,
+    won,
+  });
   const currentPotentialPoints = finished
     ? earnedPoints
     : (POINTS_BY_ATTEMPT[results.length] ?? 25);
@@ -205,8 +214,11 @@ function GuessCareerBoard({
         };
       }
 
-      saveCareerStorage(nextState);
-      setStorage(nextState);
+      // A past day must not overwrite today's saved game or add to the totals.
+      if (!archiveDate) {
+        saveCareerStorage(nextState);
+        setStorage(nextState);
+      }
     } catch (error) {
       setQuery(typed);
       const status = (error as { response?: { status?: number } }).response?.status;
@@ -232,6 +244,8 @@ function GuessCareerBoard({
           </Button>
         </div>
       )}
+
+      {archiveDate && <ArchiveNotice game="guess-career" date={archiveDate} />}
 
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
@@ -270,6 +284,7 @@ function GuessCareerBoard({
             {s.guessCareerTotalScore}:{" "}
             <span className="text-accent font-bold tabular-nums">{storage.totalPoints}</span>
           </div>
+          {!embedded && <DailyArchive game="guess-career" selected={archiveDate} />}
         </div>
       </div>
 

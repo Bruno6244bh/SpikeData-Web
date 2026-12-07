@@ -14,6 +14,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { useDailyProgress } from "@/api/hooks/useDailyResults";
 import SpikeLoader from "@/components/ui/SpikeLoader";
+import DailyArchive from "@/components/arena/DailyArchive";
 
 const ValoGridPage = lazy(() => import("@/pages/arena/ValoGridPage"));
 const GuessPlayerPage = lazy(() => import("@/pages/arena/GuessPlayerPage"));
@@ -88,6 +89,7 @@ export default function HomeFeaturedGame({ className = "" }: { className?: strin
           {featuredDone ? <CheckCircle2 className="w-3 h-3" /> : <Sparkles className="w-3 h-3" />}
           {d.badge}
         </span>
+        <DailyArchive game={active.id} />
       </div>
 
       {/* Main Content */}

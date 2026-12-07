@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Eye, RefreshCw, Trophy } from "lucide-react";
 import { useValoGridFullPool, useValoGridPool } from "@/api/hooks/useArena";
-import { useRecordDailyOnFinish } from "@/api/hooks/useDailyResults";
+import { useArchiveDate, useRecordDailyOnFinish } from "@/api/hooks/useDailyResults";
+import DailyArchive, { ArchiveNotice } from "@/components/arena/DailyArchive";
+import { todayBrt } from "@/lib/daily";
 import { useLanguage } from "@/context/LanguageContext";
 import type {
   CellState,
@@ -41,6 +43,14 @@ function createEmptyGrid(board: GeneratedBoard): CellState[][] {
 }
 
 export default function ValoGridPage({ embedded = false }: { embedded?: boolean }) {
+  const archiveDate = useArchiveDate(embedded);
+  // Keyed by day so switching challenges starts a clean board.
+  return <ValoGridDay key={archiveDate ?? "today"} embedded={embedded} archiveDate={archiveDate} />;
+}
+
+function ValoGridDay({ embedded, archiveDate }: { embedded: boolean; archiveDate: string | null }) {
+  // Fixed when the board opens, so a game that crosses midnight keeps its own day.
+  const [day] = useState(() => archiveDate ?? todayBrt());
   const { t, language } = useLanguage();
   const s = t.arena.subpages;
   const { data: pool, isLoading, isFetching, refetch } = useValoGridPool();
@@ -78,6 +88,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
       if (!pool) return;
       const nextBoard = generateTacticalGrid({
         mode: nextMode,
+        seed: `DAILY-${day}`,
         players: pool.players,
         orgs: pool.orgs,
         language,
@@ -89,7 +100,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
       setSearchModalCell(null);
       setShowAllAnswers(false);
     },
-    [pool, language]
+    [pool, language, day]
   );
 
   useEffect(() => {
@@ -122,7 +133,11 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
     [grid]
   );
 
-  useRecordDailyOnFinish("valogrid", gameOver, { score: solvedCount, won: solvedCount === 9 });
+  useRecordDailyOnFinish("valogrid", gameOver, {
+    date: day,
+    score: solvedCount,
+    won: solvedCount === 9,
+  });
 
   const completedBingos = useMemo(
     () => (grid.length === 3 ? getCompletedBingos(grid) : []),
@@ -236,6 +251,8 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
 
   return (
     <div className={`fade-in ${embedded ? "space-y-2" : "space-y-6"}`}>
+      {archiveDate && <ArchiveNotice game="valogrid" date={archiveDate} />}
+
       <HeroBanner
         solvedCount={solvedCount}
         ammoRemaining={ammoRemaining}
@@ -294,6 +311,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
             {language === "pt" ? "Reinicia 00:00 BRT" : "Resets 00:00 BRT"}
           </span>
         </div>
+        <DailyArchive game="valogrid" selected={archiveDate} />
       </div>
 
       {gameOver && (

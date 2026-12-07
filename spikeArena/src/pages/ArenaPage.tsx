@@ -14,7 +14,7 @@ export default function ArenaPage() {
     queryClient.prefetchQuery(valoGridPoolQuery);
     queryClient.prefetchQuery(guessDailyQuery("player"));
     queryClient.prefetchQuery(guessDailyQuery("org"));
-    queryClient.prefetchQuery(guessCareerDailyQuery);
+    queryClient.prefetchQuery(guessCareerDailyQuery());
   }, [queryClient]);
 
   return (

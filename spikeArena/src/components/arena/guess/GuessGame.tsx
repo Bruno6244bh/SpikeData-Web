@@ -23,7 +23,8 @@ import { useLanguage } from "@/context/LanguageContext";
 import AssetImage from "@/components/ui/AssetImage";
 import Button from "@/components/ui/Button";
 import SpikeLoader from "@/components/ui/SpikeLoader";
-import { useRecordDailyOnFinish } from "@/api/hooks/useDailyResults";
+import { useArchiveDate, useRecordDailyOnFinish } from "@/api/hooks/useDailyResults";
+import DailyArchive, { ArchiveNotice } from "@/components/arena/DailyArchive";
 import type {
   GuessAttribute,
   GuessAttributeStatus,
@@ -60,7 +61,8 @@ export interface GuessGameProps {
 export default function GuessGame(props: GuessGameProps) {
   const { t } = useLanguage();
   const s = t.arena.subpages;
-  const { data: challenge, isLoading, isError, refetch } = useGuessDaily(props.game);
+  const archiveDate = useArchiveDate(props.embedded);
+  const { data: challenge, isLoading, isError, refetch } = useGuessDaily(props.game, archiveDate);
 
   if (isLoading) {
     return <SpikeLoader label={s.loadingDaily} className="py-16" />;
@@ -92,6 +94,7 @@ export default function GuessGame(props: GuessGameProps) {
     <GuessBoard
       key={`${props.game}:${challenge.challengeId}`}
       {...props}
+      archiveDate={archiveDate}
       challenge={challenge}
       onReload={() => refetch()}
     />
@@ -106,7 +109,12 @@ function GuessBoard({
   embedded = false,
   challenge,
   onReload,
-}: GuessGameProps & { challenge: ResilientGuessDaily; onReload: () => void }) {
+  archiveDate,
+}: GuessGameProps & {
+  challenge: ResilientGuessDaily;
+  onReload: () => void;
+  archiveDate: string | null;
+}) {
   const { t } = useLanguage();
   const s = t.arena.subpages;
   const submitGuess = useSubmitGuess(game);
@@ -118,7 +126,9 @@ function GuessBoard({
 
   const won = results.some((r) => r.correct);
   const finished = won || results.length >= challenge.maxTries;
-  useRecordDailyOnFinish(game === "player" ? "guess-player" : "guess-org", finished, {
+  const dailyId = game === "player" ? "guess-player" : "guess-org";
+  useRecordDailyOnFinish(dailyId, finished, {
+    date: challenge.date,
     score: won ? results.length : null,
     won,
   });
@@ -192,6 +202,8 @@ function GuessBoard({
         </div>
       )}
 
+      {archiveDate && <ArchiveNotice game={dailyId} date={archiveDate} />}
+
       <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-3">
           {!embedded && (
@@ -212,11 +224,14 @@ function GuessBoard({
             </h1>
           </div>
         </div>
-        <div className="text-right font-mono text-xs text-muted-fg">
-          {s.triesLabel}:{" "}
-          <span className="text-white font-bold">
-            {results.length}/{challenge.maxTries}
+        <div className="flex items-center gap-3 font-mono text-xs text-muted-fg">
+          <span>
+            {s.triesLabel}:{" "}
+            <span className="text-white font-bold">
+              {results.length}/{challenge.maxTries}
+            </span>
           </span>
+          {!embedded && <DailyArchive game={dailyId} selected={archiveDate} />}
         </div>
       </div>
 
