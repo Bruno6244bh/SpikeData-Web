@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, Search, UserCheck, Users, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, UserCheck, Users, X } from "lucide-react";
 import type {
   CellState,
   LegendCategory,
@@ -10,6 +10,8 @@ import { useLanguage } from "@/context/LanguageContext";
 import { normalizeText } from "./bingo";
 import Modal from "@/components/ui/Modal";
 import Badge from "@/components/ui/Badge";
+import EntityThumb from "@/components/ui/EntityThumb";
+import SearchCombobox from "@/components/ui/SearchCombobox";
 
 interface PlayerSearchModalProps {
   isOpen: boolean;
@@ -44,7 +46,6 @@ export const PlayerSearchModal: React.FC<PlayerSearchModalProps> = ({
   const { t } = useLanguage();
   const s = t.arena.subpages;
   const [query, setQuery] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
   const [feedback, setFeedback] = useState<{
     type: "error" | "success";
     message: string;
@@ -54,7 +55,6 @@ export const PlayerSearchModal: React.FC<PlayerSearchModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setQuery("");
-      setActiveIndex(0);
       setFeedback(null);
       const timer = window.setTimeout(() => inputRef.current?.focus(), 40);
       return () => window.clearTimeout(timer);
@@ -179,6 +179,12 @@ export const PlayerSearchModal: React.FC<PlayerSearchModalProps> = ({
             <div className="mb-4 flex items-center justify-between border border-accent/40 bg-accent-dim p-3 clip-badge">
               <div className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-5 w-5 text-accent" />
+                <EntityThumb
+                  kind="player"
+                  src={cell.guessedPlayer.photoUrl}
+                  name={cell.guessedPlayer.handle}
+                  className="w-10 h-10"
+                />
                 <div>
                   <div className="font-display text-lg font-extrabold uppercase text-white">
                     {cell.guessedPlayer.handle}
@@ -205,17 +211,20 @@ export const PlayerSearchModal: React.FC<PlayerSearchModalProps> = ({
               return (
                 <div
                   key={p.id}
-                  className={`clip-badge border px-2.5 py-2 ${
+                  className={`clip-badge flex items-center gap-2 border px-2 py-1.5 ${
                     picked
                       ? "border-accent bg-accent-dim"
                       : "border-border bg-card-alt"
                   }`}
                 >
-                  <div className="font-display text-sm font-bold uppercase text-white">
-                    {p.handle}
-                  </div>
-                  <div className="truncate font-mono text-xs text-muted-fg">
-                    {p.orgs.map((o) => orgMap[o]?.shortName ?? o).join(" · ")}
+                  <EntityThumb kind="player" src={p.photoUrl} name={p.handle} />
+                  <div className="min-w-0">
+                    <div className="truncate font-display text-sm font-bold uppercase text-white">
+                      {p.handle}
+                    </div>
+                    <div className="truncate font-mono text-xs text-muted-fg">
+                      {p.orgs.map((o) => orgMap[o]?.shortName ?? o).join(" · ")}
+                    </div>
                   </div>
                 </div>
               );
@@ -224,117 +233,57 @@ export const PlayerSearchModal: React.FC<PlayerSearchModalProps> = ({
         </div>
       ) : (
         <div className="p-5">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-fg" />
-            <input
-              ref={inputRef}
-              data-autofocus
-              type="text"
-              role="combobox"
-              aria-expanded={searchResults.length > 0}
-              aria-controls="valogrid-search-listbox"
-              aria-activedescendant={
-                searchResults[activeIndex] ? `valogrid-opt-${searchResults[activeIndex].id}` : undefined
-              }
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setActiveIndex(0);
-                if (feedback) setFeedback(null);
-              }}
-              onKeyDown={(e) => {
-                if (searchResults.length === 0) return;
-                if (e.key === "ArrowDown") {
-                  e.preventDefault();
-                  setActiveIndex((prev) => (prev + 1) % searchResults.length);
-                } else if (e.key === "ArrowUp") {
-                  e.preventDefault();
-                  setActiveIndex((prev) => (prev - 1 + searchResults.length) % searchResults.length);
-                } else if (e.key === "Enter") {
-                  e.preventDefault();
-                  const selected = searchResults[activeIndex];
-                  if (selected && !usedPlayerIds.has(selected.id)) {
-                    handleSelect(selected);
-                  }
-                }
-              }}
-              placeholder={s.vgSearchPlaceholder}
-              className="w-full border border-border bg-background py-2.5 pl-10 pr-4 font-mono text-xs text-white placeholder-muted-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
-            />
-          </div>
-
-          {feedback && (
-            <div
-              role="alert"
-              className={`mt-3 flex items-center gap-2 border px-3 py-2 font-mono text-xs clip-badge ${
-                feedback.type === "error"
-                  ? "border-border-red bg-primary-dim text-fg"
-                  : "border-accent/50 bg-accent-dim text-accent"
-              }`}
-            >
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-primary" />
-              <span>{feedback.message}</span>
-            </div>
-          )}
-
-          <div
-            id="valogrid-search-listbox"
-            role="listbox"
-            className="mt-3 max-h-[290px] overflow-y-auto border border-border bg-background divide-y divide-border"
-          >
-            {searchResults.length === 0 ? (
-              <div className="p-6 text-center font-mono text-xs text-muted-fg">
-                {s.vgNoPlayerMatch.replace("{query}", query)}
-              </div>
-            ) : (
-              searchResults.map((p, idx) => {
-                const alreadyUsed = usedPlayerIds.has(p.id);
-                const isActive = idx === activeIndex;
-                return (
-                  <button
-                    key={p.id}
-                    id={`valogrid-opt-${p.id}`}
-                    role="option"
-                    aria-selected={isActive}
-                    type="button"
-                    disabled={alreadyUsed}
-                    onMouseEnter={() => setActiveIndex(idx)}
-                    onClick={() => handleSelect(p)}
-                    className={`w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-colors ${
-                      alreadyUsed
-                        ? "opacity-45 cursor-not-allowed bg-card"
-                        : isActive
-                          ? "bg-card-alt border-l-2 border-l-primary cursor-pointer"
-                          : "hover:bg-card-alt cursor-pointer"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-display text-base font-bold uppercase tracking-wide text-white">
-                          {p.handle}
-                        </span>
-                        <Badge variant="neutral" size="sm">
-                          {p.countryCode}
-                        </Badge>
-                        {alreadyUsed && (
-                          <span className="font-mono text-xs text-warn">
-                            {s.vgAlreadyUsedBadge}
-                          </span>
-                        )}
-                      </div>
-                      <div className="truncate font-mono text-xs text-muted-fg">
-                        {p.realName}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                      <UserCheck className="h-4 w-4 text-primary opacity-75" />
-                    </div>
-                  </button>
-                );
-              })
+          <SearchCombobox
+            query={query}
+            onQueryChange={(value) => {
+              setQuery(value);
+              if (feedback) setFeedback(null);
+            }}
+            options={searchResults}
+            getKey={(p) => p.id}
+            onSelect={handleSelect}
+            isOptionDisabled={(p) => usedPlayerIds.has(p.id)}
+            open
+            inputRef={inputRef}
+            autoFocusTarget
+            placeholder={s.vgSearchPlaceholder}
+            emptyText={s.vgNoPlayerMatch.replace("{query}", query)}
+            listClassName="max-h-[290px]"
+            renderOption={(p) => (
+              <>
+                <EntityThumb kind="player" src={p.photoUrl} name={p.handle} className="w-10 h-10" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-display text-base font-bold uppercase tracking-wide text-white">
+                      {p.handle}
+                    </span>
+                    <Badge variant="neutral" size="sm">
+                      {p.countryCode}
+                    </Badge>
+                    {usedPlayerIds.has(p.id) && (
+                      <span className="font-mono text-xs text-warn">{s.vgAlreadyUsedBadge}</span>
+                    )}
+                  </div>
+                  <div className="truncate font-mono text-xs text-muted-fg">{p.realName}</div>
+                </div>
+                <UserCheck className="h-4 w-4 shrink-0 text-primary opacity-75" />
+              </>
             )}
-          </div>
+          >
+            {feedback && (
+              <div
+                role="alert"
+                className={`flex items-center gap-2 border px-3 py-2 font-mono text-xs clip-badge ${
+                  feedback.type === "error"
+                    ? "border-border-red bg-primary-dim text-fg"
+                    : "border-accent/50 bg-accent-dim text-accent"
+                }`}
+              >
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-primary" />
+                <span>{feedback.message}</span>
+              </div>
+            )}
+          </SearchCombobox>
         </div>
       )}
     </Modal>

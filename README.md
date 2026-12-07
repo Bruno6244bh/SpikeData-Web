@@ -55,6 +55,9 @@ Para detalhes completos de arquitetura, rotas, hooks e componentes, consulte [`D
 
 ## Changelog
 
+### v2.03 — 2026-12-06
+- **SpikeArena — Fotos e logos nas buscas**: os dropdowns de `Guess Player`, `Guess Org`, `Guess Career` e `ValoGrid` mostram a foto do jogador ou o logo da organização (os palpites já feitos também). Novos componentes `EntityThumb` e `SearchCombobox` (busca única com navegação por teclado) e `CandidateSearch` (filtro dos jogos de adivinhação). As imagens dos jogos *Guess* dependem do campo `imageUrl` da API; sem ele aparecem silhueta/iniciais.
+
 ### v2.02 — 2026-12-03
 - **SpikeArena — Destaque Central + Stream PiP + Footer limpo**:
   - Coluna central da Home (`HomeFeaturedGame`) passa a exibir o **Jogo do Dia** em rotação diária automática entre os 6 modos (`ValoGrid`, `Guess Player`, `Guess Org` e `Guess Career` jogáveis direto na Home; `Fantasy` e `Pick'em` com prévia e botão de gerenciamento).

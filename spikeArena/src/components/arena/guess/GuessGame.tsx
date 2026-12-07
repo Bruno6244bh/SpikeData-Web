@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -8,7 +8,6 @@ import {
   Check,
   CheckCircle2,
   RefreshCw,
-  Search,
   WifiOff,
   X,
   XCircle,
@@ -21,6 +20,9 @@ import {
 } from "@/api/hooks/useGuess";
 import { useLanguage } from "@/context/LanguageContext";
 import AssetImage from "@/components/ui/AssetImage";
+import EntityThumb from "@/components/ui/EntityThumb";
+import PlayerDossier from "@/components/arena/guess/PlayerDossier";
+import CandidateSearch from "@/components/arena/guess/CandidateSearch";
 import Button from "@/components/ui/Button";
 import SpikeLoader from "@/components/ui/SpikeLoader";
 import { useArchiveDate, useRecordDailyOnFinish } from "@/api/hooks/useDailyResults";
@@ -120,7 +122,6 @@ function GuessBoard({
   const submitGuess = useSubmitGuess(game);
 
   const [query, setQuery] = useState("");
-  const [selectedIdx, setSelectedIdx] = useState(0);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [results, setResults] = useState<GuessResultResponse[]>([]);
 
@@ -133,22 +134,9 @@ function GuessBoard({
     won,
   });
   const answer = results.find((r) => r.revealedAnswer)?.revealedAnswer;
-
-  const filteredCandidates = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    const triedIds = new Set(results.map((r) => r.guess.id));
-    // Names that start with the query come first.
-    const rank = (c: GuessCandidate) => (c.name.toLowerCase().startsWith(q) ? 0 : 1);
-    return challenge.candidates
-      .filter(
-        (c) =>
-          !triedIds.has(c.id) &&
-          (c.name.toLowerCase().includes(q) || c.detail?.toLowerCase().includes(q))
-      )
-      .sort((a, b) => rank(a) - rank(b))
-      .slice(0, 15);
-  }, [challenge, results, query]);
+  // The player game sends teams and titles, shown in a richer card instead of the plain banner.
+  const dossier =
+    finished && (answer?.teams?.length || answer?.titles?.length) ? answer : null;
 
   const handlePick = async (candidate: GuessCandidate) => {
     if (finished || submitGuess.isPending) return;
@@ -156,7 +144,6 @@ function GuessBoard({
     // Clear the search right away; the pending row below takes its place.
     const typed = query;
     setQuery("");
-    setSelectedIdx(0);
     try {
       const res = await submitGuess.mutateAsync({
         challengeId: challenge.challengeId,
@@ -179,6 +166,8 @@ function GuessBoard({
   const pending = submitGuess.isPending
     ? challenge.candidates.find((c) => c.id === submitGuess.variables.guessId)
     : undefined;
+  const kind = game === "player" ? "player" : "team";
+  const pictureOf = (id: number) => challenge.candidates.find((c) => c.id === id)?.imageUrl;
   const tileCount = results[0]?.guess.attributes.length ?? (game === "player" ? 7 : 5);
 
   const formatValue = ({ key, value }: GuessAttribute) => {
@@ -235,7 +224,17 @@ function GuessBoard({
         </div>
       </div>
 
-      {finished && (
+      {dossier && (
+        <PlayerDossier
+          answer={dossier}
+          won={won}
+          tries={results.length}
+          lostText={copy.lost}
+          imageSrc={dossier.imageUrl ? imageUrl(dossier.imageUrl) : null}
+        />
+      )}
+
+      {finished && !dossier && (
         <div
           role="status"
           className={`clip-card flex items-center gap-4 border p-4 text-sm text-white ${
@@ -280,62 +279,17 @@ function GuessBoard({
             </div>
           )}
 
-          <div className="relative">
-            <Search className="w-4 h-4 text-muted-fg absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              aria-label={copy.search}
-              autoComplete="off"
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setSelectedIdx(0);
-              }}
-              onKeyDown={(e) => {
-                const total = filteredCandidates.length;
-                if (e.key === "Escape") {
-                  setQuery("");
-                } else if (total === 0) {
-                  return;
-                } else if (e.key === "ArrowDown") {
-                  e.preventDefault();
-                  setSelectedIdx((prev) => (prev + 1) % total);
-                } else if (e.key === "ArrowUp") {
-                  e.preventDefault();
-                  setSelectedIdx((prev) => (prev - 1 + total) % total);
-                } else if (e.key === "Enter") {
-                  e.preventDefault();
-                  handlePick(filteredCandidates[selectedIdx] ?? filteredCandidates[0]);
-                }
-              }}
-              placeholder={copy.search}
-              className="w-full border border-border bg-card py-3 pl-10 pr-4 font-mono text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
-            />
-          </div>
-
-          {query.trim() !== "" && (
-            <div className="max-h-56 overflow-y-auto divide-y divide-border/60 border border-border bg-background/60">
-              {filteredCandidates.length === 0 && (
-                <div className="px-3.5 py-2 font-mono text-xs text-muted-fg">{s.guessNoResults}</div>
-              )}
-              {filteredCandidates.map((cand, idx) => (
-                <button
-                  key={cand.id}
-                  type="button"
-                  disabled={submitGuess.isPending}
-                  onClick={() => handlePick(cand)}
-                  className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                    idx === selectedIdx ? "bg-primary/15 text-white" : "hover:bg-white/[0.04]"
-                  }`}
-                >
-                  <span className="font-display text-sm font-bold text-white uppercase">
-                    {cand.name}
-                  </span>
-                  <span className="font-mono text-xs text-muted-fg">{cand.detail ?? ""}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          <CandidateSearch
+            kind={kind}
+            candidates={challenge.candidates}
+            excludeIds={results.map((r) => r.guess.id)}
+            query={query}
+            onQueryChange={setQuery}
+            onPick={handlePick}
+            busy={submitGuess.isPending}
+            placeholder={copy.search}
+            emptyText={s.guessNoResults}
+          />
 
           <div className="text-center font-mono text-xs text-muted-fg">
             {s.guessRemaining.replace("{n}", String(challenge.maxTries - results.length))}
@@ -346,6 +300,7 @@ function GuessBoard({
       {pending && (
         <div className="space-y-2.5 border-b border-border pb-4" aria-busy="true">
           <div className="flex flex-wrap items-center gap-2.5">
+            <EntityThumb kind={kind} src={pending.imageUrl} name={pending.name} />
             <span className="font-display text-lg font-black text-white uppercase">{pending.name}</span>
             <span className="font-mono text-xs text-muted-fg">{pending.detail ?? ""}</span>
           </div>
@@ -366,6 +321,7 @@ function GuessBoard({
             {[...results].reverse().map(({ guess }) => (
               <li key={guess.id} className="space-y-2.5 border-b border-border pb-4">
                 <div className="flex flex-wrap items-center gap-2.5">
+                  <EntityThumb kind={kind} src={pictureOf(guess.id)} name={guess.name} />
                   <span className="font-display text-lg font-black text-white uppercase">
                     {guess.name}
                   </span>

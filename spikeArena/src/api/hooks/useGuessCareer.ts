@@ -62,6 +62,7 @@ function buildOfflineChallenge(): ResilientGuessCareerDaily {
       id: idx + 1,
       name: p.handle,
       detail: p.realName,
+      imageUrl: p.photoUrl,
     })),
   };
 }

@@ -49,7 +49,7 @@ describe("GuessCareerPage archive", () => {
       </Wrapper>
     );
 
-    const input = await screen.findByRole("textbox");
+    const input = await screen.findByRole("combobox");
     fireEvent.change(input, { target: { value: "alf" } });
     fireEvent.keyDown(input, { key: "Enter" });
 

@@ -72,6 +72,8 @@ Dentro de cada pasta (`spikeArena/` e `spikeData/`), a estrutura interna segue:
 
 ## 4. Histórico de Atualizações Técnicas
 
+- **2026-12-06 — Buscas da Arena (`spikeArena`)**: `components/ui/SearchCombobox.tsx` é a busca compartilhada (input + lista `listbox`, setas/Enter/Esc) usada pelo `CandidateSearch` (jogos *Guess*) e pelo `PlayerSearchModal` (ValoGrid). `components/ui/EntityThumb.tsx` resolve foto de jogador (silhueta como fallback) ou logo de time (iniciais como fallback). `GuessCandidate.imageUrl` é opcional.
+
 - **v2.02 (2026-12-03)**: Coluna central do `spikeArena` convertida para `HomeFeaturedGame.tsx` (rotação diária dos 6 mini games), `TwitchPlayer.tsx` (`compactPip`) movido para a base da coluna esquerda com expansão PiP no hover, e contadores globais removidos do `Footer.tsx` no `spikeArena`.
 - **v2.01 (2026-12-03)**: Home do `spikeArena` reorganizada em 3 colunas (`OverviewPage.tsx`): `CombinedHomeLeaderboard` à esquerda (`useCombinedLeaderboard.ts`), `TwitchPlayer` no centro e `PickemHomeLeaderboard` + `FantasyHomeLeaderboard` divididos 50%/50% à direita (`HomeLeaderboards.tsx`).
 - **v2.00 (2026-12-03)**: Separação em workspaces independentes (`spikeArena/` principal na porta 3000 e `spikeData/` paralelo na porta 3001). `spikeArena` expõe apenas `/` e os 6 mini games (`/fantasy`, `/pickem`, `/valogrid`, `/guess-player`, `/guess-org`, `/guess-career`) diretamente na `Navbar`.
