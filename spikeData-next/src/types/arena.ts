@@ -56,6 +56,8 @@ export interface ValoGridPoolResponse {
   totalPlayers: number;
   totalOrgs: number;
   isFallback?: boolean;
+  /** true quando a resposta já traz todos os jogadores (API sem as rotas core/rest). */
+  isComplete?: boolean;
 }
 
 export type CategoryFamily =

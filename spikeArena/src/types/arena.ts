@@ -56,6 +56,8 @@ export interface ValoGridPoolResponse {
   totalPlayers: number;
   totalOrgs: number;
   isFallback?: boolean;
+  /** true quando a resposta já traz todos os jogadores (API sem as rotas core/rest). */
+  isComplete?: boolean;
 }
 
 export type CategoryFamily =
@@ -127,6 +129,8 @@ export interface GuessCandidate {
   name: string;
   /** Secondary search text: a player's real name or an org's tag. */
   detail?: string | null;
+  /** Player photo or team logo. Absent on an API that predates it. */
+  imageUrl?: string | null;
 }
 
 export interface GuessDailyResponse {
@@ -162,11 +166,30 @@ export interface GuessEntry {
   attributes: GuessAttribute[];
 }
 
+export interface GuessTitle {
+  category: "champions" | "masters" | "regionals";
+  name: string;
+  year?: number | null;
+  team?: string | null;
+}
+
+export interface GuessTeamStint {
+  name: string;
+  logoUrl?: string | null;
+  firstYear?: number | null;
+  lastYear?: number | null;
+}
+
 export interface GuessRevealed {
   id: number;
   name: string;
   detail?: string | null;
   imageUrl?: string | null;
+  /** Player dossier; only the player game fills these. */
+  country?: string | null;
+  role?: string | null;
+  titles?: GuessTitle[];
+  teams?: GuessTeamStint[];
 }
 
 export interface GuessResultResponse {

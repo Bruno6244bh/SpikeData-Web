@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 import api from "@/api/client";
 import type {
   FantasyHistoryResponse,
@@ -18,6 +19,8 @@ import type {
   PickemTournamentDetailResponse,
   PickemTournamentsResponse,
   PickemUserPick,
+  ValoGridOrganization,
+  ValoGridPlayer,
   ValoGridPoolResponse,
 } from "@/types/arena";
 
@@ -265,26 +268,157 @@ export const FALLBACK_VALOGRID_POOL: ValoGridPoolResponse = {
   ],
 };
 
+// O pool é carregado em duas camadas: o `core` (tier 1) basta para montar o tabuleiro e chega
+// em ~6x menos bytes; o `rest` (demais jogadores) chega depois, em segundo plano, só para busca
+// e validação. A API omite campos com valor padrão, então tudo passa por `normalize*`.
+const POOL_STORAGE_KEY = "spikearena:valogrid-core:v2";
+const POOL_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7;
+const POOL_PATH = "/api/v1/arena/valogrid/pool";
+
+type RawOrg = Pick<ValoGridOrganization, "id" | "name" | "shortName" | "region"> &
+  Partial<ValoGridOrganization>;
+type RawPlayer = Pick<ValoGridPlayer, "id" | "handle" | "realName" | "nationality" | "countryCode"> &
+  Partial<Omit<ValoGridPlayer, "stats">> & { stats?: Partial<ValoGridPlayer["stats"]> };
+interface RawPool {
+  players?: RawPlayer[];
+  orgs?: RawOrg[];
+}
+
+function normalizeOrg(o: RawOrg): ValoGridOrganization {
+  return {
+    eligibility: "FRANCHISE",
+    color: "#ff4655",
+    accentColor: "#ff4655",
+    yearsLabel: "VCT",
+    notableNote: "",
+    logoUrl: null,
+    ...o,
+  };
+}
+
+function normalizePlayer(p: RawPlayer): ValoGridPlayer {
+  return {
+    orgs: [],
+    regions: [],
+    roles: [],
+    isIGL: false,
+    signatureAgents: [],
+    achievements: [],
+    intlTitlesCount: 0,
+    championsYears: [],
+    playedIn2021: false,
+    debutEra: "FRANCHISE",
+    notableTeammates: [],
+    photoUrl: null,
+    ...p,
+    stats: { acs: 0, kd: 0, hs: 0, ...p.stats },
+  };
+}
+
+function normalizePool(raw: RawPool): ValoGridPoolResponse {
+  const players = (raw.players ?? []).map(normalizePlayer);
+  const orgs = (raw.orgs ?? []).map(normalizeOrg);
+  return { players, orgs, totalPlayers: players.length, totalOrgs: orgs.length, isFallback: false };
+}
+
+const isUsablePool = (pool: RawPool | undefined): pool is RawPool =>
+  (pool?.players?.length ?? 0) >= 9 && (pool?.orgs?.length ?? 0) >= 3;
+
+// Última camada `core` guardada no navegador: nas visitas seguintes o jogo abre na hora
+// e a atualização acontece em segundo plano (stale-while-revalidate).
+function readStoredCore(): { raw: RawPool; savedAt: number } | null {
+  try {
+    const stored = window.localStorage.getItem(POOL_STORAGE_KEY);
+    if (!stored) return null;
+    const parsed = JSON.parse(stored) as { raw?: RawPool; savedAt?: number };
+    if (!parsed.raw || typeof parsed.savedAt !== "number") return null;
+    if (Date.now() - parsed.savedAt > POOL_MAX_AGE_MS || !isUsablePool(parsed.raw)) return null;
+    return { raw: parsed.raw, savedAt: parsed.savedAt };
+  } catch {
+    return null;
+  }
+}
+
+function storeCore(raw: RawPool) {
+  try {
+    window.localStorage.setItem(POOL_STORAGE_KEY, JSON.stringify({ raw, savedAt: Date.now() }));
+  } catch {
+    // Cota cheia ou armazenamento bloqueado: o cache em disco é só uma otimização.
+  }
+}
+
+async function fetchCore(): Promise<RawPool & { complete: boolean }> {
+  try {
+    const res = await api.get<RawPool>(`${POOL_PATH}/core`, { timeout: 12000 });
+    return { ...res.data, complete: false };
+  } catch (error) {
+    // API ainda sem as rotas novas: usa o pool completo, que já contém tudo.
+    if ((error as { response?: { status?: number } }).response?.status !== 404) throw error;
+    const res = await api.get<RawPool>(POOL_PATH, { timeout: 30000 });
+    return { ...res.data, complete: true };
+  }
+}
+
 export const valoGridPoolQuery = queryOptions<ValoGridPoolResponse>({
-  queryKey: ["arena", "valogrid", "pool"],
+  queryKey: ["arena", "valogrid", "pool", "core"],
   queryFn: async () => {
     try {
-      const res = await api.get<ValoGridPoolResponse>("/api/v1/arena/valogrid/pool", {
-        timeout: 30000,
-      });
-      if (res.data?.players?.length >= 9 && res.data?.orgs?.length >= 3) {
-        return { ...res.data, isFallback: false };
+      const raw = await fetchCore();
+      if (isUsablePool(raw)) {
+        if (!raw.complete) storeCore(raw);
+        return { ...normalizePool(raw), isComplete: raw.complete };
       }
-      return FALLBACK_VALOGRID_POOL;
     } catch {
-      return FALLBACK_VALOGRID_POOL;
+      // cai para a cópia guardada ou para o demo abaixo
     }
+    // Se a API falhar, um pool real antigo é melhor que o demo offline.
+    const stored = readStoredCore();
+    return stored ? normalizePool(stored.raw) : FALLBACK_VALOGRID_POOL;
   },
+  initialData: () => {
+    const stored = readStoredCore();
+    return stored ? normalizePool(stored.raw) : undefined;
+  },
+  initialDataUpdatedAt: () => readStoredCore()?.savedAt,
   staleTime: 1000 * 60 * 10,
+});
+
+export const valoGridRestQuery = queryOptions<ValoGridPoolResponse>({
+  queryKey: ["arena", "valogrid", "pool", "rest"],
+  queryFn: async () => {
+    const res = await api.get<RawPool>(`${POOL_PATH}/rest`, { timeout: 60000 });
+    return normalizePool(res.data);
+  },
+  staleTime: 1000 * 60 * 30,
+  retry: 1,
 });
 
 export function useValoGridPool() {
   return useQuery(valoGridPoolQuery);
+}
+
+/** Core + rest. O rest só é pedido depois que o tabuleiro já apareceu. */
+export function useValoGridFullPool(core: ValoGridPoolResponse | undefined) {
+  const [idle, setIdle] = useState(false);
+  const needsRest = Boolean(core && !core.isFallback && !core.isComplete);
+
+  useEffect(() => {
+    if (!needsRest) return;
+    const timer = window.setTimeout(() => setIdle(true), 600);
+    return () => window.clearTimeout(timer);
+  }, [needsRest]);
+
+  const rest = useQuery({ ...valoGridRestQuery, enabled: needsRest && idle });
+
+  return useMemo(() => {
+    if (!core) return { players: [] as ValoGridPlayer[], orgs: [] as ValoGridOrganization[] };
+    if (!rest.data) return { players: core.players, orgs: core.orgs };
+    const known = new Set(core.orgs.map((o) => o.id));
+    return {
+      players: core.players.concat(rest.data.players),
+      orgs: core.orgs.concat(rest.data.orgs.filter((o) => !known.has(o.id))),
+    };
+  }, [core, rest.data]);
 }
 
 export interface ResilientPickemResponse extends PickemMatchesResponse {

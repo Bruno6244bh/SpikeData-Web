@@ -2,6 +2,11 @@
 
 Todas as alterações relevantes deste repositório serão documentadas neste arquivo.
 
+## [2026-12-07] — Ficha do jogador no Adivinhe o Jogador
+
+### Adicionado
+- Ao fim do jogo, um card único mostra o jogador revelado, um resumo e a carreira ano a ano (times e títulos). Requer a API com `revealedAnswer.teams`/`titles`.
+
 ## [2026-12-04] — Migração Next.js (SSR + BFF) e Blindagem de Infraestrutura
 
 ### Adicionado

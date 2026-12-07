@@ -5,7 +5,7 @@ import type {
   ValoGridOrganization,
   ValoGridPlayer,
 } from "@/types/arena";
-import { buildLegendCategories } from "./categories";
+import { buildLegendCategories, indexPlayersByOrg } from "./categories";
 
 function hashString(str: string): number {
   let h = 2166136261 >>> 0;
@@ -61,11 +61,23 @@ export function areCategoriesCompatible(
   return true;
 }
 
+/** Map que calcula o valor na primeira consulta e o reaproveita depois. */
+class LazyMap<K, V> {
+  private readonly values = new Map<K, V>();
+  constructor(private readonly compute: (key: K) => V) {}
+  get(key: K): V {
+    if (this.values.has(key)) return this.values.get(key) as V;
+    const value = this.compute(key);
+    this.values.set(key, value);
+    return value;
+  }
+}
+
 function buildValidMatrix(
   rows: [LegendCategory, LegendCategory, LegendCategory],
   cols: [LegendCategory, LegendCategory, LegendCategory],
-  catPlayers: Map<string, ValoGridPlayer[]>,
-  catIds: Map<string, Set<string>>
+  catPlayers: LazyMap<string, ValoGridPlayer[]>,
+  catIds: LazyMap<string, Set<string>>
 ): { matrix: ValoGridPlayer[][][]; total: number; valid: boolean } {
   const matrix: ValoGridPlayer[][][] = [[], [], []];
   let total = 0;
@@ -113,14 +125,20 @@ export function generateTacticalGrid(params: {
   const rng = createRng(seed);
   const allCategories = buildLegendCategories(players, orgs, language);
 
-  // Pré-computa jogadores e sets por categoria uma única vez (evita O(N * P) repetido)
-  const catPlayers = new Map<string, ValoGridPlayer[]>();
-  const catIds = new Map<string, Set<string>>();
-  for (const cat of allCategories) {
-    const matched = players.filter((p) => cat.match(p));
-    catPlayers.set(cat.id, matched);
-    catIds.set(cat.id, new Set(matched.map((p) => p.id)));
-  }
+  // Jogadores e sets por categoria, calculados sob demanda e uma única vez: um tabuleiro válido
+  // costuma sair nas primeiras tentativas e só toca poucas das centenas de categorias.
+  const categoryById = new Map(allCategories.map((c) => [c.id, c]));
+  const playersByOrg = indexPlayersByOrg(players);
+  const catPlayers = new LazyMap<string, ValoGridPlayer[]>((id) => {
+    const cat = categoryById.get(id);
+    if (!cat) return [];
+    // Categoria de org = "jogou pela org": usa o índice em vez de testar todos os jogadores.
+    if (cat.family === "ORG" && cat.orgId) return playersByOrg.get(cat.orgId) ?? [];
+    return players.filter((p) => cat.match(p));
+  });
+  const catIds = new LazyMap<string, Set<string>>(
+    (id) => new Set((catPlayers.get(id) ?? []).map((p) => p.id))
+  );
 
   const maxAttempts = 400;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {

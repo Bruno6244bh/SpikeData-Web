@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Eye, RefreshCw, Trophy } from "lucide-react";
-import { useValoGridPool } from "@/api/hooks/useArena";
+import { useValoGridFullPool, useValoGridPool } from "@/api/hooks/useArena";
+import { useArchiveDate, useRecordDailyOnFinish } from "@/api/hooks/useDailyResults";
+import DailyArchive, { ArchiveNotice } from "@/components/arena/DailyArchive";
+import { todayBrt } from "@/lib/daily";
 import { useLanguage } from "@/context/LanguageContext";
 import type {
   CellState,
@@ -40,9 +43,19 @@ function createEmptyGrid(board: GeneratedBoard): CellState[][] {
 }
 
 export default function ValoGridPage({ embedded = false }: { embedded?: boolean }) {
+  const archiveDate = useArchiveDate(embedded);
+  // Keyed by day so switching challenges starts a clean board.
+  return <ValoGridDay key={archiveDate ?? "today"} embedded={embedded} archiveDate={archiveDate} />;
+}
+
+function ValoGridDay({ embedded, archiveDate }: { embedded: boolean; archiveDate: string | null }) {
+  // Fixed when the board opens, so a game that crosses midnight keeps its own day.
+  const [day] = useState(() => archiveDate ?? todayBrt());
   const { t, language } = useLanguage();
   const s = t.arena.subpages;
   const { data: pool, isLoading, isFetching, refetch } = useValoGridPool();
+  // O tabuleiro nasce do tier 1 (igual para todos no desafio diário); busca e validação usam tudo.
+  const full = useValoGridFullPool(pool);
   const prevFallbackRef = useRef<boolean | undefined>(undefined);
   const mode: GameMode = "DAILY";
   const [board, setBoard] = useState<GeneratedBoard | null>(null);
@@ -64,17 +77,18 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
 
   const orgMap = useMemo(() => {
     const map: Record<string, ValoGridOrganization> = {};
-    for (const org of pool?.orgs ?? []) {
+    for (const org of full.orgs) {
       map[org.id] = org;
     }
     return map;
-  }, [pool]);
+  }, [full.orgs]);
 
   const startBoard = useCallback(
     (nextMode: GameMode) => {
       if (!pool) return;
       const nextBoard = generateTacticalGrid({
         mode: nextMode,
+        seed: `DAILY-${day}`,
         players: pool.players,
         orgs: pool.orgs,
         language,
@@ -86,7 +100,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
       setSearchModalCell(null);
       setShowAllAnswers(false);
     },
-    [pool, language]
+    [pool, language, day]
   );
 
   useEffect(() => {
@@ -118,6 +132,12 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
     () => grid.flat().filter((c) => c.status === "CORRECT").length,
     [grid]
   );
+
+  useRecordDailyOnFinish("valogrid", gameOver, {
+    date: day,
+    score: solvedCount,
+    won: solvedCount === 9,
+  });
 
   const completedBingos = useMemo(
     () => (grid.length === 3 ? getCompletedBingos(grid) : []),
@@ -230,7 +250,9 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
   };
 
   return (
-    <div className="space-y-6 fade-in">
+    <div className={`fade-in ${embedded ? "space-y-2" : "space-y-6"}`}>
+      {archiveDate && <ArchiveNotice game="valogrid" date={archiveDate} />}
+
       <HeroBanner
         solvedCount={solvedCount}
         ammoRemaining={ammoRemaining}
@@ -238,6 +260,12 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         gameOver={gameOver}
         confirmFinish={confirmAction === "finish"}
         showBackButton={!embedded}
+        compact={embedded}
+        footnote={`${
+          language === "pt" ? "Diário · reinicia 00:00 BRT" : "Daily · resets 00:00 BRT"
+        }${
+          pool.isFallback ? (language === "pt" ? " · demo offline" : " · offline demo") : ""
+        }`}
         onFinishGame={requestFinishGame}
         onCancelConfirm={() => setConfirmAction(null)}
       />
@@ -245,16 +273,19 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
       <RulesDisclosure
         title={s.howToPlayTitle}
         rules={[s.vgRule1, s.vgRule2, s.vgRule3]}
+        flat={embedded}
       />
 
-      {pool.isFallback && (
+      {pool.isFallback && !embedded && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 border border-warn/40 bg-warn/10 px-4 py-2.5 font-mono text-xs text-fg clip-badge"
+          className={`flex items-center justify-between gap-3 border border-warn/40 bg-warn/10 font-mono text-xs text-fg clip-badge ${
+            embedded ? "flex-nowrap px-3 py-1.5" : "flex-wrap px-4 py-2.5"
+          }`}
         >
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 text-warn" />
-            <span>
+            <span className={embedded ? "truncate" : undefined}>
               {language === "en"
                 ? `Offline demo pool active (${pool.totalPlayers} players). Live database unavailable.`
                 : `Modo demonstração offline (${pool.totalPlayers} jogadores). Base de dados da API indisponível no momento.`}
@@ -272,7 +303,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={`${embedded ? "hidden" : "flex"} flex-wrap items-center justify-between gap-3`}>
         <div className="inline-flex items-center gap-2 border border-primary/40 bg-primary/15 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-primary">
           <span>{s.vgModeDaily}</span>
           <span className="text-muted-fg">·</span>
@@ -280,6 +311,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
             {language === "pt" ? "Reinicia 00:00 BRT" : "Resets 00:00 BRT"}
           </span>
         </div>
+        <DailyArchive game="valogrid" selected={archiveDate} />
       </div>
 
       {gameOver && (
@@ -318,6 +350,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         completedBingos={completedBingos}
         gameOver={gameOver}
         onSelectCell={(row, col) => setSearchModalCell({ row, col })}
+        compact={embedded}
       />
 
       {searchModalCell && (
@@ -326,7 +359,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
           rowCat={board.rows[searchModalCell.row]}
           colCat={board.cols[searchModalCell.col]}
           cell={grid[searchModalCell.row][searchModalCell.col]}
-          allPlayers={pool.players}
+          allPlayers={full.players}
           orgMap={orgMap}
           validPlayers={
             board.validPlayersByCell[searchModalCell.row][searchModalCell.col]
