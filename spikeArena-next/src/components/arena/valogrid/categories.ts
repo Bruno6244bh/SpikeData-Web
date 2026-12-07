@@ -30,10 +30,51 @@ const ROLE_LABELS_EN: Record<RoleId, string> = {
   Flex: "Flex",
 };
 
+/**
+ * Jogadores de cada org, em uma única passada (ordem original preservada).
+ * Evita filtrar todos os jogadores uma vez por org.
+ */
+export function indexPlayersByOrg(players: ValoGridPlayer[]): Map<string, ValoGridPlayer[]> {
+  const index = new Map<string, ValoGridPlayer[]>();
+  for (const p of players) {
+    for (let i = 0; i < p.orgs.length; i++) {
+      const orgId = p.orgs[i];
+      if (p.orgs.indexOf(orgId) !== i) continue; // org repetida no mesmo jogador conta uma vez
+      const list = index.get(orgId);
+      if (list) list.push(p);
+      else index.set(orgId, [p]);
+    }
+  }
+  return index;
+}
+
+// As categorias só dependem de (players, orgs, idioma): o tabuleiro e a troca de idioma da
+// página pedem as mesmas, então guardamos o resultado por referência dos dados.
+const categoryCache = new WeakMap<
+  ValoGridPlayer[],
+  { orgs: ValoGridOrganization[]; byLanguage: Map<"en" | "pt", LegendCategory[]> }
+>();
+
 export function buildLegendCategories(
   players: ValoGridPlayer[],
   orgs: ValoGridOrganization[],
   language: "en" | "pt" = "pt"
+): LegendCategory[] {
+  const cached = categoryCache.get(players);
+  if (cached && cached.orgs === orgs) {
+    const hit = cached.byLanguage.get(language);
+    if (hit) return hit;
+  }
+  const built = computeLegendCategories(players, orgs, language);
+  if (cached && cached.orgs === orgs) cached.byLanguage.set(language, built);
+  else categoryCache.set(players, { orgs, byLanguage: new Map([[language, built]]) });
+  return built;
+}
+
+function computeLegendCategories(
+  players: ValoGridPlayer[],
+  orgs: ValoGridOrganization[],
+  language: "en" | "pt"
 ): LegendCategory[] {
   const isEn = language === "en";
   const categories: LegendCategory[] = [];
@@ -49,10 +90,11 @@ export function buildLegendCategories(
       )
     : orgs;
 
+  const playersByOrg = indexPlayersByOrg(players);
   const orgCounts = eligibleOrgs
     .map((org) => ({
       org,
-      count: players.filter((p) => p.orgs.includes(org.id)).length,
+      count: playersByOrg.get(org.id)?.length ?? 0,
     }))
     .filter((item) => item.count >= 2)
     .sort((a, b) => b.count - a.count);
