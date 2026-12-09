@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Search,
   Shuffle,
+  Trophy,
   WifiOff,
   X,
   XCircle,
@@ -22,7 +23,14 @@ import {
   type GuessGameId,
   type ResilientGuessDaily,
 } from "@/api/hooks/useGuess";
+import {
+  useDailyProgress,
+  useSaveDailyProgress,
+  type DailyGameKey,
+} from "@/api/hooks/useArena";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import DailyLoginGate from "@/components/arena/DailyLoginGate";
 import AssetImage from "@/components/ui/AssetImage";
 import Button from "@/components/ui/Button";
 import SpikeLoader from "@/components/ui/SpikeLoader";
@@ -35,6 +43,8 @@ import type {
 } from "@/types/arena";
 
 type ActiveTab = "DAILY" | "FREE";
+
+const GUESS_POINTS_BY_ATTEMPT = [100, 100, 75, 75, 50, 50] as const;
 
 const FREE_DIFFICULTIES: { id: GuessFreeDifficulty; accent: string }[] = [
   { id: "NORMAL", accent: "#38bdf8" },
@@ -69,8 +79,17 @@ export interface GuessGameProps {
 
 export default function GuessGame(props: GuessGameProps) {
   const { t } = useLanguage();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const s = t.arena.subpages;
   const { data: dailyChallenge, isLoading, isError, refetch } = useGuessDaily(props.game);
+
+  const dailyGameKey: DailyGameKey = props.game === "player" ? "guess_player" : "guess_org";
+  const { data: dailyProgress, isLoading: progressLoading } = useDailyProgress(
+    dailyGameKey,
+    dailyChallenge?.challengeId,
+    isAuthenticated
+  );
+  const saveDailyProgress = useSaveDailyProgress();
 
   const supportsFreeMode = !props.embedded;
   const [activeTab, setActiveTab] = useState<ActiveTab>("DAILY");
@@ -82,6 +101,18 @@ export default function GuessGame(props: GuessGameProps) {
   const [resultsByChallenge, setResultsByChallenge] = useState<
     Record<string, GuessResultResponse[]>
   >({});
+
+  // Restaura progresso salvo do desafio diário (impede reset por F5 e trava após conclusão).
+  useEffect(() => {
+    if (!dailyChallenge?.challengeId || !dailyProgress?.state) return;
+    const saved = (dailyProgress.state as { results?: GuessResultResponse[] }).results;
+    if (!Array.isArray(saved) || saved.length === 0) return;
+    setResultsByChallenge((prev) => {
+      const current = prev[dailyChallenge.challengeId] ?? [];
+      if (current.length >= saved.length) return prev;
+      return { ...prev, [dailyChallenge.challengeId]: saved };
+    });
+  }, [dailyChallenge?.challengeId, dailyProgress]);
 
   const startFreeMatch = useCallback(
     async (difficulty: GuessFreeDifficulty, excludeChallengeId?: string) => {
@@ -153,6 +184,7 @@ export default function GuessGame(props: GuessGameProps) {
   const activeChallenge =
     effectiveTab === "FREE" ? (freeChallenge ?? dailyChallenge) : dailyChallenge;
   const activeResults = resultsByChallenge[activeChallenge.challengeId] ?? [];
+  const dailyLockedCompleted = effectiveTab === "DAILY" && Boolean(dailyProgress?.completed);
 
   return (
     <GuessBoard
@@ -160,12 +192,34 @@ export default function GuessGame(props: GuessGameProps) {
       {...props}
       challenge={activeChallenge}
       results={activeResults}
-      onAddResult={(res) =>
+      isAuthenticated={isAuthenticated}
+      authLoading={authLoading || (effectiveTab === "DAILY" && isAuthenticated && progressLoading)}
+      dailyLockedCompleted={dailyLockedCompleted}
+      savedDailyScore={effectiveTab === "DAILY" ? (dailyProgress?.score ?? null) : null}
+      onAddResult={(res) => {
+        const nextResults = [...activeResults, res];
         setResultsByChallenge((prev) => ({
           ...prev,
-          [activeChallenge.challengeId]: [...(prev[activeChallenge.challengeId] ?? []), res],
-        }))
-      }
+          [activeChallenge.challengeId]: nextResults,
+        }));
+        if (effectiveTab === "DAILY" && isAuthenticated && !dailyProgress?.completed) {
+          const nextWon = nextResults.some((r) => r.correct);
+          const nextFinished = nextWon || nextResults.length >= activeChallenge.maxTries;
+          const winIdx = nextResults.findIndex((r) => r.correct);
+          const awarded =
+            nextWon && winIdx >= 0
+              ? (nextResults[winIdx].pointsAwarded ?? GUESS_POINTS_BY_ATTEMPT[winIdx] ?? 50)
+              : 0;
+          saveDailyProgress.mutate({
+            game: dailyGameKey,
+            challengeId: activeChallenge.challengeId,
+            state: { results: nextResults },
+            completed: nextFinished,
+            won: nextWon,
+            score: awarded,
+          });
+        }
+      }}
       onReload={() => {
         if (effectiveTab === "FREE") {
           handleNewFreeMatch();
@@ -193,6 +247,10 @@ function GuessBoard({
   embedded = false,
   challenge,
   results,
+  isAuthenticated,
+  authLoading,
+  dailyLockedCompleted,
+  savedDailyScore,
   onAddResult,
   onReload,
   supportsFreeMode,
@@ -206,6 +264,10 @@ function GuessBoard({
 }: GuessGameProps & {
   challenge: ResilientGuessDaily;
   results: GuessResultResponse[];
+  isAuthenticated: boolean;
+  authLoading: boolean;
+  dailyLockedCompleted: boolean;
+  savedDailyScore: number | null;
   onAddResult: (res: GuessResultResponse) => void;
   onReload: () => void;
   supportsFreeMode: boolean;
@@ -227,8 +289,13 @@ function GuessBoard({
 
   const isFree = activeTab === "FREE";
   const won = results.some((r) => r.correct);
-  const finished = won || results.length >= challenge.maxTries;
+  const finished = won || results.length >= challenge.maxTries || dailyLockedCompleted;
   const answer = results.find((r) => r.revealedAnswer)?.revealedAnswer;
+  const winIdx = results.findIndex((r) => r.correct);
+  const earnedPoints = won
+    ? (results[winIdx]?.pointsAwarded ?? GUESS_POINTS_BY_ATTEMPT[winIdx] ?? savedDailyScore ?? 0)
+    : 0;
+  const nextPointsAtStake = GUESS_POINTS_BY_ATTEMPT[results.length] ?? 50;
 
   const filteredCandidates = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -322,11 +389,18 @@ function GuessBoard({
             )}
           </div>
         </div>
-        <div className="text-right font-mono text-xs text-muted-fg whitespace-nowrap">
-          {s.triesLabel}:{" "}
-          <span className="text-white font-bold tabular-nums">
-            {results.length}/{challenge.maxTries}
-          </span>
+        <div className="text-right font-mono text-xs text-muted-fg whitespace-nowrap space-y-0.5">
+          <div>
+            {s.triesLabel}:{" "}
+            <span className="text-white font-bold tabular-nums">
+              {results.length}/{challenge.maxTries}
+            </span>
+          </div>
+          {!isFree && (
+            <div className="text-[11px] text-warn font-bold tabular-nums">
+              {finished ? `${earnedPoints} PTS` : `${nextPointsAtStake} PTS`}
+            </div>
+          )}
         </div>
       </div>
 
@@ -414,6 +488,17 @@ function GuessBoard({
         </div>
       )}
 
+      {!isFree && !isAuthenticated ? (
+        authLoading ? (
+          <SpikeLoader label={s.loadingDaily} className="py-12" />
+        ) : (
+          <DailyLoginGate
+            onPlayFree={supportsFreeMode ? onSelectFree : undefined}
+            compact={embedded}
+          />
+        )
+      ) : (
+        <>
       {finished && (
         <div
           role="status"
@@ -429,13 +514,18 @@ function GuessBoard({
             />
           )}
           <div className="space-y-1 min-w-0 flex-1">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               {won ? (
                 <CheckCircle2 className="w-5 h-5 text-accent shrink-0" />
               ) : (
                 <XCircle className="w-5 h-5 text-primary shrink-0" />
               )}
               {!won && <span>{copy.lost}</span>}
+              {!isFree && (
+                <span className="inline-flex items-center gap-1 border border-warn/40 bg-warn/15 px-2 py-0.5 font-mono text-xs font-bold text-warn">
+                  <Trophy className="w-3 h-3" />+{earnedPoints} PTS
+                </span>
+              )}
             </div>
             {answer && (
               <div>
@@ -444,7 +534,7 @@ function GuessBoard({
               </div>
             )}
           </div>
-          {isFree && (
+          {isFree ? (
             <Button
               variant="primary"
               size="sm"
@@ -454,6 +544,13 @@ function GuessBoard({
               <RefreshCw className={`w-3.5 h-3.5 ${isLoadingFree ? "animate-spin" : ""}`} />
               <span>{s.guessFreePlayAgain}</span>
             </Button>
+          ) : (
+            supportsFreeMode && (
+              <Button variant="primary" size="sm" onClick={onSelectFree}>
+                <Shuffle className="w-3.5 h-3.5" />
+                <span>{s.vgPlayFreeMode}</span>
+              </Button>
+            )
           )}
         </div>
       )}
@@ -592,6 +689,8 @@ function GuessBoard({
           </ol>
           <p className="text-center font-mono text-xs text-muted-fg">{s.guessLegend}</p>
         </div>
+      )}
+        </>
       )}
     </div>
   );

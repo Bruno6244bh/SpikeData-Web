@@ -111,8 +111,11 @@ function evaluateOfflineGuess(
   const champions = (p: ValoGridPlayer) => p.championsYears.length;
   const masters = (p: ValoGridPlayer) => Math.max(0, p.intlTitlesCount - champions(p));
 
+  const pointsByAttempt: Record<number, number> = { 1: 100, 2: 100, 3: 75, 4: 75, 5: 50, 6: 50 };
+
   return {
     correct,
+    pointsAwarded: correct ? (pointsByAttempt[attempt] ?? 0) : 0,
     guess: {
       id: guessId,
       name: guess.handle,

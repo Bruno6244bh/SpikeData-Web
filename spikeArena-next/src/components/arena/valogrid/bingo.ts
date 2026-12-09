@@ -28,9 +28,9 @@ export function isCellInAnyBingo(
 }
 
 export function calculateCellRarityScore(tier1Count: number): number {
-  if (tier1Count <= 2) return 100;
-  if (tier1Count <= 6) return 75;
-  return 50;
+  if (tier1Count <= 2) return 10;
+  if (tier1Count <= 6) return 8;
+  return 5;
 }
 
 export function calculateFreeCellScore(
@@ -60,10 +60,10 @@ export function calculateBingoBonus(grid: CellState[][]): {
   const completedLines = getCompletedBingos(grid);
   let linesBonus = 0;
   for (const line of completedLines) {
-    linesBonus += line.id.startsWith("D") ? 75 : 50;
+    linesBonus += line.id.startsWith("D") ? 8 : 5;
   }
   const isFullBoard = grid.flat().filter((c) => c.status === "CORRECT").length === 9;
-  const fullBoardBonus = isFullBoard ? 150 : 0;
+  const fullBoardBonus = isFullBoard ? 14 : 0;
   return {
     linesBonus,
     fullBoardBonus,

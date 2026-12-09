@@ -1,6 +1,6 @@
 "use client";
 
-import { Crown, Flame, Medal, Trophy, User } from "lucide-react";
+import { Crown, Flame, Gamepad2, Medal, Trophy, User } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useArenaProfile, type DailyGameKey } from "@/api/hooks/useArena";
 import Card from "@/components/ui/Card";
@@ -125,7 +125,7 @@ export default function ProfilePage() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card variant="accent" className="p-5 flex flex-col justify-between space-y-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-amber-300">
@@ -173,6 +173,26 @@ export default function ProfilePage() {
           <LeaderboardRankBadge
             rank={profile?.fantasyRank ?? null}
             totalPlayers={profile?.fantasyTotalPlayers ?? 0}
+            label="Leaderboard"
+          />
+        </Card>
+
+        <Card className="p-5 flex flex-col justify-between space-y-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-muted-fg">
+              <Gamepad2 className="w-4 h-4 text-sky-300" />
+              Minigames
+            </div>
+            <div className="font-display text-3xl font-extrabold text-white tabular-nums">
+              {formatPoints(profile?.dailyGamesPoints ?? 0)}
+            </div>
+            <div className="font-mono text-[10px] text-muted-fg">
+              Semana: {formatPoints(profile?.dailyGamesWeekPoints ?? 0)} pts
+            </div>
+          </div>
+          <LeaderboardRankBadge
+            rank={profile?.dailyGamesRank ?? null}
+            totalPlayers={profile?.dailyGamesTotalPlayers ?? 0}
             label="Leaderboard"
           />
         </Card>

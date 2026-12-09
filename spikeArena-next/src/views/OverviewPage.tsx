@@ -3,9 +3,8 @@ import HomeFeaturedGame from "@/components/arena/HomeFeaturedGame";
 import AdSlot from "@/components/ads/AdSlot";
 import {
   CombinedHomeLeaderboard,
-  FantasyHomeLeaderboard,
+  DesktopModeHomeLeaderboards,
   MobileHomeLeaderboards,
-  PickemHomeLeaderboard,
 } from "@/components/arena/HomeLeaderboards";
 
 export default function OverviewPage() {
@@ -29,11 +28,10 @@ export default function OverviewPage() {
           <HomeFeaturedGame className="flex-1" />
         </div>
 
-        {/* Right: Pick'em (top 50%) & Fantasy (bottom 50%) — desktop only (mobile uses tabbed card above) */}
+        {/* Right: Unified Pick'em / Fantasy / Minigames leaderboard — desktop only */}
         <div className="hidden lg:block order-3 lg:relative min-w-0">
           <div className="lg:absolute lg:inset-0 flex flex-col gap-3">
-            <PickemHomeLeaderboard className="lg:h-auto lg:flex-1 lg:basis-0" />
-            <FantasyHomeLeaderboard className="lg:h-auto lg:flex-1 lg:basis-0" />
+            <DesktopModeHomeLeaderboards className="lg:h-auto lg:flex-1 lg:min-h-0" />
           </div>
         </div>
       </div>

@@ -1,6 +1,14 @@
 import { useMemo } from "react";
-import { useFantasyLeaderboard, usePickemLeaderboard } from "./useArena";
-import type { FantasyLeaderboardEntry, PickemLeaderboardEntry } from "@/types/arena";
+import {
+  useDailyGamesLeaderboard,
+  useFantasyLeaderboard,
+  usePickemLeaderboard,
+} from "./useArena";
+import type {
+  DailyGamesLeaderboardEntry,
+  FantasyLeaderboardEntry,
+  PickemLeaderboardEntry,
+} from "@/types/arena";
 
 export interface CombinedLeaderboardEntry {
   rank: number;
@@ -9,12 +17,14 @@ export interface CombinedLeaderboardEntry {
   avatarUrl?: string | null;
   pickemPoints: number;
   fantasyPoints: number;
+  dailyPoints: number;
   totalPoints: number;
 }
 
 export function mergeArenaLeaderboards(
   pickemEntries: PickemLeaderboardEntry[],
-  fantasyEntries: FantasyLeaderboardEntry[]
+  fantasyEntries: FantasyLeaderboardEntry[],
+  dailyEntries: DailyGamesLeaderboardEntry[] = []
 ): CombinedLeaderboardEntry[] {
   const byUser = new Map<
     number,
@@ -24,6 +34,7 @@ export function mergeArenaLeaderboards(
       avatarUrl?: string | null;
       pickemPoints: number;
       fantasyPoints: number;
+      dailyPoints: number;
     }
   >();
 
@@ -39,6 +50,7 @@ export function mergeArenaLeaderboards(
         avatarUrl: entry.avatarUrl,
         pickemPoints: entry.totalPoints,
         fantasyPoints: 0,
+        dailyPoints: 0,
       });
     }
   }
@@ -55,6 +67,24 @@ export function mergeArenaLeaderboards(
         avatarUrl: entry.avatarUrl,
         pickemPoints: 0,
         fantasyPoints: entry.totalPoints,
+        dailyPoints: 0,
+      });
+    }
+  }
+
+  for (const entry of dailyEntries) {
+    const existing = byUser.get(entry.userId);
+    if (existing) {
+      existing.dailyPoints += entry.totalPoints;
+      if (!existing.avatarUrl && entry.avatarUrl) existing.avatarUrl = entry.avatarUrl;
+    } else {
+      byUser.set(entry.userId, {
+        userId: entry.userId,
+        nickname: entry.nickname,
+        avatarUrl: entry.avatarUrl,
+        pickemPoints: 0,
+        fantasyPoints: 0,
+        dailyPoints: entry.totalPoints,
       });
     }
   }
@@ -62,7 +92,7 @@ export function mergeArenaLeaderboards(
   const sorted = Array.from(byUser.values())
     .map((u) => ({
       ...u,
-      totalPoints: Number((u.pickemPoints + u.fantasyPoints).toFixed(1)),
+      totalPoints: Number((u.pickemPoints + u.fantasyPoints + u.dailyPoints).toFixed(1)),
     }))
     .sort((a, b) => {
       if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
@@ -79,23 +109,28 @@ export function mergeArenaLeaderboards(
 export function useCombinedLeaderboard() {
   const pickem = usePickemLeaderboard(null);
   const fantasy = useFantasyLeaderboard("season");
+  const daily = useDailyGamesLeaderboard("season");
 
   const entries = useMemo(
     () =>
       mergeArenaLeaderboards(
         pickem.data?.entries ?? [],
-        fantasy.data?.entries ?? []
+        fantasy.data?.entries ?? [],
+        daily.data?.entries ?? []
       ),
-    [pickem.data?.entries, fantasy.data?.entries]
+    [pickem.data?.entries, fantasy.data?.entries, daily.data?.entries]
   );
 
   const isLoading =
-    (pickem.isLoading && !pickem.data) || (fantasy.isLoading && !fantasy.data);
-  const isError = pickem.isError && fantasy.isError;
+    (pickem.isLoading && !pickem.data) ||
+    (fantasy.isLoading && !fantasy.data) ||
+    (daily.isLoading && !daily.data);
+  const isError = pickem.isError && fantasy.isError && daily.isError;
 
   const refetch = () => {
     void pickem.refetch();
     void fantasy.refetch();
+    void daily.refetch();
   };
 
   return {

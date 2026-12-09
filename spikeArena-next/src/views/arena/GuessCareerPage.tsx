@@ -27,7 +27,10 @@ import {
   type CareerStorageState,
   type ResilientGuessCareerDaily,
 } from "@/api/hooks/useGuessCareer";
+import { useDailyProgress, useSaveDailyProgress } from "@/api/hooks/useArena";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import DailyLoginGate from "@/components/arena/DailyLoginGate";
 import AssetImage from "@/components/ui/AssetImage";
 import Button from "@/components/ui/Button";
 import { getAgentIconUrl, getPlayerPhotoUrl, getTeamLogoUrl } from "@/lib/assets";
@@ -194,8 +197,15 @@ function GuessCareerBoard({
   onReload: () => void;
 }) {
   const { t, language } = useLanguage();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const s = t.arena.subpages;
   const submitGuess = useSubmitGuessCareer();
+  const { data: dailyProgress, isLoading: progressLoading } = useDailyProgress(
+    "guess_career",
+    !isFree ? challenge.challengeId : undefined,
+    !isFree && isAuthenticated
+  );
+  const saveDailyProgress = useSaveDailyProgress();
 
   const [storage, setStorage] = useState<CareerStorageState>(() => readCareerStorage());
   const [results, setResults] = useState<GuessCareerResultResponse[]>(() => {
@@ -208,10 +218,19 @@ function GuessCareerBoard({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [flagError, setFlagError] = useState(false);
 
+  // Sincroniza progresso salvo do backend para o desafio diário.
+  useEffect(() => {
+    if (isFree || !dailyProgress?.state) return;
+    const saved = (dailyProgress.state as { results?: GuessCareerResultResponse[] }).results;
+    if (!Array.isArray(saved) || saved.length === 0) return;
+    setResults((prev) => (prev.length >= saved.length ? prev : saved));
+  }, [isFree, dailyProgress]);
+
   const won = results.some((r) => r.correct);
-  const finished = won || results.length >= challenge.maxTries;
+  const finished =
+    won || results.length >= challenge.maxTries || (!isFree && Boolean(dailyProgress?.completed));
   const answer = results.find((r) => r.revealedAnswer)?.revealedAnswer;
-  const earnedPoints = results.find((r) => r.correct)?.pointsAwarded ?? 0;
+  const earnedPoints = results.find((r) => r.correct)?.pointsAwarded ?? (!isFree ? (dailyProgress?.score ?? 0) : 0);
   const currentPotentialPoints = finished
     ? earnedPoints
     : (POINTS_BY_ATTEMPT[results.length] ?? 25);
@@ -303,6 +322,19 @@ function GuessCareerBoard({
 
         saveCareerStorage(nextState);
         setStorage(nextState);
+
+        if (isAuthenticated && !dailyProgress?.completed) {
+          const nextWon = nextResults.some((r) => r.correct);
+          const awarded = nextResults.find((r) => r.correct)?.pointsAwarded ?? 0;
+          saveDailyProgress.mutate({
+            game: "guess_career",
+            challengeId: challenge.challengeId,
+            state: { results: nextResults },
+            completed: justFinished,
+            won: nextWon,
+            score: awarded,
+          });
+        }
       }
     } catch (error) {
       setQuery(typed);
@@ -460,6 +492,17 @@ function GuessCareerBoard({
         </div>
       )}
 
+      {!isFree && !isAuthenticated ? (
+        authLoading || progressLoading ? (
+          <SpikeLoader label={s.loadingDaily} className="py-12" />
+        ) : (
+          <DailyLoginGate
+            onPlayFree={supportsFreeMode ? onSelectFree : undefined}
+            compact={embedded}
+          />
+        )
+      ) : (
+        <>
       {/* Career Orgs Timeline */}
       <div className="clip-card border border-border bg-card/80 p-3 sm:p-5 space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between gap-2">
@@ -780,6 +823,8 @@ function GuessCareerBoard({
             ))}
           </ol>
         </div>
+      )}
+        </>
       )}
     </div>
   );

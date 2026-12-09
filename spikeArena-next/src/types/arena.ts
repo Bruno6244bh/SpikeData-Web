@@ -189,6 +189,7 @@ export interface GuessRevealed {
 
 export interface GuessResultResponse {
   correct: boolean;
+  pointsAwarded?: number;
   guess: GuessEntry;
   revealedAnswer?: GuessRevealed | null;
 }
@@ -573,4 +574,26 @@ export interface FantasyMyLeagueStatus {
   maxLeagues?: number;
   canCreate?: boolean;
   canJoin?: boolean;
+}
+
+export interface DailyGamesLeaderboardEntry {
+  rank: number;
+  userId: number;
+  nickname: string;
+  avatarUrl?: string | null;
+  totalPoints: number;
+  valogridPoints: number;
+  guessPlayerPoints: number;
+  guessOrgPoints: number;
+  guessCareerPoints: number;
+  gamesCompleted: number;
+  wins: number;
+}
+
+export interface DailyGamesLeaderboardResponse {
+  scope: "week" | "season";
+  weekCode?: string | null;
+  weekStart?: string | null;
+  weekEnd?: string | null;
+  entries: DailyGamesLeaderboardEntry[];
 }

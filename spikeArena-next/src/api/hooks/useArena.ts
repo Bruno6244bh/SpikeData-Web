@@ -959,6 +959,11 @@ export interface ArenaProfileResponse {
   fantasyPoints: number;
   fantasyRank: number | null;
   fantasyTotalPlayers: number;
+  dailyGamesPoints?: number;
+  dailyGamesRank?: number | null;
+  dailyGamesTotalPlayers?: number;
+  dailyGamesWeekPoints?: number;
+  dailyGamesWeekRank?: number | null;
   streaks: Array<{
     game: DailyGameKey;
     currentStreak: number;
@@ -1005,7 +1010,22 @@ export function useSaveDailyProgress() {
         data
       );
       void queryClient.invalidateQueries({ queryKey: ["arena", "profile"] });
+      void queryClient.invalidateQueries({ queryKey: ["arena", "daily", "leaderboard"] });
     },
+  });
+}
+
+export function useDailyGamesLeaderboard(scope: "week" | "season" = "week") {
+  return useQuery<import("@/types/arena").DailyGamesLeaderboardResponse>({
+    queryKey: ["arena", "daily", "leaderboard", scope],
+    queryFn: async () => {
+      const res = await api.get<import("@/types/arena").DailyGamesLeaderboardResponse>(
+        "/api/v1/arena/daily/leaderboard",
+        { params: { scope } }
+      );
+      return res.data;
+    },
+    staleTime: 1000 * 30,
   });
 }
 

@@ -2,11 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Eye, Flame, RefreshCw, Shuffle, Sparkles, Trophy } from "lucide-react";
 import {
   fetchValoGridFreeBoard,
+  useDailyProgress,
+  useSaveDailyProgress,
   useValoGridFullPool,
   useValoGridPool,
   useValoGridTier1Pool,
 } from "@/api/hooks/useArena";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import DailyLoginGate from "@/components/arena/DailyLoginGate";
 import type {
   CellState,
   FreeDifficulty,
@@ -58,10 +62,10 @@ const FREE_DIFFICULTIES: {
   ptsLabel: string;
   accent: string;
 }[] = [
-  { id: "EASY", ptsLabel: "50 PTS", accent: "#10b981" },
-  { id: "MEDIUM", ptsLabel: "50–75 PTS", accent: "#38bdf8" },
-  { id: "HARD", ptsLabel: "75–100 PTS", accent: "#f59e0b" },
-  { id: "EXTREME", ptsLabel: "100 PTS", accent: "#ff4655" },
+  { id: "EASY", ptsLabel: "5 PTS", accent: "#10b981" },
+  { id: "MEDIUM", ptsLabel: "5–8 PTS", accent: "#38bdf8" },
+  { id: "HARD", ptsLabel: "8–10 PTS", accent: "#f59e0b" },
+  { id: "EXTREME", ptsLabel: "10 PTS", accent: "#ff4655" },
 ];
 
 function createEmptyGrid(board: GeneratedBoard): CellState[][] {
@@ -80,6 +84,7 @@ function createEmptyGrid(board: GeneratedBoard): CellState[][] {
 
 export default function ValoGridPage({ embedded = false }: { embedded?: boolean }) {
   const { t, language } = useLanguage();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const s = t.arena.subpages;
   const { data: pool, isLoading, isFetching, refetch } = useValoGridPool();
   // O tabuleiro diário nasce do core (igual para todos); busca e validação usam tudo.
@@ -89,6 +94,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
 
   const prevFallbackRef = useRef<boolean | undefined>(undefined);
   const freeRequestIdRef = useRef(0);
+  const restoredDailySeedRef = useRef<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("DAILY");
   const [freeDifficulty, setFreeDifficulty] = useState<FreeDifficulty>("MEDIUM");
@@ -96,6 +102,14 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
 
   const [dailySession, setDailySession] = useState<MatchSession>(EMPTY_SESSION);
   const [freeSession, setFreeSession] = useState<MatchSession>(EMPTY_SESSION);
+
+  const dailySeed = dailySession.board?.seed;
+  const { data: dailyProgress, isLoading: progressLoading } = useDailyProgress(
+    "valogrid",
+    dailySeed,
+    isAuthenticated
+  );
+  const saveDailyProgress = useSaveDailyProgress();
 
   const [searchModalCell, setSearchModalCell] = useState<{
     row: number;
@@ -206,6 +220,66 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
     }
   }, [pool, dailySession.board, startDailyBoard]);
 
+  // Restaura progresso salvo do ValoGrid Diário (impede reset por F5 e trava após concluir).
+  useEffect(() => {
+    if (!dailySession.board || !dailyProgress?.state) return;
+    const seed = dailySession.board.seed;
+    if (restoredDailySeedRef.current === seed && !dailyProgress.completed) return;
+
+    const saved = dailyProgress.state as {
+      cells?: Array<{
+        row: number;
+        col: number;
+        status: "EMPTY" | "CORRECT" | "REVEALED";
+        playerId?: string | null;
+        rarityScore?: number;
+        isRarePick?: boolean;
+      }>;
+      ammoRemaining?: number;
+      gameOver?: boolean;
+    };
+    if (!Array.isArray(saved.cells)) return;
+
+    const allKnownPlayers = new Map<string, ValoGridPlayer>();
+    for (const p of [...(full.players ?? []), ...(pool?.players ?? [])]) {
+      allKnownPlayers.set(p.id, p);
+    }
+
+    const savedMap = new Map(saved.cells.map((c) => [`${c.row}:${c.col}`, c]));
+    const isCompleted = Boolean(dailyProgress.completed || saved.gameOver);
+    const hydratedGrid = createEmptyGrid(dailySession.board).map((rArr, rIdx) =>
+      rArr.map((cell, cIdx) => {
+        const entry = savedMap.get(`${rIdx}:${cIdx}`);
+        if (!entry) {
+          return isCompleted ? { ...cell, status: "REVEALED" as const } : cell;
+        }
+        const player = entry.playerId ? (allKnownPlayers.get(entry.playerId) ?? null) : null;
+        if (entry.status === "CORRECT" && player) {
+          return {
+            ...cell,
+            guessedPlayer: player,
+            status: "CORRECT" as const,
+            rarityScore: entry.rarityScore ?? 5,
+            isRarePick: Boolean(entry.isRarePick),
+          };
+        }
+        if (entry.status === "REVEALED" || isCompleted) {
+          return { ...cell, status: "REVEALED" as const };
+        }
+        return cell;
+      })
+    );
+
+    restoredDailySeedRef.current = seed;
+    setDailySession((prev) => ({
+      ...prev,
+      grid: hydratedGrid,
+      ammoRemaining:
+        typeof saved.ammoRemaining === "number" ? saved.ammoRemaining : prev.ammoRemaining,
+      gameOver: isCompleted,
+    }));
+  }, [dailySession.board, dailyProgress, full.players, pool?.players]);
+
   // Keep category headers localized when user switches EN/PT mid-game
   useEffect(() => {
     if (!pool) return;
@@ -296,19 +370,58 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
     return ids;
   }, [grid]);
 
+  const persistValoGridDaily = useCallback(
+    (nextGrid: CellState[][], nextAmmo: number, isFinished: boolean) => {
+      if (effectiveTab !== "DAILY" || !isAuthenticated || !dailySeed || dailyProgress?.completed) {
+        return;
+      }
+      const solvedNow = nextGrid.flat().filter((c) => c.status === "CORRECT").length;
+      const cellsScore = nextGrid
+        .flat()
+        .reduce((acc, c) => acc + (c.status === "CORRECT" ? c.rarityScore : 0), 0);
+      const bonus = calculateBingoBonus(nextGrid).totalBonus;
+      const finalScore = cellsScore + bonus;
+
+      saveDailyProgress.mutate({
+        game: "valogrid",
+        challengeId: dailySeed,
+        state: {
+          cells: nextGrid.flat().map((c) => ({
+            row: c.row,
+            col: c.col,
+            status: c.status,
+            playerId: c.guessedPlayer?.id ?? null,
+            rarityScore: c.rarityScore,
+            isRarePick: Boolean(c.isRarePick),
+          })),
+          ammoRemaining: nextAmmo,
+          gameOver: isFinished,
+        },
+        completed: isFinished,
+        won: solvedNow === 9,
+        score: finalScore,
+      });
+    },
+    [effectiveTab, isAuthenticated, dailySeed, dailyProgress?.completed, saveDailyProgress]
+  );
+
   const handleFinishGame = useCallback(() => {
-    setActiveSession((prev) => ({
-      ...prev,
-      grid: prev.grid.map((rArr) =>
+    setActiveSession((prev) => {
+      const nextGrid = prev.grid.map((rArr) =>
         rArr.map((cItem) =>
           cItem.status === "EMPTY"
             ? { ...cItem, status: "REVEALED" as const }
             : cItem
         )
-      ),
-      gameOver: true,
-    }));
-  }, [setActiveSession]);
+      );
+      persistValoGridDaily(nextGrid, prev.ammoRemaining, true);
+      return {
+        ...prev,
+        grid: nextGrid,
+        gameOver: true,
+      };
+    });
+  }, [setActiveSession, persistValoGridDaily]);
 
   const handleGuessPlayer = (
     player: ValoGridPlayer
@@ -368,23 +481,26 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         ammoRemaining: nextAmmo,
         gameOver: isFinished,
       }));
+      persistValoGridDaily(nextGrid, nextAmmo, isFinished);
       return { ok: true };
     }
 
     const nextAmmo = Math.max(0, ammoRemaining - 1);
     if (nextAmmo === 0) {
+      const revealedGrid = grid.map((rArr) =>
+        rArr.map((cItem) =>
+          cItem.status === "EMPTY"
+            ? { ...cItem, status: "REVEALED" as const }
+            : cItem
+        )
+      );
       setActiveSession((prev) => ({
         ...prev,
         ammoRemaining: 0,
-        grid: prev.grid.map((rArr) =>
-          rArr.map((cItem) =>
-            cItem.status === "EMPTY"
-              ? { ...cItem, status: "REVEALED" as const }
-              : cItem
-          )
-        ),
+        grid: revealedGrid,
         gameOver: true,
       }));
+      persistValoGridDaily(revealedGrid, 0, true);
       return {
         ok: false,
         reason: s.vgNoTwoCriteriaEnd.replace("{handle}", player.handle),
@@ -395,6 +511,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
       ...prev,
       ammoRemaining: nextAmmo,
     }));
+    persistValoGridDaily(grid, nextAmmo, false);
     return {
       ok: false,
       reason: s.vgNoTwoCriteriaTry
@@ -574,6 +691,14 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         )}
       </div>
 
+      {effectiveTab === "DAILY" && !isAuthenticated ? (
+        authLoading || progressLoading ? (
+          <SpikeLoader label={s.loadingPool} className="py-12" />
+        ) : (
+          <DailyLoginGate onPlayFree={handleOpenFreeMode} compact={embedded} />
+        )
+      ) : (
+        <>
       {gameOver && board && (
         <Card
           variant="accent"
@@ -664,6 +789,8 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
           orgMap={orgMap}
           onClose={() => setShowAllAnswers(false)}
         />
+      )}
+        </>
       )}
     </div>
   );
