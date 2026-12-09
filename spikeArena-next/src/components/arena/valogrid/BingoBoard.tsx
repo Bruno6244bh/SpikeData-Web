@@ -1,5 +1,5 @@
 import React from "react";
-import { CheckCircle2, Eye, Award, Plus } from "lucide-react";
+import { CheckCircle2, Eye, Award, Plus, Sparkles } from "lucide-react";
 import type {
   BingoLine,
   CellState,
@@ -173,7 +173,11 @@ export const BingoBoard: React.FC<BingoBoardProps> = ({
                               <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                               <span className="hidden sm:inline">{cell.guessedPlayer.countryCode}</span>
                             </span>
-                            <span className="font-mono text-[9px] sm:text-xs font-bold text-accent tabular-nums">
+                            <span
+                              className={`font-mono text-[9px] sm:text-xs font-bold tabular-nums ${
+                                cell.isRarePick ? "text-warn" : "text-accent"
+                              }`}
+                            >
                               +{cell.rarityScore}
                             </span>
                           </div>
@@ -187,9 +191,16 @@ export const BingoBoard: React.FC<BingoBoardProps> = ({
                             </div>
                           </div>
 
-                          <div className="hidden sm:flex items-center justify-between w-full font-mono text-xs font-bold text-accent">
-                            <span>{inBingo ? s.vgBingoTag : s.vgConfirmedTag}</span>
-                            {inBingo && <Award className="h-3.5 w-3.5" />}
+                          <div className="hidden sm:flex items-center justify-between gap-1 w-full font-mono text-xs font-bold text-accent">
+                            {cell.isRarePick ? (
+                              <span className="inline-flex items-center gap-1 text-warn">
+                                <Sparkles className="h-3 w-3" />
+                                {s.vgRarePickTag}
+                              </span>
+                            ) : (
+                              <span>{inBingo ? s.vgBingoTag : s.vgConfirmedTag}</span>
+                            )}
+                            {inBingo && <Award className="h-3.5 w-3.5 shrink-0" />}
                           </div>
                         </>
                       )}

@@ -18,6 +18,7 @@ export interface ValoGridOrganization {
   shortName: string;
   region: RegionId;
   eligibility?: OrgEligibility;
+  isVctTier1?: boolean;
   color: string;
   accentColor: string;
   yearsLabel?: string;
@@ -42,6 +43,7 @@ export interface ValoGridPlayer {
   playedIn2021: boolean;
   debutEra: "PRE_FRANCHISE" | "FRANCHISE";
   isTier1?: boolean;
+  isVctTier1?: boolean;
   notableTeammates: string[];
   stats: {
     acs: number;
@@ -97,7 +99,16 @@ export interface LegendCategory {
   match: (player: ValoGridPlayer) => boolean;
 }
 
-export type GameMode = "DAILY" | "NORMAL" | "HARD" | "ORGS_ONLY" | "CUSTOM";
+export type FreeDifficulty = "EASY" | "MEDIUM" | "HARD" | "EXTREME";
+
+export type GameMode = "DAILY" | "FREE" | "NORMAL" | "HARD" | "ORGS_ONLY" | "CUSTOM";
+
+export interface ValoGridFreeBoardResponse {
+  difficulty: FreeDifficulty;
+  seed: string;
+  rowIds: string[];
+  colIds: string[];
+}
 
 export interface CellState {
   row: number;
@@ -105,12 +116,14 @@ export interface CellState {
   guessedPlayer: ValoGridPlayer | null;
   status: "EMPTY" | "CORRECT" | "REVEALED";
   rarityScore: number;
+  isRarePick?: boolean;
   validCount: number;
 }
 
 export interface GeneratedBoard {
   seed: string;
   mode: GameMode;
+  difficulty?: FreeDifficulty;
   rows: [LegendCategory, LegendCategory, LegendCategory];
   cols: [LegendCategory, LegendCategory, LegendCategory];
   validPlayersByCell: ValoGridPlayer[][][];

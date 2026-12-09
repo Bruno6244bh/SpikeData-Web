@@ -1,4 +1,5 @@
 import type {
+  FreeDifficulty,
   GameMode,
   GeneratedBoard,
   LegendCategory,
@@ -229,5 +230,187 @@ export function generateTacticalGrid(params: {
     cols,
     validPlayersByCell: matrix,
     totalPossibleCombinations: matrix.flat().reduce((acc, list) => acc + list.length, 0),
+  };
+}
+
+const FREE_DIFFICULTY_BOUNDS: Record<FreeDifficulty, { min: number; max: number }> = {
+  EASY: { min: 7, max: Infinity },    // somente 50 pts
+  MEDIUM: { min: 3, max: Infinity },  // 50 / 75 pts
+  HARD: { min: 1, max: 6 },           // 75 / 100 pts
+  EXTREME: { min: 1, max: 2 },        // somente 100 pts
+};
+
+function selectStrictVctPlayers(players: ValoGridPlayer[]): ValoGridPlayer[] {
+  const vct = players.filter((p) => Boolean(p.isVctTier1));
+  return vct.length >= 9 ? vct : players;
+}
+
+/**
+ * Monta um tabuleiro do Modo Livre a partir dos 6 IDs sorteados pelo catálogo do backend.
+ * Retorna null se alguma categoria não existir no pool local (acionando o fallback local).
+ */
+export function hydrateFreeBoardFromIds(params: {
+  rowIds: string[];
+  colIds: string[];
+  seed: string;
+  difficulty: FreeDifficulty;
+  players: ValoGridPlayer[];
+  orgs: ValoGridOrganization[];
+  language?: "en" | "pt";
+}): GeneratedBoard | null {
+  const { rowIds, colIds, seed, difficulty, orgs, language = "pt" } = params;
+  if (rowIds.length !== 3 || colIds.length !== 3) return null;
+
+  const strictPlayers = selectStrictVctPlayers(params.players);
+  const allCategories = buildLegendCategories(strictPlayers, orgs, language, true);
+  const byId = new Map(allCategories.map((c) => [c.id, c]));
+
+  const rows = rowIds.map((id) => byId.get(id));
+  const cols = colIds.map((id) => byId.get(id));
+  if (rows.some((c) => !c) || cols.some((c) => !c)) return null;
+
+  const typedRows = rows as [LegendCategory, LegendCategory, LegendCategory];
+  const typedCols = cols as [LegendCategory, LegendCategory, LegendCategory];
+
+  const playersByOrg = indexPlayersByOrg(strictPlayers);
+  const catPlayers = new LazyMap<string, ValoGridPlayer[]>((id) => {
+    const cat = byId.get(id);
+    if (!cat) return [];
+    if (cat.family === "ORG" && cat.orgId) return playersByOrg.get(cat.orgId) ?? [];
+    return strictPlayers.filter((p) => cat.match(p));
+  });
+  const catIds = new LazyMap<string, Set<string>>(
+    (id) => new Set((catPlayers.get(id) ?? []).map((p) => p.id))
+  );
+
+  const check = buildValidMatrix(typedRows, typedCols, catPlayers, catIds);
+  if (!check.valid) return null;
+
+  return {
+    seed,
+    mode: "FREE",
+    difficulty,
+    rows: typedRows,
+    cols: typedCols,
+    validPlayersByCell: check.matrix,
+    totalPossibleCombinations: check.total,
+  };
+}
+
+/**
+ * Fallback local guiado por grafo para o Modo Livre: pré-filtra apenas arestas compatíveis
+ * dentro da faixa da dificuldade escolhida e sorteia um K_{3,3} válido em poucos milissegundos.
+ */
+export function generateFreeGrid(params: {
+  difficulty: FreeDifficulty;
+  seed?: string;
+  players: ValoGridPlayer[];
+  orgs: ValoGridOrganization[];
+  language?: "en" | "pt";
+}): GeneratedBoard {
+  const { difficulty, orgs, language = "pt" } = params;
+  const seed = params.seed ?? `FREE-${difficulty}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+  const rng = createRng(seed);
+  const strictPlayers = selectStrictVctPlayers(params.players);
+  const allCategories = buildLegendCategories(strictPlayers, orgs, language, true);
+
+  const categoryById = new Map(allCategories.map((c) => [c.id, c]));
+  const playersByOrg = indexPlayersByOrg(strictPlayers);
+  const catPlayers = new LazyMap<string, ValoGridPlayer[]>((id) => {
+    const cat = categoryById.get(id);
+    if (!cat) return [];
+    if (cat.family === "ORG" && cat.orgId) return playersByOrg.get(cat.orgId) ?? [];
+    return strictPlayers.filter((p) => cat.match(p));
+  });
+  const catIds = new LazyMap<string, Set<string>>(
+    (id) => new Set((catPlayers.get(id) ?? []).map((p) => p.id))
+  );
+
+  const { min, max } = FREE_DIFFICULTY_BOUNDS[difficulty];
+  const n = allCategories.length;
+  const adj: number[][] = Array.from({ length: n }, () => []);
+  const adjSet: Set<number>[] = Array.from({ length: n }, () => new Set<number>());
+
+  for (let i = 0; i < n; i++) {
+    const a = allCategories[i];
+    const aList = catPlayers.get(a.id) ?? [];
+    for (let j = i + 1; j < n; j++) {
+      const b = allCategories[j];
+      if (!areCategoriesCompatible(a, b)) continue;
+      const bSet = catIds.get(b.id);
+      if (!bSet) continue;
+      let count = 0;
+      for (let k = 0; k < aList.length; k++) {
+        if (bSet.has(aList[k].id)) count++;
+      }
+      if (count >= min && count <= max) {
+        adj[i].push(j);
+        adj[j].push(i);
+        adjSet[i].add(j);
+        adjSet[j].add(i);
+      }
+    }
+  }
+
+  const active = [];
+  for (let i = 0; i < n; i++) {
+    if (adj[i].length >= 3) active.push(i);
+  }
+
+  const maxAttempts = 800;
+  for (let attempt = 0; attempt < maxAttempts && active.length >= 6; attempt++) {
+    const u = active[Math.floor(rng() * active.length)];
+    const uNeighbors = adj[u];
+    const x = uNeighbors[Math.floor(rng() * uNeighbors.length)];
+    const xNeighbors = adj[x];
+    if (xNeighbors.length < 3) continue;
+
+    const v = xNeighbors[Math.floor(rng() * xNeighbors.length)];
+    if (v === u) continue;
+    const commonUV = uNeighbors.filter((nb) => adjSet[v].has(nb));
+    if (commonUV.length < 3) continue;
+
+    const w = xNeighbors[Math.floor(rng() * xNeighbors.length)];
+    if (w === u || w === v) continue;
+    const commonUVW = commonUV.filter((nb) => adjSet[w].has(nb));
+    if (commonUVW.length < 3) continue;
+
+    const pickedCols = shuffleWithRng(commonUVW, rng).slice(0, 3);
+    const rows = [allCategories[u], allCategories[v], allCategories[w]] as [
+      LegendCategory,
+      LegendCategory,
+      LegendCategory,
+    ];
+    const cols = [
+      allCategories[pickedCols[0]],
+      allCategories[pickedCols[1]],
+      allCategories[pickedCols[2]],
+    ] as [LegendCategory, LegendCategory, LegendCategory];
+
+    const check = buildValidMatrix(rows, cols, catPlayers, catIds);
+    if (check.valid) {
+      return {
+        seed,
+        mode: "FREE",
+        difficulty,
+        rows,
+        cols,
+        validPlayersByCell: check.matrix,
+        totalPossibleCombinations: check.total,
+      };
+    }
+  }
+
+  // Último fallback seguro caso o pool offline seja muito pequeno (ex.: demo de 12 jogadores)
+  return {
+    ...generateTacticalGrid({
+      mode: "FREE",
+      seed,
+      players: strictPlayers,
+      orgs,
+      language,
+    }),
+    mode: "FREE",
+    difficulty,
   };
 }

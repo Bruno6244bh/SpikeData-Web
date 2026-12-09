@@ -52,43 +52,49 @@ export function indexPlayersByOrg(players: ValoGridPlayer[]): Map<string, ValoGr
 // página pedem as mesmas, então guardamos o resultado por referência dos dados.
 const categoryCache = new WeakMap<
   ValoGridPlayer[],
-  { orgs: ValoGridOrganization[]; byLanguage: Map<"en" | "pt", LegendCategory[]> }
+  { orgs: ValoGridOrganization[]; byKey: Map<string, LegendCategory[]> }
 >();
 
 export function buildLegendCategories(
   players: ValoGridPlayer[],
   orgs: ValoGridOrganization[],
-  language: "en" | "pt" = "pt"
+  language: "en" | "pt" = "pt",
+  strictVctOnly = false
 ): LegendCategory[] {
+  const cacheKey = `${language}:${strictVctOnly ? "vct" : "all"}`;
   const cached = categoryCache.get(players);
   if (cached && cached.orgs === orgs) {
-    const hit = cached.byLanguage.get(language);
+    const hit = cached.byKey.get(cacheKey);
     if (hit) return hit;
   }
-  const built = computeLegendCategories(players, orgs, language);
-  if (cached && cached.orgs === orgs) cached.byLanguage.set(language, built);
-  else categoryCache.set(players, { orgs, byLanguage: new Map([[language, built]]) });
+  const built = computeLegendCategories(players, orgs, language, strictVctOnly);
+  if (cached && cached.orgs === orgs) cached.byKey.set(cacheKey, built);
+  else categoryCache.set(players, { orgs, byKey: new Map([[cacheKey, built]]) });
   return built;
 }
 
 function computeLegendCategories(
   players: ValoGridPlayer[],
   orgs: ValoGridOrganization[],
-  language: "en" | "pt"
+  language: "en" | "pt",
+  strictVctOnly: boolean
 ): LegendCategory[] {
   const isEn = language === "en";
   const categories: LegendCategory[] = [];
 
-  // 1. Organizações: prioriza franquias VCT (2023–2026) e participantes de Masters/Champions (2021–2022)
+  // 1. Organizações: no Modo Livre usa estritamente orgs VCT Tier 1 (2021–2027); no Diário mantém elegibilidade padrão.
+  const hasStrictVct = strictVctOnly && orgs.some((o) => Boolean(o.isVctTier1));
   const hasEligibility = orgs.some((o) => Boolean(o.eligibility));
-  const eligibleOrgs = hasEligibility
-    ? orgs.filter(
-        (o) =>
-          o.eligibility === "FRANCHISE" ||
-          o.eligibility === "MASTERS_21_22" ||
-          o.eligibility === "BOTH"
-      )
-    : orgs;
+  const eligibleOrgs = hasStrictVct
+    ? orgs.filter((o) => Boolean(o.isVctTier1))
+    : hasEligibility
+      ? orgs.filter(
+          (o) =>
+            o.eligibility === "FRANCHISE" ||
+            o.eligibility === "MASTERS_21_22" ||
+            o.eligibility === "BOTH"
+        )
+      : orgs;
 
   const playersByOrg = indexPlayersByOrg(players);
   const orgCounts = eligibleOrgs

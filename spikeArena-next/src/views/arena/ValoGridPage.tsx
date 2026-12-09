@@ -1,19 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Eye, RefreshCw, Trophy } from "lucide-react";
-import { useValoGridFullPool, useValoGridPool } from "@/api/hooks/useArena";
+import { AlertTriangle, Eye, Flame, RefreshCw, Shuffle, Sparkles, Trophy } from "lucide-react";
+import {
+  fetchValoGridFreeBoard,
+  useValoGridFullPool,
+  useValoGridPool,
+  useValoGridTier1Pool,
+} from "@/api/hooks/useArena";
 import { useLanguage } from "@/context/LanguageContext";
 import type {
   CellState,
-  GameMode,
+  FreeDifficulty,
   GeneratedBoard,
   ValoGridOrganization,
   ValoGridPlayer,
 } from "@/types/arena";
-import { generateTacticalGrid } from "@/components/arena/valogrid/gridGenerator";
+import {
+  generateFreeGrid,
+  generateTacticalGrid,
+  hydrateFreeBoardFromIds,
+} from "@/components/arena/valogrid/gridGenerator";
 import { buildLegendCategories } from "@/components/arena/valogrid/categories";
 import {
   calculateBingoBonus,
   calculateCellRarityScore,
+  calculateFreeCellScore,
   getCompletedBingos,
 } from "@/components/arena/valogrid/bingo";
 import { HeroBanner } from "@/components/arena/valogrid/HeroBanner";
@@ -27,6 +37,33 @@ import SpikeLoader from "@/components/ui/SpikeLoader";
 
 const MAX_AMMO = 11;
 
+type ActiveTab = "DAILY" | "FREE";
+
+interface MatchSession {
+  board: GeneratedBoard | null;
+  grid: CellState[][];
+  ammoRemaining: number;
+  gameOver: boolean;
+}
+
+const EMPTY_SESSION: MatchSession = {
+  board: null,
+  grid: [],
+  ammoRemaining: MAX_AMMO,
+  gameOver: false,
+};
+
+const FREE_DIFFICULTIES: {
+  id: FreeDifficulty;
+  ptsLabel: string;
+  accent: string;
+}[] = [
+  { id: "EASY", ptsLabel: "50 PTS", accent: "#10b981" },
+  { id: "MEDIUM", ptsLabel: "50–75 PTS", accent: "#38bdf8" },
+  { id: "HARD", ptsLabel: "75–100 PTS", accent: "#f59e0b" },
+  { id: "EXTREME", ptsLabel: "100 PTS", accent: "#ff4655" },
+];
+
 function createEmptyGrid(board: GeneratedBoard): CellState[][] {
   return [0, 1, 2].map((r) =>
     [0, 1, 2].map((c) => ({
@@ -35,6 +72,7 @@ function createEmptyGrid(board: GeneratedBoard): CellState[][] {
       guessedPlayer: null,
       status: "EMPTY",
       rarityScore: 0,
+      isRarePick: false,
       validCount: board.validPlayersByCell[r]?.[c]?.length ?? 0,
     }))
   );
@@ -44,20 +82,32 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
   const { t, language } = useLanguage();
   const s = t.arena.subpages;
   const { data: pool, isLoading, isFetching, refetch } = useValoGridPool();
-  // O tabuleiro nasce do tier 1 (igual para todos no desafio diário); busca e validação usam tudo.
+  // O tabuleiro diário nasce do core (igual para todos); busca e validação usam tudo.
   const full = useValoGridFullPool(pool);
+  // Preset enxuto VCT Tier 1 (2021–2027) para o Modo Livre (só habilitado na página dedicada).
+  const { data: tier1Pool } = useValoGridTier1Pool(!embedded);
+
   const prevFallbackRef = useRef<boolean | undefined>(undefined);
-  const mode: GameMode = "DAILY";
-  const [board, setBoard] = useState<GeneratedBoard | null>(null);
-  const [grid, setGrid] = useState<CellState[][]>([]);
-  const [ammoRemaining, setAmmoRemaining] = useState<number>(MAX_AMMO);
-  const [gameOver, setGameOver] = useState<boolean>(false);
+  const freeRequestIdRef = useRef(0);
+
+  const [activeTab, setActiveTab] = useState<ActiveTab>("DAILY");
+  const [freeDifficulty, setFreeDifficulty] = useState<FreeDifficulty>("MEDIUM");
+  const [isLoadingFreeBoard, setIsLoadingFreeBoard] = useState(false);
+
+  const [dailySession, setDailySession] = useState<MatchSession>(EMPTY_SESSION);
+  const [freeSession, setFreeSession] = useState<MatchSession>(EMPTY_SESSION);
+
   const [searchModalCell, setSearchModalCell] = useState<{
     row: number;
     col: number;
   } | null>(null);
   const [showAllAnswers, setShowAllAnswers] = useState<boolean>(false);
   const [confirmAction, setConfirmAction] = useState<"finish" | "reset" | null>(null);
+
+  const effectiveTab: ActiveTab = embedded ? "DAILY" : activeTab;
+  const activeSession = effectiveTab === "DAILY" ? dailySession : freeSession;
+  const setActiveSession = effectiveTab === "DAILY" ? setDailySession : setFreeSession;
+  const { board, grid, ammoRemaining, gameOver } = activeSession;
 
   useEffect(() => {
     if (!confirmAction) return;
@@ -70,52 +120,145 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
     for (const org of full.orgs) {
       map[org.id] = org;
     }
+    if (tier1Pool) {
+      for (const org of tier1Pool.orgs) {
+        if (!map[org.id]) map[org.id] = org;
+      }
+    }
     return map;
-  }, [full.orgs]);
+  }, [full.orgs, tier1Pool]);
 
-  const startBoard = useCallback(
-    (nextMode: GameMode) => {
-      if (!pool) return;
-      const nextBoard = generateTacticalGrid({
-        mode: nextMode,
-        players: pool.players,
-        orgs: pool.orgs,
-        language,
-      });
-      setBoard(nextBoard);
-      setGrid(createEmptyGrid(nextBoard));
-      setAmmoRemaining(MAX_AMMO);
-      setGameOver(false);
+  const startDailyBoard = useCallback(() => {
+    if (!pool) return;
+    const nextBoard = generateTacticalGrid({
+      mode: "DAILY",
+      players: pool.players,
+      orgs: pool.orgs,
+      language,
+    });
+    setDailySession({
+      board: nextBoard,
+      grid: createEmptyGrid(nextBoard),
+      ammoRemaining: MAX_AMMO,
+      gameOver: false,
+    });
+    setSearchModalCell(null);
+    setShowAllAnswers(false);
+    setConfirmAction(null);
+  }, [pool, language]);
+
+  const startFreeBoard = useCallback(
+    async (difficulty: FreeDifficulty) => {
+      const sourcePool = tier1Pool ?? pool;
+      if (!sourcePool) return;
+      const reqId = ++freeRequestIdRef.current;
+      setIsLoadingFreeBoard(true);
       setSearchModalCell(null);
       setShowAllAnswers(false);
+      setConfirmAction(null);
+
+      try {
+        const remote = await fetchValoGridFreeBoard(difficulty);
+        if (reqId !== freeRequestIdRef.current) return;
+
+        const hydrated = remote
+          ? hydrateFreeBoardFromIds({
+              rowIds: remote.rowIds,
+              colIds: remote.colIds,
+              seed: remote.seed,
+              difficulty: remote.difficulty,
+              players: sourcePool.players,
+              orgs: sourcePool.orgs,
+              language,
+            })
+          : null;
+
+        const nextBoard =
+          hydrated ??
+          generateFreeGrid({
+            difficulty,
+            players: sourcePool.players,
+            orgs: sourcePool.orgs,
+            language,
+          });
+
+        setFreeSession({
+          board: nextBoard,
+          grid: createEmptyGrid(nextBoard),
+          ammoRemaining: MAX_AMMO,
+          gameOver: false,
+        });
+      } finally {
+        if (reqId === freeRequestIdRef.current) {
+          setIsLoadingFreeBoard(false);
+        }
+      }
     },
-    [pool, language]
+    [tier1Pool, pool, language]
   );
 
   useEffect(() => {
     if (!pool) return;
     const wasFallback = prevFallbackRef.current;
     prevFallbackRef.current = pool.isFallback;
-    if (!board || (wasFallback === true && pool.isFallback === false)) {
-      startBoard(mode);
+    if (!dailySession.board || (wasFallback === true && pool.isFallback === false)) {
+      startDailyBoard();
     }
-  }, [pool, board, mode, startBoard]);
+  }, [pool, dailySession.board, startDailyBoard]);
 
   // Keep category headers localized when user switches EN/PT mid-game
   useEffect(() => {
     if (!pool) return;
-    const localized = new Map(
+    const localizedDaily = new Map(
       buildLegendCategories(pool.players, pool.orgs, language).map((c) => [c.id, c])
     );
-    setBoard((prev) => {
-      if (!prev) return prev;
+    setDailySession((prev) => {
+      if (!prev.board) return prev;
       return {
         ...prev,
-        rows: prev.rows.map((r) => localized.get(r.id) ?? r) as typeof prev.rows,
-        cols: prev.cols.map((c) => localized.get(c.id) ?? c) as typeof prev.cols,
+        board: {
+          ...prev.board,
+          rows: prev.board.rows.map((r) => localizedDaily.get(r.id) ?? r) as typeof prev.board.rows,
+          cols: prev.board.cols.map((c) => localizedDaily.get(c.id) ?? c) as typeof prev.board.cols,
+        },
       };
     });
-  }, [language, pool]);
+
+    const freeSource = tier1Pool ?? pool;
+    const localizedFree = new Map(
+      buildLegendCategories(freeSource.players, freeSource.orgs, language, true).map((c) => [
+        c.id,
+        c,
+      ])
+    );
+    setFreeSession((prev) => {
+      if (!prev.board) return prev;
+      return {
+        ...prev,
+        board: {
+          ...prev.board,
+          rows: prev.board.rows.map((r) => localizedFree.get(r.id) ?? r) as typeof prev.board.rows,
+          cols: prev.board.cols.map((c) => localizedFree.get(c.id) ?? c) as typeof prev.board.cols,
+        },
+      };
+    });
+  }, [language, pool, tier1Pool]);
+
+  const handleOpenFreeMode = useCallback(() => {
+    if (embedded) return;
+    setActiveTab("FREE");
+    setSearchModalCell(null);
+    setShowAllAnswers(false);
+    setConfirmAction(null);
+    if (!freeSession.board) {
+      void startFreeBoard(freeDifficulty);
+    }
+  }, [embedded, freeSession.board, freeDifficulty, startFreeBoard]);
+
+  const handleSelectDifficulty = (nextDiff: FreeDifficulty) => {
+    setFreeDifficulty(nextDiff);
+    void startFreeBoard(nextDiff);
+  };
 
   const solvedCount = useMemo(
     () => grid.flat().filter((c) => c.status === "CORRECT").length,
@@ -155,17 +298,18 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
   }, [grid]);
 
   const handleFinishGame = useCallback(() => {
-    setGrid((prev) =>
-      prev.map((rArr) =>
+    setActiveSession((prev) => ({
+      ...prev,
+      grid: prev.grid.map((rArr) =>
         rArr.map((cItem) =>
           cItem.status === "EMPTY"
             ? { ...cItem, status: "REVEALED" as const }
             : cItem
         )
-      )
-    );
-    setGameOver(true);
-  }, []);
+      ),
+      gameOver: true,
+    }));
+  }, [setActiveSession]);
 
   const handleGuessPlayer = (
     player: ValoGridPlayer
@@ -176,8 +320,19 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
     const colCat = board.cols[col];
 
     if (rowCat.match(player) && colCat.match(player)) {
-      const tier1Count = board.validPlayersByCell[row][col].filter((p) => p.isTier1).length;
-      const rarityScore = calculateCellRarityScore(tier1Count);
+      let rarityScore = 50;
+      let isRarePick = false;
+
+      if (effectiveTab === "FREE") {
+        const vctCount = board.validPlayersByCell[row][col].length;
+        const scored = calculateFreeCellScore(vctCount, Boolean(player.isVctTier1));
+        rarityScore = scored.score;
+        isRarePick = scored.isRarePick;
+      } else {
+        const tier1Count = board.validPlayersByCell[row][col].filter((p) => p.isTier1).length;
+        rarityScore = calculateCellRarityScore(tier1Count);
+      }
+
       const nextGrid = grid.map((rArr, rIdx) =>
         rArr.map((cItem, cIdx) =>
           rIdx === row && cIdx === col
@@ -186,6 +341,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
                 guessedPlayer: player,
                 status: "CORRECT" as const,
                 rarityScore,
+                isRarePick,
               }
             : cItem
         )
@@ -207,22 +363,39 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         }
       }
 
-      setGrid(nextGrid);
-      setAmmoRemaining(nextAmmo);
-      if (isFinished) setGameOver(true);
+      setActiveSession((prev) => ({
+        ...prev,
+        grid: nextGrid,
+        ammoRemaining: nextAmmo,
+        gameOver: isFinished,
+      }));
       return { ok: true };
     }
 
     const nextAmmo = Math.max(0, ammoRemaining - 1);
-    setAmmoRemaining(nextAmmo);
     if (nextAmmo === 0) {
-      handleFinishGame();
+      setActiveSession((prev) => ({
+        ...prev,
+        ammoRemaining: 0,
+        grid: prev.grid.map((rArr) =>
+          rArr.map((cItem) =>
+            cItem.status === "EMPTY"
+              ? { ...cItem, status: "REVEALED" as const }
+              : cItem
+          )
+        ),
+        gameOver: true,
+      }));
       return {
         ok: false,
         reason: s.vgNoTwoCriteriaEnd.replace("{handle}", player.handle),
       };
     }
 
+    setActiveSession((prev) => ({
+      ...prev,
+      ammoRemaining: nextAmmo,
+    }));
     return {
       ok: false,
       reason: s.vgNoTwoCriteriaTry
@@ -232,7 +405,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
     };
   };
 
-  if (isLoading || !board || !pool) {
+  if (isLoading || !pool || (effectiveTab === "DAILY" && !board)) {
     return <SpikeLoader label={s.loadingPool} className="py-16" />;
   }
 
@@ -245,6 +418,22 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
       return;
     }
     setConfirmAction("finish");
+  };
+
+  const requestNewFreeBoard = () => {
+    if (!hasActiveProgress || confirmAction === "reset") {
+      setConfirmAction(null);
+      void startFreeBoard(freeDifficulty);
+      return;
+    }
+    setConfirmAction("reset");
+  };
+
+  const difficultyLabels: Record<FreeDifficulty, string> = {
+    EASY: s.vgFreeEasy,
+    MEDIUM: s.vgFreeMedium,
+    HARD: s.vgFreeHard,
+    EXTREME: s.vgFreeExtreme,
   };
 
   return (
@@ -290,17 +479,113 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-2 border border-primary/40 bg-primary/15 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-primary">
-          <span>{s.vgModeDaily}</span>
-          <span className="text-muted-fg">·</span>
-          <span className="text-fg-dim">
-            {language === "pt" ? "Reinicia 00:00 BRT" : "Resets 00:00 BRT"}
-          </span>
+      {/* Barra de alternância Diário / Modo Livre (exclusiva da página dedicada) */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {!embedded ? (
+            <div className="inline-flex items-center gap-1 border border-border bg-card-alt p-1 clip-badge">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("DAILY");
+                  setConfirmAction(null);
+                  setSearchModalCell(null);
+                }}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                  effectiveTab === "DAILY"
+                    ? "bg-primary text-white"
+                    : "text-muted-fg hover:text-white"
+                }`}
+              >
+                <Flame className="h-3.5 w-3.5" />
+                <span>{s.vgModeDaily}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenFreeMode}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                  effectiveTab === "FREE"
+                    ? "bg-accent text-background"
+                    : "text-muted-fg hover:text-white"
+                }`}
+              >
+                <Shuffle className="h-3.5 w-3.5" />
+                <span>{s.vgModeNormal}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-2 border border-primary/40 bg-primary/15 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-primary">
+              <span>{s.vgModeDaily}</span>
+              <span className="text-muted-fg">·</span>
+              <span className="text-fg-dim">
+                {language === "pt" ? "Reinicia 00:00 BRT" : "Resets 00:00 BRT"}
+              </span>
+            </div>
+          )}
+
+          {!embedded && effectiveTab === "DAILY" && (
+            <span className="font-mono text-xs uppercase tracking-wider text-muted-fg">
+              {language === "pt" ? "Reinicia 00:00 BRT" : "Resets 00:00 BRT"}
+            </span>
+          )}
+
+          {!embedded && effectiveTab === "FREE" && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={requestNewFreeBoard}
+              disabled={isLoadingFreeBoard}
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isLoadingFreeBoard ? "animate-spin" : ""}`} />
+              <span>{confirmAction === "reset" ? s.vgConfirmNewBoard : s.vgNewBoard}</span>
+            </Button>
+          )}
         </div>
+
+        {!embedded && effectiveTab === "FREE" && (
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border border-border bg-card-alt/60 px-3 py-2.5 clip-badge">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {FREE_DIFFICULTIES.map((diff) => {
+                const isSelected = freeDifficulty === diff.id;
+                return (
+                  <button
+                    key={diff.id}
+                    type="button"
+                    disabled={isLoadingFreeBoard}
+                    onClick={() => handleSelectDifficulty(diff.id)}
+                    className={`clip-badge inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                      isSelected
+                        ? "text-white"
+                        : "border-border bg-background text-muted-fg hover:text-white"
+                    }`}
+                    style={
+                      isSelected
+                        ? {
+                            borderColor: diff.accent,
+                            backgroundColor: `${diff.accent}24`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: diff.accent }}
+                    />
+                    <span>{difficultyLabels[diff.id]}</span>
+                    <span className="text-[10px] opacity-75">({diff.ptsLabel})</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="inline-flex items-center gap-1.5 font-mono text-[11px] text-fg-dim">
+              <Sparkles className="h-3.5 w-3.5 text-warn shrink-0" />
+              <span>{s.vgRarePickHint}</span>
+            </div>
+          </div>
+        )}
       </div>
 
-      {gameOver && (
+      {gameOver && board && (
         <Card
           variant="accent"
           padding="md"
@@ -326,7 +611,24 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {effectiveTab === "DAILY" && !embedded && (
+              <Button variant="primary" size="sm" onClick={handleOpenFreeMode}>
+                <Shuffle className="h-3.5 w-3.5" />
+                {s.vgPlayFreeMode}
+              </Button>
+            )}
+            {effectiveTab === "FREE" && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => void startFreeBoard(freeDifficulty)}
+                disabled={isLoadingFreeBoard}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isLoadingFreeBoard ? "animate-spin" : ""}`} />
+                {s.vgNewBoard}
+              </Button>
+            )}
             <Button variant="secondary" size="sm" onClick={() => setShowAllAnswers(true)}>
               <Eye className="h-3.5 w-3.5 text-accent" />
               {s.vgViewAllAnswers}
@@ -335,21 +637,25 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         </Card>
       )}
 
-      <BingoBoard
-        board={board}
-        grid={grid}
-        completedBingos={completedBingos}
-        gameOver={gameOver}
-        onSelectCell={(row, col) => setSearchModalCell({ row, col })}
-      />
+      {isLoadingFreeBoard || !board ? (
+        <SpikeLoader label={s.loadingPool} className="py-16" />
+      ) : (
+        <BingoBoard
+          board={board}
+          grid={grid}
+          completedBingos={completedBingos}
+          gameOver={gameOver}
+          onSelectCell={(row, col) => setSearchModalCell({ row, col })}
+        />
+      )}
 
-      {searchModalCell && (
+      {searchModalCell && board && (
         <PlayerSearchModal
           isOpen
           rowCat={board.rows[searchModalCell.row]}
           colCat={board.cols[searchModalCell.col]}
           cell={grid[searchModalCell.row][searchModalCell.col]}
-          allPlayers={full.players}
+          allPlayers={full.players.length > 0 ? full.players : (tier1Pool?.players ?? pool.players)}
           orgMap={orgMap}
           validPlayers={
             board.validPlayersByCell[searchModalCell.row][searchModalCell.col]
@@ -361,13 +667,15 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         />
       )}
 
-      <AllAnswersModal
-        isOpen={showAllAnswers}
-        board={board}
-        grid={grid}
-        orgMap={orgMap}
-        onClose={() => setShowAllAnswers(false)}
-      />
+      {board && (
+        <AllAnswersModal
+          isOpen={showAllAnswers}
+          board={board}
+          grid={grid}
+          orgMap={orgMap}
+          onClose={() => setShowAllAnswers(false)}
+        />
+      )}
     </div>
   );
 }

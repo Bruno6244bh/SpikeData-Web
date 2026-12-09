@@ -33,6 +33,15 @@ export function calculateCellRarityScore(tier1Count: number): number {
   return 50;
 }
 
+export function calculateFreeCellScore(
+  vctCount: number,
+  isVctTier1Player: boolean
+): { score: number; isRarePick: boolean } {
+  const base = calculateCellRarityScore(vctCount);
+  if (isVctTier1Player) return { score: base, isRarePick: false };
+  return { score: Math.round(base * 1.2), isRarePick: true };
+}
+
 export function getDifficultyLabel(tier1Count: number): {
   label: string;
   color: string;

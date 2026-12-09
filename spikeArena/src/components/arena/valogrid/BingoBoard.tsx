@@ -1,5 +1,5 @@
 import React from "react";
-import { CheckCircle2, Eye, Award } from "lucide-react";
+import { CheckCircle2, Eye, Award, Sparkles } from "lucide-react";
 import type {
   BingoLine,
   CellState,
@@ -199,7 +199,11 @@ export const BingoBoard: React.FC<BingoBoardProps> = ({
                               <CheckCircle2 className="h-3 w-3" />
                               {cell.guessedPlayer.countryCode}
                             </span>
-                            <span className="font-mono text-xs font-bold text-accent tabular-nums">
+                            <span
+                              className={`font-mono text-xs font-bold tabular-nums ${
+                                cell.isRarePick ? "text-warn" : "text-accent"
+                              }`}
+                            >
                               +{cell.rarityScore}
                             </span>
                           </div>
@@ -213,9 +217,16 @@ export const BingoBoard: React.FC<BingoBoardProps> = ({
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-between w-full font-mono text-xs font-bold text-accent">
-                            <span>{inBingo ? s.vgBingoTag : s.vgConfirmedTag}</span>
-                            {inBingo && <Award className="h-3.5 w-3.5" />}
+                          <div className="flex items-center justify-between gap-1 w-full font-mono text-xs font-bold text-accent">
+                            {cell.isRarePick ? (
+                              <span className="inline-flex items-center gap-1 text-warn">
+                                <Sparkles className="h-3 w-3" />
+                                {s.vgRarePickTag}
+                              </span>
+                            ) : (
+                              <span>{inBingo ? s.vgBingoTag : s.vgConfirmedTag}</span>
+                            )}
+                            {inBingo && <Award className="h-3.5 w-3.5 shrink-0" />}
                           </div>
                         </>
                       )}

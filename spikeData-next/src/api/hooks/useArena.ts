@@ -10,6 +10,7 @@ import type {
   FantasyPoolResponse,
   FantasyRosterSaveRequest,
   FantasyWeek,
+  FreeDifficulty,
   PickemBulkSaveRequest,
   PickemLeaderboardResponse,
   PickemMatchesResponse,
@@ -19,6 +20,7 @@ import type {
   PickemTournamentDetailResponse,
   PickemTournamentsResponse,
   PickemUserPick,
+  ValoGridFreeBoardResponse,
   ValoGridOrganization,
   ValoGridPlayer,
   ValoGridPoolResponse,
@@ -426,6 +428,81 @@ export function useValoGridFullPool(core: ValoGridPoolResponse | undefined) {
       orgs: core.orgs.concat(rest.data.orgs.filter((o) => !known.has(o.id))),
     };
   }, [core, rest.data]);
+}
+
+const TIER1_STORAGE_KEY = "spikearena:valogrid-tier1:v1";
+
+function readStoredTier1(): { raw: RawPool; savedAt: number } | null {
+  try {
+    const stored = window.localStorage.getItem(TIER1_STORAGE_KEY);
+    if (!stored) return null;
+    const parsed = JSON.parse(stored) as { raw?: RawPool; savedAt?: number };
+    if (!parsed.raw || typeof parsed.savedAt !== "number") return null;
+    if (Date.now() - parsed.savedAt > POOL_MAX_AGE_MS || !isUsablePool(parsed.raw)) return null;
+    return { raw: parsed.raw, savedAt: parsed.savedAt };
+  } catch {
+    return null;
+  }
+}
+
+function storeTier1(raw: RawPool) {
+  try {
+    window.localStorage.setItem(TIER1_STORAGE_KEY, JSON.stringify({ raw, savedAt: Date.now() }));
+  } catch {
+    // Cota cheia ou armazenamento bloqueado
+  }
+}
+
+export const valoGridTier1Query = queryOptions<ValoGridPoolResponse>({
+  queryKey: ["arena", "valogrid", "pool", "tier1"],
+  queryFn: async () => {
+    try {
+      const res = await api.get<RawPool>(`${POOL_PATH}/tier1`, { timeout: 10000 });
+      if (isUsablePool(res.data)) {
+        storeTier1(res.data);
+        return { ...normalizePool(res.data), isComplete: false };
+      }
+    } catch {
+      // Fallback para cache local ou core
+    }
+    const stored = readStoredTier1();
+    if (stored) return normalizePool(stored.raw);
+    const rawCore = await fetchCore().catch(() => null);
+    if (rawCore && isUsablePool(rawCore)) {
+      return { ...normalizePool(rawCore), isComplete: rawCore.complete };
+    }
+    return FALLBACK_VALOGRID_POOL;
+  },
+  staleTime: 1000 * 60 * 10,
+});
+
+export function useValoGridTier1Pool(enabled = true) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!enabled) return;
+    if (queryClient.getQueryData(valoGridTier1Query.queryKey)) return;
+    const stored = readStoredTier1();
+    if (stored) {
+      queryClient.setQueryData(valoGridTier1Query.queryKey, normalizePool(stored.raw), {
+        updatedAt: stored.savedAt,
+      });
+    }
+  }, [queryClient, enabled]);
+  return useQuery({ ...valoGridTier1Query, enabled });
+}
+
+export async function fetchValoGridFreeBoard(
+  difficulty: FreeDifficulty
+): Promise<ValoGridFreeBoardResponse | null> {
+  try {
+    const res = await api.get<ValoGridFreeBoardResponse>("/api/v1/arena/valogrid/free-board", {
+      params: { difficulty },
+      timeout: 6000,
+    });
+    return res.data;
+  } catch {
+    return null;
+  }
 }
 
 export interface ResilientPickemResponse extends PickemMatchesResponse {
