@@ -15,7 +15,7 @@ const GAME_LABELS: Record<DailyGameKey, string> = {
 };
 
 export default function ProfilePage() {
-  const { isAuthenticated, isLoading: authLoading, openLoginModal } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth();
   const { data: profile, isLoading } = useArenaProfile(isAuthenticated);
 
   if (authLoading || (isAuthenticated && isLoading)) {
@@ -37,7 +37,7 @@ export default function ProfilePage() {
           <p className="font-mono text-xs text-fg-dim">
             Faça login para ver suas pontuações e streaks nos desafios diários.
           </p>
-          <Button onClick={openLoginModal}>Entrar na conta</Button>
+          <Button onClick={openAuthModal}>Entrar na conta</Button>
         </Card>
       </div>
     );
