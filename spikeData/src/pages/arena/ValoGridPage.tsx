@@ -12,6 +12,7 @@ import type {
 import { generateTacticalGrid } from "@/components/arena/valogrid/gridGenerator";
 import { buildLegendCategories } from "@/components/arena/valogrid/categories";
 import {
+  calculateBingoBonus,
   calculateCellRarityScore,
   getCompletedBingos,
 } from "@/components/arena/valogrid/bingo";
@@ -126,6 +127,21 @@ export default function ValoGridPage() {
     [grid]
   );
 
+  const bingoBonus = useMemo(
+    () =>
+      grid.length === 3
+        ? calculateBingoBonus(grid)
+        : { linesBonus: 0, fullBoardBonus: 0, totalBonus: 0, completedLines: [] },
+    [grid]
+  );
+
+  const totalScore = useMemo(() => {
+    const cellsScore = grid
+      .flat()
+      .reduce((acc, c) => acc + (c.status === "CORRECT" ? c.rarityScore : 0), 0);
+    return cellsScore + bingoBonus.totalBonus;
+  }, [grid, bingoBonus.totalBonus]);
+
   const usedPlayerIds = useMemo(() => {
     const ids = new Set<string>();
     for (const row of grid) {
@@ -160,8 +176,8 @@ export default function ValoGridPage() {
     const colCat = board.cols[col];
 
     if (rowCat.match(player) && colCat.match(player)) {
-      const validCount = board.validPlayersByCell[row][col].length;
-      const rarityScore = calculateCellRarityScore(validCount);
+      const tier1Count = board.validPlayersByCell[row][col].filter((p) => p.isTier1).length;
+      const rarityScore = calculateCellRarityScore(tier1Count);
       const nextGrid = grid.map((rArr, rIdx) =>
         rArr.map((cItem, cIdx) =>
           rIdx === row && cIdx === col
@@ -300,6 +316,11 @@ export default function ValoGridPage() {
               <div className="font-mono text-xs text-fg-dim">
                 {completedBingos.length}{" "}
                 {completedBingos.length === 1 ? s.vgBingoSingular : s.vgBingoPlural}
+                {" · "}
+                <span className="font-bold text-white">{totalScore} PTS</span>
+                {bingoBonus.totalBonus > 0 && (
+                  <span className="text-warn"> (+{bingoBonus.totalBonus} bônus)</span>
+                )}
               </div>
             </div>
           </div>

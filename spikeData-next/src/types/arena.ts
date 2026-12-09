@@ -41,6 +41,7 @@ export interface ValoGridPlayer {
   championsYears: number[];
   playedIn2021: boolean;
   debutEra: "PRE_FRANCHISE" | "FRANCHISE";
+  isTier1?: boolean;
   notableTeammates: string[];
   stats: {
     acs: number;

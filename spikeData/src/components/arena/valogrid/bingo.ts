@@ -27,23 +27,40 @@ export function isCellInAnyBingo(
   );
 }
 
-export function calculateCellRarityScore(validCount: number): number {
-  if (validCount <= 1) return 100;
-  if (validCount === 2) return 94;
-  if (validCount <= 4) return 84;
-  if (validCount <= 8) return 72;
-  if (validCount <= 14) return 58;
-  return Math.max(25, Math.round(65 - validCount * 1.1));
+export function calculateCellRarityScore(tier1Count: number): number {
+  if (tier1Count <= 2) return 100;
+  if (tier1Count <= 6) return 75;
+  return 50;
 }
 
-export function getDifficultyLabel(validCount: number): {
+export function getDifficultyLabel(tier1Count: number): {
   label: string;
   color: string;
 } {
-  if (validCount === 1) return { label: "UNICÓRNIO", color: "#f59e0b" };
-  if (validCount <= 3) return { label: "DIFÍCIL", color: "#ff4655" };
-  if (validCount <= 7) return { label: "MÉDIO", color: "#38bdf8" };
-  return { label: "ACESSÍVEL", color: "#10b981" };
+  if (tier1Count <= 2) return { label: "TIER 1 · RARO", color: "#f59e0b" };
+  if (tier1Count <= 6) return { label: "TIER 2 · MÉDIO", color: "#38bdf8" };
+  return { label: "TIER 3 · COMUM", color: "#10b981" };
+}
+
+export function calculateBingoBonus(grid: CellState[][]): {
+  linesBonus: number;
+  fullBoardBonus: number;
+  totalBonus: number;
+  completedLines: BingoLine[];
+} {
+  const completedLines = getCompletedBingos(grid);
+  let linesBonus = 0;
+  for (const line of completedLines) {
+    linesBonus += line.id.startsWith("D") ? 75 : 50;
+  }
+  const isFullBoard = grid.flat().filter((c) => c.status === "CORRECT").length === 9;
+  const fullBoardBonus = isFullBoard ? 150 : 0;
+  return {
+    linesBonus,
+    fullBoardBonus,
+    totalBonus: linesBonus + fullBoardBonus,
+    completedLines,
+  };
 }
 
 export function normalizeText(text: string): string {
