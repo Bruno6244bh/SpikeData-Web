@@ -4,7 +4,7 @@ import type { PickemMatchDetail, PickemUserPick } from "@/types/arena";
 import { getTeamLogoUrl } from "@/lib/assets";
 import AssetImage from "@/components/ui/AssetImage";
 import Card from "@/components/ui/Card";
-import PickemScoreButtons from "@/components/arena/pickem/PickemScoreButtons";
+import PickemScoreButtons, { alignPickScoresToMatch } from "@/components/arena/pickem/PickemScoreButtons";
 import {
   projectPlayoffBracket,
   type BracketColumn,
@@ -45,6 +45,16 @@ function PickemBracketMatchBox({
   const bWon =
     isCompleted &&
     (match.winnerTeamId === match.teamB?.id || match.scoreTeamB > match.scoreTeamA);
+
+  const effectivePick =
+    pick &&
+    (!match.teamA ||
+      !match.teamB ||
+      pick.predictedWinnerTeamId === match.teamA.id ||
+      pick.predictedWinnerTeamId === match.teamB.id)
+      ? pick
+      : undefined;
+  const alignedPick = alignPickScoresToMatch(effectivePick, match);
 
   const renderSlot = (
     team: PickemMatchDetail["teamA"],
@@ -127,19 +137,19 @@ function PickemBracketMatchBox({
       {renderSlot(
         match.teamA,
         match.scoreTeamA,
-        pick?.predictedScoreA,
+        alignedPick?.scoreA,
         aWon,
         bWon,
-        pick?.predictedWinnerTeamId === match.teamA?.id,
+        effectivePick?.predictedWinnerTeamId === match.teamA?.id,
         true
       )}
       {renderSlot(
         match.teamB,
         match.scoreTeamB,
-        pick?.predictedScoreB,
+        alignedPick?.scoreB,
         bWon,
         aWon,
-        pick?.predictedWinnerTeamId === match.teamB?.id,
+        effectivePick?.predictedWinnerTeamId === match.teamB?.id,
         false
       )}
       <div className="px-2 pb-2 bg-[#10131a]">

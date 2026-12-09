@@ -1,6 +1,22 @@
 import { CheckCircle2, Lock, Sparkles } from "lucide-react";
 import type { PickemMatchDetail, PickemUserPick } from "@/types/arena";
 
+export function alignPickScoresToMatch(
+  pick: PickemUserPick | undefined,
+  match: { teamA?: { id: number } | null; teamB?: { id: number } | null }
+): { scoreA: number; scoreB: number } | undefined {
+  if (!pick) return undefined;
+  const winScore = Math.max(pick.predictedScoreA, pick.predictedScoreB);
+  const loseScore = Math.min(pick.predictedScoreA, pick.predictedScoreB);
+  if (match.teamA && pick.predictedWinnerTeamId === match.teamA.id) {
+    return { scoreA: winScore, scoreB: loseScore };
+  }
+  if (match.teamB && pick.predictedWinnerTeamId === match.teamB.id) {
+    return { scoreA: loseScore, scoreB: winScore };
+  }
+  return { scoreA: pick.predictedScoreA, scoreB: pick.predictedScoreB };
+}
+
 export function getValidScoresForBestOf(bestOf: number): Array<[number, number]> {
   const bo = Math.max(1, bestOf || 3);
   const win = Math.floor(bo / 2) + 1;
@@ -66,8 +82,9 @@ export default function PickemScoreButtons({
       pick.predictedWinnerTeamId === match.teamB.id)
       ? pick
       : undefined;
+  const alignedScores = alignPickScoresToMatch(effectivePick, match);
 
-  if (isCompleted && effectivePick) {
+  if (isCompleted && effectivePick && alignedScores) {
     const pts = effectivePick.pointsAwarded;
     const badgeClass =
       pts >= 20
@@ -80,7 +97,7 @@ export default function PickemScoreButtons({
         <span className="text-muted-fg">
           Palpite:{" "}
           <strong className="text-white">
-            {effectivePick.predictedScoreA}-{effectivePick.predictedScoreB}
+            {alignedScores.scoreA}-{alignedScores.scoreB}
           </strong>
         </span>
         <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 border font-bold ${badgeClass}`}>
@@ -98,9 +115,9 @@ export default function PickemScoreButtons({
           <Lock className="w-3 h-3" />
           {getLockReasonLabel(match.lockReason)}
         </span>
-        {effectivePick && (
+        {effectivePick && alignedScores && (
           <span className="text-white font-bold">
-            Palpite: {effectivePick.predictedScoreA}-{effectivePick.predictedScoreB}
+            Palpite: {alignedScores.scoreA}-{alignedScores.scoreB}
           </span>
         )}
       </div>
@@ -117,7 +134,7 @@ export default function PickemScoreButtons({
       <div className={`grid gap-1 ${scoreOptions.length <= 2 ? "grid-cols-2" : scoreOptions.length <= 4 ? "grid-cols-4" : "grid-cols-3"}`}>
         {scoreOptions.map(([sa, sb]) => {
           const isSelected =
-            effectivePick?.predictedScoreA === sa && effectivePick?.predictedScoreB === sb;
+            alignedScores?.scoreA === sa && alignedScores?.scoreB === sb;
           const isTeamAWinner = sa > sb;
           return (
             <button

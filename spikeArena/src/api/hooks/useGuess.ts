@@ -175,13 +175,14 @@ export function useGuessDaily(game: GuessGameId, date: string | null = null) {
   return useQuery(guessDailyQuery(game, date));
 }
 
-export async function fetchGuessPlayerFree(
+export async function fetchGuessFree(
+  game: GuessGameId,
   difficulty: GuessFreeDifficulty,
   options?: { excludeChallengeId?: string; cachedCandidates?: GuessCandidate[] }
 ): Promise<ResilientGuessDaily> {
   const cached = options?.cachedCandidates;
   try {
-    const res = await api.get<GuessDailyResponse>("/api/v1/arena/guess-player/free", {
+    const res = await api.get<GuessDailyResponse>(`/api/v1/arena/guess-${game}/free`, {
       params: {
         difficulty,
         includeCandidates: !(cached && cached.length > 0),
@@ -196,9 +197,19 @@ export async function fetchGuessPlayerFree(
       };
     }
     throw new Error("Unsupported free challenge response");
-  } catch {
-    return buildOfflineFreeChallenge(options?.excludeChallengeId, cached);
+  } catch (error) {
+    if (game === "player") {
+      return buildOfflineFreeChallenge(options?.excludeChallengeId, cached);
+    }
+    throw error;
   }
+}
+
+export async function fetchGuessPlayerFree(
+  difficulty: GuessFreeDifficulty,
+  options?: { excludeChallengeId?: string; cachedCandidates?: GuessCandidate[] }
+): Promise<ResilientGuessDaily> {
+  return fetchGuessFree("player", difficulty, options);
 }
 
 export function useSubmitGuess(game: GuessGameId) {

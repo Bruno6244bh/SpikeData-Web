@@ -15,7 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import {
-  fetchGuessPlayerFree,
+  fetchGuessFree,
   useGuessDaily,
   useSubmitGuess,
   type GuessGameId,
@@ -80,7 +80,7 @@ export default function GuessGame(props: GuessGameProps) {
     archiveDate
   );
 
-  const supportsFreeMode = props.game === "player" && !props.embedded;
+  const supportsFreeMode = !props.embedded;
   const [activeTab, setActiveTab] = useState<ActiveTab>("DAILY");
   const [freeDifficulty, setFreeDifficulty] = useState<GuessFreeDifficulty>("NORMAL");
   const [freeChallenge, setFreeChallenge] = useState<ResilientGuessDaily | null>(null);
@@ -96,7 +96,7 @@ export default function GuessGame(props: GuessGameProps) {
       const reqId = ++freeReqIdRef.current;
       setIsLoadingFree(true);
       try {
-        const next = await fetchGuessPlayerFree(difficulty, {
+        const next = await fetchGuessFree(props.game, difficulty, {
           excludeChallengeId,
           cachedCandidates: dailyChallenge.candidates,
         });
@@ -108,7 +108,7 @@ export default function GuessGame(props: GuessGameProps) {
         }
       }
     },
-    [dailyChallenge]
+    [dailyChallenge, props.game]
   );
 
   const handleOpenFreeMode = useCallback(() => {
@@ -374,7 +374,7 @@ function GuessBoard({
                 disabled={isLoadingFree}
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isLoadingFree ? "animate-spin" : ""}`} />
-                <span>{s.guessFreeNewPlayer}</span>
+                <span>{game === "org" ? s.guessFreeNewOrg : s.guessFreeNewPlayer}</span>
               </Button>
             )}
           </div>

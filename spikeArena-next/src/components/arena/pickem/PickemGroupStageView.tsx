@@ -9,7 +9,7 @@ import type {
 import { getTeamLogoUrl } from "@/lib/assets";
 import AssetImage from "@/components/ui/AssetImage";
 import Card from "@/components/ui/Card";
-import PickemScoreButtons from "@/components/arena/pickem/PickemScoreButtons";
+import PickemScoreButtons, { alignPickScoresToMatch } from "@/components/arena/pickem/PickemScoreButtons";
 import {
   projectGroupMatches,
   type ProjectedPickemMatch,
@@ -86,8 +86,10 @@ function simulateGroupStandings(
 
     const rowA = ensureTeam(m.teamA);
     const rowB = ensureTeam(m.teamB);
-    const sa = pick.predictedScoreA;
-    const sb = pick.predictedScoreB;
+    const aligned = alignPickScoresToMatch(pick, m);
+    if (!aligned) continue;
+    const sa = aligned.scoreA;
+    const sb = aligned.scoreB;
     const aWon = sa > sb;
 
     rowA.matchesPlayed += 1;
@@ -137,15 +139,16 @@ function simulateGroupStandings(
       continue;
     }
     const pick = picksByMatchId.get(m.id);
-    if (pick) {
+    const aligned = alignPickScoresToMatch(pick, m);
+    if (pick && aligned) {
       const wid =
-        pick.predictedScoreA > pick.predictedScoreB ? m.teamA.id : m.teamB.id;
+        aligned.scoreA > aligned.scoreB ? m.teamA.id : m.teamB.id;
       completedOrPicked.push({
         teamAId: m.teamA.id,
         teamBId: m.teamB.id,
         winnerId: wid,
-        scoreA: pick.predictedScoreA,
-        scoreB: pick.predictedScoreB,
+        scoreA: aligned.scoreA,
+        scoreB: aligned.scoreB,
       });
     }
   }
