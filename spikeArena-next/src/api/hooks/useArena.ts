@@ -949,8 +949,16 @@ export interface DailyProgressResponse {
 
 export interface ArenaProfileResponse {
   nickname: string;
+  avatarUrl?: string | null;
+  overallPoints: number;
+  overallRank: number | null;
+  overallTotalPlayers: number;
   pickemPoints: number;
+  pickemRank: number | null;
+  pickemTotalPlayers: number;
   fantasyPoints: number;
+  fantasyRank: number | null;
+  fantasyTotalPlayers: number;
   streaks: Array<{
     game: DailyGameKey;
     currentStreak: number;
