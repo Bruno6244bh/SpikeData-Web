@@ -33,7 +33,7 @@ import RulesDisclosure from "@/components/arena/RulesDisclosure";
 import PickemBracketView from "@/components/arena/pickem/PickemBracketView";
 import PickemGroupStageView from "@/components/arena/pickem/PickemGroupStageView";
 import PickemLeaguesPanel from "@/components/arena/pickem/PickemLeaguesPanel";
-import PickemScoreButtons from "@/components/arena/pickem/PickemScoreButtons";
+import PickemScoreButtons, { alignPickScoresToMatch } from "@/components/arena/pickem/PickemScoreButtons";
 import type { PickemUserPick } from "@/types/arena";
 
 type PickemTab = "play" | "leaderboard" | "leagues";
@@ -195,17 +195,21 @@ export default function PickemPage() {
     setDraftPicks((prev) => {
       const next = new Map(prev);
       const current = next.get(matchId);
+      const matchObj = detail?.matches.find((m) => m.id === matchId);
+      const teamAId = matchObj?.teamA?.id ?? predictedTeamAId ?? null;
+      const teamBId = matchObj?.teamB?.id ?? predictedTeamBId ?? null;
+      const currentAligned = alignPickScoresToMatch(current, {
+        teamA: teamAId ? { id: teamAId } : null,
+        teamB: teamBId ? { id: teamBId } : null,
+      });
       // Clicar novamente no mesmo placar remove o palpite instantaneamente
       if (
-        current &&
-        current.predictedScoreA === scoreA &&
-        current.predictedScoreB === scoreB
+        currentAligned &&
+        currentAligned.scoreA === scoreA &&
+        currentAligned.scoreB === scoreB
       ) {
         next.delete(matchId);
       } else {
-        const matchObj = detail?.matches.find((m) => m.id === matchId);
-        const teamAId = matchObj?.teamA?.id ?? predictedTeamAId ?? null;
-        const teamBId = matchObj?.teamB?.id ?? predictedTeamBId ?? null;
         const winnerId = (scoreA > scoreB ? teamAId : teamBId) ?? 0;
         next.set(matchId, {
           matchId,
@@ -263,10 +267,14 @@ export default function PickemPage() {
       const teamAId = m.teamA?.id ?? dp.predictedTeamAId ?? null;
       const teamBId = m.teamB?.id ?? dp.predictedTeamBId ?? null;
       if (!teamAId || !teamBId || teamAId === teamBId) continue;
+      const aligned = alignPickScoresToMatch(dp, {
+        teamA: { id: teamAId },
+        teamB: { id: teamBId },
+      });
       picksPayload.push({
         matchId: mid,
-        predictedScoreA: dp.predictedScoreA,
-        predictedScoreB: dp.predictedScoreB,
+        predictedScoreA: aligned?.scoreA ?? dp.predictedScoreA,
+        predictedScoreB: aligned?.scoreB ?? dp.predictedScoreB,
         predictedTeamAId: teamAId,
         predictedTeamBId: teamBId,
       });
