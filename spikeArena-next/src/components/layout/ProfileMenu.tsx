@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
+import Link from "next/link";
 import { LogIn, LogOut, User } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -94,6 +95,16 @@ export default function ProfileMenu() {
                   {user?.nickname || t.auth.pendingNicknameLabel}
                 </div>
               </div>
+
+              <Link
+                href="/profile"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-card-alt hover:bg-card text-white border border-border font-display text-xs font-bold tracking-[0.08em] uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <User className="w-3.5 h-3.5" />
+                <span>Profile</span>
+              </Link>
 
               <button
                 type="button"

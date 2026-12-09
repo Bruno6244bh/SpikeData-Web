@@ -854,3 +854,83 @@ export function usePickemMatches() {
     staleTime: 1000 * 60 * 2,
   });
 }
+
+export type DailyGameKey = "valogrid" | "guess_player" | "guess_org" | "guess_career";
+
+export interface DailyProgressResponse {
+  game: DailyGameKey;
+  challengeId: string;
+  state: Record<string, unknown> | null;
+  completed: boolean;
+  won: boolean;
+  score: number;
+  currentStreak: number;
+  maxStreak: number;
+  totalWins: number;
+}
+
+export interface ArenaProfileResponse {
+  nickname: string;
+  pickemPoints: number;
+  fantasyPoints: number;
+  streaks: Array<{
+    game: DailyGameKey;
+    currentStreak: number;
+    maxStreak: number;
+    totalWins: number;
+  }>;
+}
+
+export function useDailyProgress(
+  game: DailyGameKey,
+  challengeId: string | undefined,
+  enabled: boolean
+) {
+  return useQuery<DailyProgressResponse>({
+    queryKey: ["arena", "daily", "progress", game, challengeId],
+    queryFn: async () => {
+      const res = await api.get<DailyProgressResponse>("/api/v1/arena/daily/progress", {
+        params: { game, challenge_id: challengeId },
+      });
+      return res.data;
+    },
+    enabled: enabled && Boolean(challengeId),
+    staleTime: 1000 * 60,
+  });
+}
+
+export function useSaveDailyProgress() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      game: DailyGameKey;
+      challengeId: string;
+      state: Record<string, unknown>;
+      completed: boolean;
+      won: boolean;
+      score: number;
+    }) => {
+      const res = await api.put<DailyProgressResponse>("/api/v1/arena/daily/progress", payload);
+      return res.data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(
+        ["arena", "daily", "progress", data.game, data.challengeId],
+        data
+      );
+      void queryClient.invalidateQueries({ queryKey: ["arena", "profile"] });
+    },
+  });
+}
+
+export function useArenaProfile(enabled: boolean) {
+  return useQuery<ArenaProfileResponse>({
+    queryKey: ["arena", "profile"],
+    queryFn: async () => {
+      const res = await api.get<ArenaProfileResponse>("/api/v1/arena/profile");
+      return res.data;
+    },
+    enabled,
+    staleTime: 1000 * 60,
+  });
+}
