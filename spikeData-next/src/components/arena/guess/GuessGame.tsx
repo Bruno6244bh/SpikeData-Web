@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -7,13 +7,16 @@ import {
   ArrowUp,
   Check,
   CheckCircle2,
+  Flame,
   RefreshCw,
   Search,
+  Shuffle,
   WifiOff,
   X,
   XCircle,
 } from "lucide-react";
 import {
+  fetchGuessPlayerFree,
   useGuessDaily,
   useSubmitGuess,
   type GuessGameId,
@@ -27,8 +30,16 @@ import type {
   GuessAttribute,
   GuessAttributeStatus,
   GuessCandidate,
+  GuessFreeDifficulty,
   GuessResultResponse,
 } from "@/types/arena";
+
+type ActiveTab = "DAILY" | "FREE";
+
+const FREE_DIFFICULTIES: { id: GuessFreeDifficulty; accent: string }[] = [
+  { id: "NORMAL", accent: "#38bdf8" },
+  { id: "EXTREME", accent: "#ff4655" },
+];
 
 const REGION_LABELS: Record<string, string> = {
   AMERICAS: "Americas",
@@ -52,18 +63,72 @@ export interface GuessGameProps {
   imageUrl: (path: string) => string;
   /** Layout classes for that image (photos are cropped, logos are contained). */
   imageClassName: string;
+  /** Hide the back-to-home arrow when rendered inside the Home spotlight. */
+  embedded?: boolean;
 }
 
 export default function GuessGame(props: GuessGameProps) {
   const { t } = useLanguage();
   const s = t.arena.subpages;
-  const { data: challenge, isLoading, isError, refetch } = useGuessDaily(props.game);
+  const { data: dailyChallenge, isLoading, isError, refetch } = useGuessDaily(props.game);
+
+  const supportsFreeMode = props.game === "player" && !props.embedded;
+  const [activeTab, setActiveTab] = useState<ActiveTab>("DAILY");
+  const [freeDifficulty, setFreeDifficulty] = useState<GuessFreeDifficulty>("NORMAL");
+  const [freeChallenge, setFreeChallenge] = useState<ResilientGuessDaily | null>(null);
+  const [isLoadingFree, setIsLoadingFree] = useState(false);
+  const freeReqIdRef = useRef(0);
+
+  const [resultsByChallenge, setResultsByChallenge] = useState<
+    Record<string, GuessResultResponse[]>
+  >({});
+
+  const startFreeMatch = useCallback(
+    async (difficulty: GuessFreeDifficulty, excludeChallengeId?: string) => {
+      if (!dailyChallenge) return;
+      const reqId = ++freeReqIdRef.current;
+      setIsLoadingFree(true);
+      try {
+        const next = await fetchGuessPlayerFree(difficulty, {
+          excludeChallengeId,
+          cachedCandidates: dailyChallenge.candidates,
+        });
+        if (reqId !== freeReqIdRef.current) return;
+        setFreeChallenge(next);
+      } finally {
+        if (reqId === freeReqIdRef.current) {
+          setIsLoadingFree(false);
+        }
+      }
+    },
+    [dailyChallenge]
+  );
+
+  const handleOpenFreeMode = useCallback(() => {
+    if (!supportsFreeMode) return;
+    setActiveTab("FREE");
+    if (!freeChallenge && !isLoadingFree) {
+      void startFreeMatch(freeDifficulty);
+    }
+  }, [supportsFreeMode, freeChallenge, isLoadingFree, startFreeMatch, freeDifficulty]);
+
+  const handleSelectDifficulty = useCallback(
+    (difficulty: GuessFreeDifficulty) => {
+      setFreeDifficulty(difficulty);
+      void startFreeMatch(difficulty, freeChallenge?.challengeId);
+    },
+    [startFreeMatch, freeChallenge?.challengeId]
+  );
+
+  const handleNewFreeMatch = useCallback(() => {
+    void startFreeMatch(freeDifficulty, freeChallenge?.challengeId);
+  }, [startFreeMatch, freeDifficulty, freeChallenge?.challengeId]);
 
   if (isLoading) {
     return <SpikeLoader label={s.loadingDaily} className="py-16" />;
   }
 
-  if (isError || !challenge) {
+  if (isError || !dailyChallenge) {
     return (
       <div className="py-16 text-center space-y-4">
         <p className="font-mono text-xs uppercase text-primary">{props.copy.noApi}</p>
@@ -71,24 +136,51 @@ export default function GuessGame(props: GuessGameProps) {
           <Button variant="primary" size="sm" onClick={() => refetch()}>
             <RefreshCw className="w-3.5 h-3.5" /> {t.common.retry}
           </Button>
-          <Link
-            to="/arena"
-            className="clip-btn inline-flex items-center gap-2 bg-card border border-border px-4 py-2 font-display text-xs font-bold uppercase text-white no-underline"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> {s.backToArena}
-          </Link>
+          {!props.embedded && (
+            <Link
+              to="/arena"
+              className="clip-btn inline-flex items-center gap-2 bg-card border border-border px-4 py-2 font-display text-xs font-bold uppercase text-white no-underline"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> {s.backToArena}
+            </Link>
+          )}
         </div>
       </div>
     );
   }
 
-  // Keyed by challenge so a new day (or going back online) starts a clean board.
+  const effectiveTab: ActiveTab = supportsFreeMode ? activeTab : "DAILY";
+  const activeChallenge =
+    effectiveTab === "FREE" ? (freeChallenge ?? dailyChallenge) : dailyChallenge;
+  const activeResults = resultsByChallenge[activeChallenge.challengeId] ?? [];
+
   return (
     <GuessBoard
-      key={`${props.game}:${challenge.challengeId}`}
+      key={`${props.game}:${effectiveTab}:${activeChallenge.challengeId}`}
       {...props}
-      challenge={challenge}
-      onReload={() => refetch()}
+      challenge={activeChallenge}
+      results={activeResults}
+      onAddResult={(res) =>
+        setResultsByChallenge((prev) => ({
+          ...prev,
+          [activeChallenge.challengeId]: [...(prev[activeChallenge.challengeId] ?? []), res],
+        }))
+      }
+      onReload={() => {
+        if (effectiveTab === "FREE") {
+          handleNewFreeMatch();
+        } else {
+          void refetch();
+        }
+      }}
+      supportsFreeMode={supportsFreeMode}
+      activeTab={effectiveTab}
+      freeDifficulty={freeDifficulty}
+      isLoadingFree={isLoadingFree}
+      onSelectDaily={() => setActiveTab("DAILY")}
+      onSelectFree={handleOpenFreeMode}
+      onSelectDifficulty={handleSelectDifficulty}
+      onNewFreeMatch={handleNewFreeMatch}
     />
   );
 }
@@ -98,18 +190,42 @@ function GuessBoard({
   copy,
   imageUrl,
   imageClassName,
+  embedded = false,
   challenge,
+  results,
+  onAddResult,
   onReload,
-}: GuessGameProps & { challenge: ResilientGuessDaily; onReload: () => void }) {
-  const { t } = useLanguage();
+  supportsFreeMode,
+  activeTab,
+  freeDifficulty,
+  isLoadingFree,
+  onSelectDaily,
+  onSelectFree,
+  onSelectDifficulty,
+  onNewFreeMatch,
+}: GuessGameProps & {
+  challenge: ResilientGuessDaily;
+  results: GuessResultResponse[];
+  onAddResult: (res: GuessResultResponse) => void;
+  onReload: () => void;
+  supportsFreeMode: boolean;
+  activeTab: ActiveTab;
+  freeDifficulty: GuessFreeDifficulty;
+  isLoadingFree: boolean;
+  onSelectDaily: () => void;
+  onSelectFree: () => void;
+  onSelectDifficulty: (diff: GuessFreeDifficulty) => void;
+  onNewFreeMatch: () => void;
+}) {
+  const { t, language } = useLanguage();
   const s = t.arena.subpages;
   const submitGuess = useSubmitGuess(game);
 
   const [query, setQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [results, setResults] = useState<GuessResultResponse[]>([]);
 
+  const isFree = activeTab === "FREE";
   const won = results.some((r) => r.correct);
   const finished = won || results.length >= challenge.maxTries;
   const answer = results.find((r) => r.revealedAnswer)?.revealedAnswer;
@@ -131,7 +247,7 @@ function GuessBoard({
   }, [challenge, results, query]);
 
   const handlePick = async (candidate: GuessCandidate) => {
-    if (finished || submitGuess.isPending) return;
+    if (finished || submitGuess.isPending || isLoadingFree) return;
     setSubmitError(null);
     // Clear the search right away; the pending row below takes its place.
     const typed = query;
@@ -143,7 +259,7 @@ function GuessBoard({
         guessId: candidate.id,
         attempt: results.length + 1,
       });
-      setResults((prev) => [...prev, res]);
+      onAddResult(res);
     } catch (error) {
       setQuery(typed);
       const status = (error as { response?: { status?: number } }).response?.status;
@@ -169,7 +285,7 @@ function GuessBoard({
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 fade-in">
+    <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6 fade-in">
       {challenge.isFallback && (
         <div className="clip-badge flex flex-wrap items-center justify-between gap-2 border border-amber-500/50 bg-amber-950/30 px-3.5 py-2 font-mono text-xs text-amber-200">
           <span className="inline-flex items-center gap-2">
@@ -182,36 +298,126 @@ function GuessBoard({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/arena"
-            aria-label={s.backToArena}
-            className="w-9 h-9 flex items-center justify-center border border-border bg-card text-muted-fg hover:text-white no-underline"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-          <div>
-            <div className="font-mono text-xs text-accent tracking-[0.2em] uppercase">
-              {s.dailyChallenge} • {challenge.date}
+      <div className={`flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 border-b border-border ${embedded ? "pb-2.5 sm:pb-3" : "pb-3.5 sm:pb-4"}`}>
+        <div className="flex items-center gap-3 min-w-0">
+          {!embedded && (
+            <Link
+              to="/arena"
+              aria-label={s.backToArena}
+              className="w-9 h-9 flex items-center justify-center border border-border bg-card text-muted-fg hover:text-white no-underline flex-shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+          )}
+          <div className="min-w-0">
+            <div className="font-mono text-[11px] sm:text-xs text-accent tracking-[0.14em] sm:tracking-[0.2em] uppercase truncate">
+              {isFree
+                ? `${s.vgModeNormal} • ${freeDifficulty === "EXTREME" ? s.guessFreeExtreme : s.guessFreeNormal}`
+                : `${s.dailyChallenge} • ${challenge.date}`}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-black text-white uppercase">
-              {copy.title}
-            </h1>
+            {!embedded && (
+              <h1 className="font-display text-2xl sm:text-3xl font-black text-white uppercase">
+                {copy.title}
+              </h1>
+            )}
           </div>
         </div>
-        <div className="text-right font-mono text-xs text-muted-fg">
+        <div className="text-right font-mono text-xs text-muted-fg whitespace-nowrap">
           {s.triesLabel}:{" "}
-          <span className="text-white font-bold">
+          <span className="text-white font-bold tabular-nums">
             {results.length}/{challenge.maxTries}
           </span>
         </div>
       </div>
 
+      {supportsFreeMode && (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-1 border border-border bg-card-alt p-1 clip-badge">
+              <button
+                type="button"
+                onClick={onSelectDaily}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                  !isFree ? "bg-primary text-white" : "text-muted-fg hover:text-white"
+                }`}
+              >
+                <Flame className="h-3.5 w-3.5" />
+                <span>{s.vgModeDaily}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onSelectFree}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                  isFree ? "bg-accent text-background" : "text-muted-fg hover:text-white"
+                }`}
+              >
+                <Shuffle className="h-3.5 w-3.5" />
+                <span>{s.vgModeNormal}</span>
+              </button>
+            </div>
+
+            {!isFree ? (
+              <span className="font-mono text-xs uppercase tracking-wider text-muted-fg">
+                {language === "pt" ? "Reinicia 00:00 BRT" : "Resets 00:00 BRT"}
+              </span>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={onNewFreeMatch}
+                disabled={isLoadingFree}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isLoadingFree ? "animate-spin" : ""}`} />
+                <span>{s.guessFreeNewPlayer}</span>
+              </Button>
+            )}
+          </div>
+
+          {isFree && (
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border border-border bg-card-alt/60 px-3 py-2.5 clip-badge">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {FREE_DIFFICULTIES.map((diff) => {
+                  const isSelected = freeDifficulty === diff.id;
+                  const label = diff.id === "EXTREME" ? s.guessFreeExtreme : s.guessFreeNormal;
+                  const poolLabel =
+                    diff.id === "EXTREME" ? s.guessFreeExtremePool : s.guessFreeNormalPool;
+                  return (
+                    <button
+                      key={diff.id}
+                      type="button"
+                      disabled={isLoadingFree}
+                      onClick={() => onSelectDifficulty(diff.id)}
+                      className={`clip-badge inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                        isSelected
+                          ? "text-white"
+                          : "border-border bg-background text-muted-fg hover:text-white"
+                      }`}
+                      style={
+                        isSelected
+                          ? { borderColor: diff.accent, backgroundColor: `${diff.accent}24` }
+                          : undefined
+                      }
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: diff.accent }}
+                      />
+                      <span>{label}</span>
+                      <span className="text-[10px] opacity-75">({poolLabel})</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="font-mono text-[11px] text-fg-dim">{s.guessFreeNoStreakHint}</span>
+            </div>
+          )}
+        </div>
+      )}
+
       {finished && (
         <div
           role="status"
-          className={`clip-card flex items-center gap-4 border p-4 text-sm text-white ${
+          className={`clip-card flex flex-wrap items-center gap-3 sm:gap-4 border p-3 sm:p-4 text-sm text-white ${
             won ? "border-accent/60 bg-accent/10" : "border-primary/60 bg-primary/10"
           }`}
         >
@@ -219,10 +425,10 @@ function GuessBoard({
             <AssetImage
               src={answer.imageUrl ? imageUrl(answer.imageUrl) : null}
               alt={answer.name}
-              className={`w-16 h-16 shrink-0 border border-border ${imageClassName}`}
+              className={`w-12 h-12 sm:w-16 sm:h-16 shrink-0 border border-border ${imageClassName}`}
             />
           )}
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0 flex-1">
             <div className="flex items-center gap-2">
               {won ? (
                 <CheckCircle2 className="w-5 h-5 text-accent shrink-0" />
@@ -238,6 +444,17 @@ function GuessBoard({
               </div>
             )}
           </div>
+          {isFree && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onNewFreeMatch}
+              disabled={isLoadingFree}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingFree ? "animate-spin" : ""}`} />
+              <span>{s.guessFreePlayAgain}</span>
+            </Button>
+          )}
         </div>
       )}
 
@@ -258,6 +475,7 @@ function GuessBoard({
             <input
               type="text"
               value={query}
+              disabled={isLoadingFree}
               aria-label={copy.search}
               autoComplete="off"
               onChange={(e) => {
@@ -282,14 +500,14 @@ function GuessBoard({
                 }
               }}
               placeholder={copy.search}
-              className="w-full border border-border bg-card py-3 pl-10 pr-4 font-mono text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
+              className="w-full border border-border bg-card py-2.5 sm:py-3 pl-9 sm:pl-10 pr-3 sm:pr-4 font-mono text-base sm:text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
             />
           </div>
 
           {query.trim() !== "" && (
             <div className="max-h-56 overflow-y-auto divide-y divide-border/60 border border-border bg-background/60">
               {filteredCandidates.length === 0 && (
-                <div className="px-3.5 py-2 font-mono text-xs text-muted-fg">{s.guessNoResults}</div>
+                <div className="px-3.5 py-2.5 font-mono text-xs text-muted-fg">{s.guessNoResults}</div>
               )}
               {filteredCandidates.map((cand, idx) => (
                 <button
@@ -297,7 +515,7 @@ function GuessBoard({
                   type="button"
                   disabled={submitGuess.isPending}
                   onClick={() => handlePick(cand)}
-                  className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     idx === selectedIdx ? "bg-primary/15 text-white" : "hover:bg-white/[0.04]"
                   }`}
                 >
@@ -322,9 +540,9 @@ function GuessBoard({
             <span className="font-display text-lg font-black text-white uppercase">{pending.name}</span>
             <span className="font-mono text-xs text-muted-fg">{pending.detail ?? ""}</span>
           </div>
-          <div className="flex flex-wrap gap-2" aria-hidden="true">
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5 sm:gap-2" aria-hidden="true">
             {Array.from({ length: tileCount }, (_, i) => (
-              <div key={i} className="h-[66px] min-w-[92px] animate-pulse border border-border bg-card" />
+              <div key={i} className="h-[64px] sm:h-[66px] sm:min-w-[92px] animate-pulse border border-border bg-card" />
             ))}
           </div>
         </div>
@@ -349,21 +567,21 @@ function GuessBoard({
                   )}
                   <span className="font-mono text-xs text-muted-fg">{guess.detail ?? ""}</span>
                 </div>
-                <ul className="flex flex-wrap gap-2">
+                <ul className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5 sm:gap-2">
                   {guess.attributes.map((attribute) => {
                     const { tile, Icon } = STATUS_STYLES[attribute.status];
                     return (
                       <li
                         key={attribute.key}
-                        className={`flex min-w-[92px] flex-col items-center gap-1 border px-2.5 py-2 text-center ${tile}`}
+                        className={`flex sm:min-w-[92px] flex-col items-center justify-center gap-1 border px-1.5 sm:px-2.5 py-2 text-center min-w-0 ${tile}`}
                       >
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-fg">
+                        <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-wider text-fg truncate max-w-full">
                           {s.guessAttributes[attribute.key]}
                         </span>
-                        <span className="font-display text-base font-bold leading-none text-white">
+                        <span className="font-display text-sm sm:text-base font-bold leading-none text-white truncate max-w-full">
                           {formatValue(attribute)}
                         </span>
-                        <Icon className="w-4 h-4 text-white" strokeWidth={3} aria-hidden="true" />
+                        <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" strokeWidth={3} aria-hidden="true" />
                         <span className="sr-only">{s.guessStatus[attribute.status]}</span>
                       </li>
                     );

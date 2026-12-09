@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import SpikeLoader from "@/components/ui/SpikeLoader";
 import {
@@ -9,15 +9,18 @@ import {
   CheckCircle2,
   Crosshair,
   Flag,
+  Flame,
   Lock,
   RefreshCw,
   Search,
+  Shuffle,
   Trophy,
   WifiOff,
   XCircle,
 } from "lucide-react";
 import {
   CAREER_STORAGE_KEY,
+  fetchGuessCareerFree,
   readCareerStorage,
   useGuessCareerDaily,
   useSubmitGuessCareer,
@@ -32,7 +35,15 @@ import type {
   GuessCandidate,
   GuessCareerHints,
   GuessCareerResultResponse,
+  GuessFreeDifficulty,
 } from "@/types/arena";
+
+type ActiveTab = "DAILY" | "FREE";
+
+const FREE_DIFFICULTIES: { id: GuessFreeDifficulty; accent: string }[] = [
+  { id: "NORMAL", accent: "#38bdf8" },
+  { id: "EXTREME", accent: "#ff4655" },
+];
 
 const POINTS_BY_ATTEMPT = [100, 75, 50, 25] as const;
 
@@ -51,16 +62,64 @@ function isYesterday(prevDate: string | null, todayDate: string): boolean {
   return Math.round((curr.getTime() - prev.getTime()) / 86_400_000) === 1;
 }
 
-export default function GuessCareerPage() {
+export default function GuessCareerPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useLanguage();
   const s = t.arena.subpages;
-  const { data: challenge, isLoading, isError, refetch } = useGuessCareerDaily();
+  const { data: dailyChallenge, isLoading, isError, refetch } = useGuessCareerDaily();
+
+  const supportsFreeMode = !embedded;
+  const [activeTab, setActiveTab] = useState<ActiveTab>("DAILY");
+  const [freeDifficulty, setFreeDifficulty] = useState<GuessFreeDifficulty>("NORMAL");
+  const [freeChallenge, setFreeChallenge] = useState<ResilientGuessCareerDaily | null>(null);
+  const [isLoadingFree, setIsLoadingFree] = useState(false);
+  const freeReqIdRef = useRef(0);
+
+  const startFreeMatch = useCallback(
+    async (difficulty: GuessFreeDifficulty, excludeChallengeId?: string) => {
+      if (!dailyChallenge) return;
+      const reqId = ++freeReqIdRef.current;
+      setIsLoadingFree(true);
+      try {
+        const next = await fetchGuessCareerFree(difficulty, {
+          excludeChallengeId,
+          cachedCandidates: dailyChallenge.candidates,
+        });
+        if (reqId !== freeReqIdRef.current) return;
+        setFreeChallenge(next);
+      } finally {
+        if (reqId === freeReqIdRef.current) {
+          setIsLoadingFree(false);
+        }
+      }
+    },
+    [dailyChallenge]
+  );
+
+  const handleOpenFreeMode = useCallback(() => {
+    if (!supportsFreeMode) return;
+    setActiveTab("FREE");
+    if (!freeChallenge && !isLoadingFree) {
+      void startFreeMatch(freeDifficulty);
+    }
+  }, [supportsFreeMode, freeChallenge, isLoadingFree, startFreeMatch, freeDifficulty]);
+
+  const handleSelectDifficulty = useCallback(
+    (difficulty: GuessFreeDifficulty) => {
+      setFreeDifficulty(difficulty);
+      void startFreeMatch(difficulty, freeChallenge?.challengeId);
+    },
+    [startFreeMatch, freeChallenge?.challengeId]
+  );
+
+  const handleNewFreeMatch = useCallback(() => {
+    void startFreeMatch(freeDifficulty, freeChallenge?.challengeId);
+  }, [startFreeMatch, freeDifficulty, freeChallenge?.challengeId]);
 
   if (isLoading) {
     return <SpikeLoader label={s.loadingDaily} className="py-16" />;
   }
 
-  if (isError || !challenge) {
+  if (isError || !dailyChallenge) {
     return (
       <div className="py-16 text-center space-y-4">
         <p className="font-mono text-xs uppercase text-primary">{s.guessCareerNoApi}</p>
@@ -68,39 +127,79 @@ export default function GuessCareerPage() {
           <Button variant="primary" size="sm" onClick={() => refetch()}>
             <RefreshCw className="w-3.5 h-3.5" /> {t.common.retry}
           </Button>
-          <Link
-            to="/arena"
-            className="clip-btn inline-flex items-center gap-2 bg-card border border-border px-4 py-2 font-display text-xs font-bold uppercase text-white no-underline"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> {s.backToArena}
-          </Link>
+          {!embedded && (
+            <Link
+              to="/arena"
+              className="clip-btn inline-flex items-center gap-2 bg-card border border-border px-4 py-2 font-display text-xs font-bold uppercase text-white no-underline"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> {s.backToArena}
+            </Link>
+          )}
         </div>
       </div>
     );
   }
 
+  const effectiveTab: ActiveTab = supportsFreeMode ? activeTab : "DAILY";
+  const activeChallenge =
+    effectiveTab === "FREE" ? (freeChallenge ?? dailyChallenge) : dailyChallenge;
+
   return (
     <GuessCareerBoard
-      key={challenge.challengeId}
-      challenge={challenge}
-      onReload={() => refetch()}
+      key={`${effectiveTab}:${activeChallenge.challengeId}`}
+      challenge={activeChallenge}
+      embedded={embedded}
+      isFree={effectiveTab === "FREE"}
+      supportsFreeMode={supportsFreeMode}
+      freeDifficulty={freeDifficulty}
+      isLoadingFree={isLoadingFree || (effectiveTab === "FREE" && !freeChallenge)}
+      onSelectDaily={() => setActiveTab("DAILY")}
+      onSelectFree={handleOpenFreeMode}
+      onSelectDifficulty={handleSelectDifficulty}
+      onNewFreeMatch={handleNewFreeMatch}
+      onReload={() => {
+        if (effectiveTab === "FREE") {
+          handleNewFreeMatch();
+        } else {
+          void refetch();
+        }
+      }}
     />
   );
 }
 
 function GuessCareerBoard({
   challenge,
+  embedded,
+  isFree,
+  supportsFreeMode,
+  freeDifficulty,
+  isLoadingFree,
+  onSelectDaily,
+  onSelectFree,
+  onSelectDifficulty,
+  onNewFreeMatch,
   onReload,
 }: {
   challenge: ResilientGuessCareerDaily;
+  embedded: boolean;
+  isFree: boolean;
+  supportsFreeMode: boolean;
+  freeDifficulty: GuessFreeDifficulty;
+  isLoadingFree: boolean;
+  onSelectDaily: () => void;
+  onSelectFree: () => void;
+  onSelectDifficulty: (diff: GuessFreeDifficulty) => void;
+  onNewFreeMatch: () => void;
   onReload: () => void;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const s = t.arena.subpages;
   const submitGuess = useSubmitGuessCareer();
 
   const [storage, setStorage] = useState<CareerStorageState>(() => readCareerStorage());
   const [results, setResults] = useState<GuessCareerResultResponse[]>(() => {
+    if (isFree) return [];
     const saved = readCareerStorage();
     return saved.daily?.challengeId === challenge.challengeId ? saved.daily.results : [];
   });
@@ -122,6 +221,9 @@ function GuessCareerBoard({
     const merged: GuessCareerHints = {};
     for (const r of results) {
       if (r.hints.tournament) merged.tournament = r.hints.tournament;
+      if (r.hints.tournamentIsTitle !== undefined && r.hints.tournamentIsTitle !== null) {
+        merged.tournamentIsTitle = r.hints.tournamentIsTitle;
+      }
       if (r.hints.country) merged.country = r.hints.country;
       if (r.hints.countryCode) merged.countryCode = r.hints.countryCode;
       if (r.hints.mostPlayedAgent) merged.mostPlayedAgent = r.hints.mostPlayedAgent;
@@ -149,7 +251,7 @@ function GuessCareerBoard({
   }, [challenge.candidates, results, query]);
 
   const handlePick = async (candidate: GuessCandidate) => {
-    if (finished || submitGuess.isPending) return;
+    if (finished || submitGuess.isPending || isLoadingFree) return;
     setSubmitError(null);
     const typed = query;
     setQuery("");
@@ -166,40 +268,42 @@ function GuessCareerBoard({
       const nextResults = [...results, res];
       setResults(nextResults);
 
-      const justFinished = res.correct || nextResults.length >= challenge.maxTries;
-      const prev = readCareerStorage();
-      const alreadyCountedToday =
-        prev.daily?.challengeId === challenge.challengeId &&
-        (prev.daily.results.some((r) => r.correct) ||
-          prev.daily.results.length >= challenge.maxTries);
+      if (!isFree) {
+        const justFinished = res.correct || nextResults.length >= challenge.maxTries;
+        const prev = readCareerStorage();
+        const alreadyCountedToday =
+          prev.daily?.challengeId === challenge.challengeId &&
+          (prev.daily.results.some((r) => r.correct) ||
+            prev.daily.results.length >= challenge.maxTries);
 
-      let nextState: CareerStorageState = {
-        ...prev,
-        daily: {
-          challengeId: challenge.challengeId,
-          results: nextResults,
-          pointsAwarded: res.correct ? res.pointsAwarded : 0,
-        },
-      };
-
-      if (justFinished && !alreadyCountedToday) {
-        const nextStreak = res.correct
-          ? isYesterday(prev.lastWonDate, challenge.date)
-            ? prev.streak + 1
-            : 1
-          : 0;
-        nextState = {
-          ...nextState,
-          totalPoints: prev.totalPoints + (res.correct ? res.pointsAwarded : 0),
-          wins: prev.wins + (res.correct ? 1 : 0),
-          gamesPlayed: prev.gamesPlayed + 1,
-          streak: nextStreak,
-          lastWonDate: res.correct ? challenge.date : prev.lastWonDate,
+        let nextState: CareerStorageState = {
+          ...prev,
+          daily: {
+            challengeId: challenge.challengeId,
+            results: nextResults,
+            pointsAwarded: res.correct ? res.pointsAwarded : 0,
+          },
         };
-      }
 
-      saveCareerStorage(nextState);
-      setStorage(nextState);
+        if (justFinished && !alreadyCountedToday) {
+          const nextStreak = res.correct
+            ? isYesterday(prev.lastWonDate, challenge.date)
+              ? prev.streak + 1
+              : 1
+            : 0;
+          nextState = {
+            ...nextState,
+            totalPoints: prev.totalPoints + (res.correct ? res.pointsAwarded : 0),
+            wins: prev.wins + (res.correct ? 1 : 0),
+            gamesPlayed: prev.gamesPlayed + 1,
+            streak: nextStreak,
+            lastWonDate: res.correct ? challenge.date : prev.lastWonDate,
+          };
+        }
+
+        saveCareerStorage(nextState);
+        setStorage(nextState);
+      }
     } catch (error) {
       setQuery(typed);
       const status = (error as { response?: { status?: number } }).response?.status;
@@ -213,7 +317,7 @@ function GuessCareerBoard({
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 fade-in">
+    <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6 fade-in">
       {challenge.isFallback && (
         <div className="clip-badge flex flex-wrap items-center justify-between gap-2 border border-amber-500/50 bg-amber-950/30 px-3.5 py-2 font-mono text-xs text-amber-200">
           <span className="inline-flex items-center gap-2">
@@ -227,75 +331,167 @@ function GuessCareerBoard({
       )}
 
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/arena"
-            aria-label={s.backToArena}
-            className="w-9 h-9 flex items-center justify-center border border-border bg-card text-muted-fg hover:text-white no-underline"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-          <div>
-            <div className="font-mono text-xs text-accent tracking-[0.2em] uppercase">
-              {s.dailyChallenge} • {challenge.date}
+      <div className={`flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 border-b border-border ${embedded ? "pb-2.5 sm:pb-3" : "pb-3.5 sm:pb-4"}`}>
+        <div className="flex items-center gap-3 min-w-0">
+          {!embedded && (
+            <Link
+              to="/arena"
+              aria-label={s.backToArena}
+              className="w-9 h-9 flex items-center justify-center border border-border bg-card text-muted-fg hover:text-white no-underline flex-shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+          )}
+          <div className="min-w-0">
+            <div className="font-mono text-[11px] sm:text-xs text-accent tracking-[0.14em] sm:tracking-[0.2em] uppercase truncate">
+              {isFree
+                ? `${s.vgModeNormal} • ${freeDifficulty === "EXTREME" ? s.guessFreeExtreme : s.guessFreeNormal}`
+                : `${s.dailyChallenge} • ${challenge.date}`}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-black text-white uppercase">
-              {s.guessCareerTitle}
-            </h1>
+            {!embedded && (
+              <h1 className="font-display text-2xl sm:text-3xl font-black text-white uppercase">
+                {s.guessCareerTitle}
+              </h1>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-3 font-mono text-xs">
-          <div className="border border-border bg-card px-3 py-1.5 text-muted-fg">
+        <div className="flex items-center gap-2 sm:gap-3 font-mono text-[11px] sm:text-xs">
+          <div className="border border-border bg-card px-2 sm:px-3 py-1 sm:py-1.5 text-muted-fg whitespace-nowrap">
             {s.guessCareerWorth}:{" "}
             <span className="text-warn font-bold tabular-nums">{currentPotentialPoints} PTS</span>
           </div>
-          <div className="border border-border bg-card px-3 py-1.5 text-muted-fg">
+          <div className="border border-border bg-card px-2 sm:px-3 py-1 sm:py-1.5 text-muted-fg whitespace-nowrap">
             {s.triesLabel}:{" "}
             <span className="text-white font-bold tabular-nums">
               {results.length}/{challenge.maxTries}
             </span>
           </div>
-          <div className="hidden sm:block border border-border bg-card px-3 py-1.5 text-muted-fg">
-            {s.guessCareerTotalScore}:{" "}
-            <span className="text-accent font-bold tabular-nums">{storage.totalPoints}</span>
-          </div>
+          {!isFree && (
+            <div className="hidden sm:block border border-border bg-card px-3 py-1.5 text-muted-fg whitespace-nowrap">
+              {s.guessCareerTotalScore}:{" "}
+              <span className="text-accent font-bold tabular-nums">{storage.totalPoints}</span>
+            </div>
+          )}
         </div>
       </div>
 
+      {supportsFreeMode && (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-1 border border-border bg-card-alt p-1 clip-badge">
+              <button
+                type="button"
+                onClick={onSelectDaily}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                  !isFree ? "bg-primary text-white" : "text-muted-fg hover:text-white"
+                }`}
+              >
+                <Flame className="h-3.5 w-3.5" />
+                <span>{s.vgModeDaily}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onSelectFree}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                  isFree ? "bg-accent text-background" : "text-muted-fg hover:text-white"
+                }`}
+              >
+                <Shuffle className="h-3.5 w-3.5" />
+                <span>{s.vgModeNormal}</span>
+              </button>
+            </div>
+
+            {!isFree ? (
+              <span className="font-mono text-xs uppercase tracking-wider text-muted-fg">
+                {language === "pt" ? "Reinicia 00:00 BRT" : "Resets 00:00 BRT"}
+              </span>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={onNewFreeMatch}
+                disabled={isLoadingFree}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isLoadingFree ? "animate-spin" : ""}`} />
+                <span>{s.guessFreeNewCareer}</span>
+              </Button>
+            )}
+          </div>
+
+          {isFree && (
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border border-border bg-card-alt/60 px-3 py-2.5 clip-badge">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {FREE_DIFFICULTIES.map((diff) => {
+                  const isSelected = freeDifficulty === diff.id;
+                  const label = diff.id === "EXTREME" ? s.guessFreeExtreme : s.guessFreeNormal;
+                  const poolLabel =
+                    diff.id === "EXTREME" ? s.guessFreeExtremePool : s.guessFreeNormalPool;
+                  return (
+                    <button
+                      key={diff.id}
+                      type="button"
+                      disabled={isLoadingFree}
+                      onClick={() => onSelectDifficulty(diff.id)}
+                      className={`clip-badge inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                        isSelected
+                          ? "text-white"
+                          : "border-border bg-background text-muted-fg hover:text-white"
+                      }`}
+                      style={
+                        isSelected
+                          ? { borderColor: diff.accent, backgroundColor: `${diff.accent}24` }
+                          : undefined
+                      }
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: diff.accent }}
+                      />
+                      <span>{label}</span>
+                      <span className="text-[10px] opacity-75">({poolLabel})</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="font-mono text-[11px] text-fg-dim">{s.guessFreeNoStreakHint}</span>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Career Orgs Timeline */}
-      <div className="clip-card border border-border bg-card/80 p-4 sm:p-5 space-y-3">
+      <div className="clip-card border border-border bg-card/80 p-3 sm:p-5 space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 font-mono text-xs text-muted-fg tracking-[0.18em] uppercase">
-            <Building2 className="w-3.5 h-3.5 text-accent" />
+          <span className="inline-flex items-center gap-1.5 sm:gap-2 font-mono text-[11px] sm:text-xs text-muted-fg tracking-[0.14em] sm:tracking-[0.18em] uppercase">
+            <Building2 className="w-3.5 h-3.5 text-accent flex-shrink-0" />
             {s.guessCareerOrgsLabel}
           </span>
-          <span className="font-mono text-xs text-muted-fg">
+          <span className="font-mono text-[11px] sm:text-xs text-muted-fg flex-shrink-0">
             {challenge.orgs.length} {challenge.orgs.length === 1 ? "ORG" : "ORGS"}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
           {challenge.orgs.map((org, idx) => (
-            <div key={`${org.id}-${idx}`} className="flex items-center gap-2.5">
-              <div className="flex items-center gap-2.5 border border-border bg-background/70 px-3 py-2">
+            <div key={`${org.id}-${idx}`} className="flex items-center gap-1.5 sm:gap-2.5">
+              <div className="flex items-center gap-2 sm:gap-2.5 border border-border bg-background/70 px-2.5 py-1.5 sm:px-3 sm:py-2">
                 <AssetImage
                   src={org.logoUrl ? getTeamLogoUrl(org.logoUrl) : null}
                   alt={org.name}
-                  className="w-7 h-7 object-contain shrink-0"
+                  className="w-6 h-6 sm:w-7 sm:h-7 object-contain shrink-0"
                 />
                 <div className="leading-tight">
-                  <div className="font-display text-sm font-bold text-white uppercase">
+                  <div className="font-display text-xs sm:text-sm font-bold text-white uppercase">
                     {org.tag || org.name}
                   </div>
                   {org.tag && org.name !== org.tag && (
-                    <div className="font-mono text-[10px] text-muted-fg">{org.name}</div>
+                    <div className="font-mono text-[9px] sm:text-[10px] text-muted-fg">{org.name}</div>
                   )}
                 </div>
               </div>
               {idx < challenge.orgs.length - 1 && (
-                <ArrowRight className="w-4 h-4 text-muted-fg shrink-0" aria-hidden="true" />
+                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-fg shrink-0" aria-hidden="true" />
               )}
             </div>
           ))}
@@ -303,104 +499,108 @@ function GuessCareerBoard({
       </div>
 
       {/* Progressive Hints */}
-      <div className="space-y-2.5">
-        <div className="font-mono text-xs text-muted-fg tracking-[0.18em] uppercase">
+      <div className="space-y-2">
+        <div className="font-mono text-[11px] sm:text-xs text-muted-fg tracking-[0.14em] sm:tracking-[0.18em] uppercase">
           {s.guessCareerHintsLabel}
         </div>
-        <div className="grid sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
           {/* Hint 1: Tournament */}
           <div
-            className={`clip-card border p-3.5 space-y-1.5 ${
+            className={`clip-card border p-2 sm:p-3.5 space-y-1 sm:space-y-1.5 min-w-0 ${
               unlockedHints.tournament
                 ? "border-warn/50 bg-warn/10"
                 : "border-border/70 bg-card/40 text-muted-fg"
             }`}
           >
-            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
+            <div className="flex items-center gap-1 sm:gap-2 font-mono text-[9px] sm:text-[11px] uppercase tracking-wider">
               {unlockedHints.tournament ? (
-                <Trophy className="w-3.5 h-3.5 text-warn" />
+                <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-warn flex-shrink-0" />
               ) : (
-                <Lock className="w-3.5 h-3.5 text-muted-fg" />
+                <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-muted-fg flex-shrink-0" />
               )}
-              <span>{s.guessCareerHint1Title}</span>
+              <span className="truncate">
+                {unlockedHints.tournamentIsTitle === false
+                  ? s.guessCareerHint1PlayedTitle
+                  : s.guessCareerHint1Title}
+              </span>
             </div>
             {unlockedHints.tournament ? (
-              <div className="font-display text-sm font-bold text-white leading-snug">
+              <div className="font-display text-xs sm:text-sm font-bold text-white leading-snug break-words">
                 {unlockedHints.tournament}
               </div>
             ) : (
-              <div className="font-mono text-xs text-muted-fg">{s.guessCareerHint1Locked}</div>
+              <div className="font-mono text-[10px] sm:text-xs text-muted-fg leading-tight">{s.guessCareerHint1Locked}</div>
             )}
           </div>
 
           {/* Hint 2: Country Flag */}
           <div
-            className={`clip-card border p-3.5 space-y-1.5 ${
+            className={`clip-card border p-2 sm:p-3.5 space-y-1 sm:space-y-1.5 min-w-0 ${
               unlockedHints.country
                 ? "border-accent/50 bg-accent/10"
                 : "border-border/70 bg-card/40 text-muted-fg"
             }`}
           >
-            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
+            <div className="flex items-center gap-1 sm:gap-2 font-mono text-[9px] sm:text-[11px] uppercase tracking-wider">
               {unlockedHints.country ? (
-                <Flag className="w-3.5 h-3.5 text-accent" />
+                <Flag className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-accent flex-shrink-0" />
               ) : (
-                <Lock className="w-3.5 h-3.5 text-muted-fg" />
+                <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-muted-fg flex-shrink-0" />
               )}
-              <span>{s.guessCareerHint2Title}</span>
+              <span className="truncate">{s.guessCareerHint2Title}</span>
             </div>
             {unlockedHints.country ? (
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
                 {unlockedHints.countryCode && !flagError ? (
                   <img
                     src={`https://flagcdn.com/w80/${unlockedHints.countryCode.toLowerCase()}.png`}
                     alt={unlockedHints.country}
-                    className="w-7 h-5 object-cover border border-border shrink-0"
+                    className="w-5 h-3.5 sm:w-7 sm:h-5 object-cover border border-border shrink-0"
                     onError={() => setFlagError(true)}
                   />
                 ) : (
-                  <span className="border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-white">
+                  <span className="border border-border bg-background px-1 py-0.5 font-mono text-[10px] sm:text-xs text-white">
                     {unlockedHints.countryCode ?? "??"}
                   </span>
                 )}
-                <span className="font-display text-sm font-bold text-white uppercase">
+                <span className="font-display text-xs sm:text-sm font-bold text-white uppercase truncate">
                   {unlockedHints.country}
                 </span>
               </div>
             ) : (
-              <div className="font-mono text-xs text-muted-fg">{s.guessCareerHint2Locked}</div>
+              <div className="font-mono text-[10px] sm:text-xs text-muted-fg leading-tight">{s.guessCareerHint2Locked}</div>
             )}
           </div>
 
           {/* Hint 3: Most Played Agent */}
           <div
-            className={`clip-card border p-3.5 space-y-1.5 ${
+            className={`clip-card border p-2 sm:p-3.5 space-y-1 sm:space-y-1.5 min-w-0 ${
               unlockedHints.mostPlayedAgent
                 ? "border-primary/50 bg-primary/10"
                 : "border-border/70 bg-card/40 text-muted-fg"
             }`}
           >
-            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
+            <div className="flex items-center gap-1 sm:gap-2 font-mono text-[9px] sm:text-[11px] uppercase tracking-wider">
               {unlockedHints.mostPlayedAgent ? (
-                <Crosshair className="w-3.5 h-3.5 text-primary" />
+                <Crosshair className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-primary flex-shrink-0" />
               ) : (
-                <Lock className="w-3.5 h-3.5 text-muted-fg" />
+                <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-muted-fg flex-shrink-0" />
               )}
-              <span>{s.guessCareerHint3Title}</span>
+              <span className="truncate">{s.guessCareerHint3Title}</span>
             </div>
             {unlockedHints.mostPlayedAgent ? (
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
                 <AssetImage
                   src={getAgentIconUrl(unlockedHints.mostPlayedAgent)}
                   alt={unlockedHints.mostPlayedAgent}
-                  className="w-7 h-7 object-contain shrink-0"
+                  className="w-5 h-5 sm:w-7 sm:h-7 object-contain shrink-0"
                 />
-                <span className="font-display text-sm font-bold text-white uppercase">
+                <span className="font-display text-xs sm:text-sm font-bold text-white uppercase truncate">
                   {unlockedHints.mostPlayedAgent}
                 </span>
               </div>
             ) : (
-              <div className="font-mono text-xs text-muted-fg">{s.guessCareerHint3Locked}</div>
+              <div className="font-mono text-[10px] sm:text-xs text-muted-fg leading-tight">{s.guessCareerHint3Locked}</div>
             )}
           </div>
         </div>
@@ -440,11 +640,24 @@ function GuessCareerBoard({
             </div>
           </div>
 
-          {won && (
-            <div className="clip-badge bg-accent px-3 py-1.5 font-display text-sm font-black text-background uppercase">
-              {s.guessCareerPointsEarned.replace("{pts}", String(earnedPoints))}
-            </div>
-          )}
+          <div className="flex items-center gap-3">
+            {won && (
+              <div className="clip-badge bg-accent px-3 py-1.5 font-display text-sm font-black text-background uppercase">
+                {s.guessCareerPointsEarned.replace("{pts}", String(earnedPoints))}
+              </div>
+            )}
+            {isFree && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={onNewFreeMatch}
+                disabled={isLoadingFree}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isLoadingFree ? "animate-spin" : ""}`} />
+                <span>{s.guessFreePlayAgain}</span>
+              </Button>
+            )}
+          </div>
         </div>
       )}
 
@@ -466,6 +679,7 @@ function GuessCareerBoard({
             <input
               type="text"
               value={query}
+              disabled={isLoadingFree}
               aria-label={s.guessPlayerSearch}
               autoComplete="off"
               onChange={(e) => {
@@ -489,15 +703,15 @@ function GuessCareerBoard({
                   handlePick(filteredCandidates[selectedIdx] ?? filteredCandidates[0]);
                 }
               }}
-              placeholder={s.guessPlayerSearch}
-              className="w-full border border-border bg-card py-3 pl-10 pr-4 font-mono text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
+              placeholder={language === "pt" ? "Digite o nick do jogador..." : "Type player IGN..."}
+              className="w-full border border-border bg-card py-2.5 sm:py-3 pl-9 sm:pl-10 pr-3 sm:pr-4 font-mono text-base sm:text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
             />
           </div>
 
           {query.trim() !== "" && (
             <div className="max-h-56 overflow-y-auto divide-y divide-border/60 border border-border bg-background/60">
               {filteredCandidates.length === 0 && (
-                <div className="px-3.5 py-2 font-mono text-xs text-muted-fg">
+                <div className="px-3.5 py-2.5 font-mono text-xs text-muted-fg">
                   {s.guessNoResults}
                 </div>
               )}
@@ -507,7 +721,7 @@ function GuessCareerBoard({
                   type="button"
                   disabled={submitGuess.isPending}
                   onClick={() => handlePick(cand)}
-                  className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     idx === selectedIdx ? "bg-primary/15 text-white" : "hover:bg-white/[0.04]"
                   }`}
                 >

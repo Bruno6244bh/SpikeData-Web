@@ -138,6 +138,8 @@ export interface BingoLine {
 
 // ── Guess Player / Guess Org (shared shape) ────────────────────────────────
 
+export type GuessFreeDifficulty = "NORMAL" | "EXTREME";
+
 export interface GuessCandidate {
   id: number;
   name: string;
@@ -231,6 +233,7 @@ export interface GuessCareerDailyResponse {
 
 export interface GuessCareerHints {
   tournament?: string | null;
+  tournamentIsTitle?: boolean | null;
   country?: string | null;
   countryCode?: string | null;
   mostPlayedAgent?: string | null;
