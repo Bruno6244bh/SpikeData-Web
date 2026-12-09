@@ -84,8 +84,8 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
   const { data: pool, isLoading, isFetching, refetch } = useValoGridPool();
   // O tabuleiro diário nasce do core (igual para todos); busca e validação usam tudo.
   const full = useValoGridFullPool(pool);
-  // Preset enxuto VCT Tier 1 (2021–2027) para o Modo Livre (só habilitado na página dedicada).
-  const { data: tier1Pool } = useValoGridTier1Pool(!embedded);
+  // Preset enxuto VCT Tier 1 (2021–2027) para o Modo Livre.
+  const { data: tier1Pool } = useValoGridTier1Pool(true);
 
   const prevFallbackRef = useRef<boolean | undefined>(undefined);
   const freeRequestIdRef = useRef(0);
@@ -104,7 +104,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
   const [showAllAnswers, setShowAllAnswers] = useState<boolean>(false);
   const [confirmAction, setConfirmAction] = useState<"finish" | "reset" | null>(null);
 
-  const effectiveTab: ActiveTab = embedded ? "DAILY" : activeTab;
+  const effectiveTab: ActiveTab = activeTab;
   const activeSession = effectiveTab === "DAILY" ? dailySession : freeSession;
   const setActiveSession = effectiveTab === "DAILY" ? setDailySession : setFreeSession;
   const { board, grid, ammoRemaining, gameOver } = activeSession;
@@ -245,7 +245,6 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
   }, [language, pool, tier1Pool]);
 
   const handleOpenFreeMode = useCallback(() => {
-    if (embedded) return;
     setActiveTab("FREE");
     setSearchModalCell(null);
     setShowAllAnswers(false);
@@ -253,7 +252,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
     if (!freeSession.board) {
       void startFreeBoard(freeDifficulty);
     }
-  }, [embedded, freeSession.board, freeDifficulty, startFreeBoard]);
+  }, [freeSession.board, freeDifficulty, startFreeBoard]);
 
   const handleSelectDifficulty = (nextDiff: FreeDifficulty) => {
     setFreeDifficulty(nextDiff);
@@ -479,57 +478,47 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         </div>
       )}
 
-      {/* Barra de alternância Diário / Modo Livre (exclusiva da página dedicada) */}
+      {/* Barra de alternância Diário / Modo Livre */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {!embedded ? (
-            <div className="inline-flex items-center gap-1 border border-border bg-card-alt p-1 clip-badge">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("DAILY");
-                  setConfirmAction(null);
-                  setSearchModalCell(null);
-                }}
-                className={`inline-flex items-center gap-2 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                  effectiveTab === "DAILY"
-                    ? "bg-primary text-white"
-                    : "text-muted-fg hover:text-white"
-                }`}
-              >
-                <Flame className="h-3.5 w-3.5" />
-                <span>{s.vgModeDaily}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleOpenFreeMode}
-                className={`inline-flex items-center gap-2 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                  effectiveTab === "FREE"
-                    ? "bg-accent text-background"
-                    : "text-muted-fg hover:text-white"
-                }`}
-              >
-                <Shuffle className="h-3.5 w-3.5" />
-                <span>{s.vgModeNormal}</span>
-              </button>
-            </div>
-          ) : (
-            <div className="inline-flex items-center gap-2 border border-primary/40 bg-primary/15 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-primary">
+          <div className="inline-flex items-center gap-1 border border-border bg-card-alt p-1 clip-badge">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("DAILY");
+                setConfirmAction(null);
+                setSearchModalCell(null);
+              }}
+              className={`inline-flex items-center gap-2 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                effectiveTab === "DAILY"
+                  ? "bg-primary text-white"
+                  : "text-muted-fg hover:text-white"
+              }`}
+            >
+              <Flame className="h-3.5 w-3.5" />
               <span>{s.vgModeDaily}</span>
-              <span className="text-muted-fg">·</span>
-              <span className="text-fg-dim">
-                {language === "pt" ? "Reinicia 00:00 BRT" : "Resets 00:00 BRT"}
-              </span>
-            </div>
-          )}
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenFreeMode}
+              className={`inline-flex items-center gap-2 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                effectiveTab === "FREE"
+                  ? "bg-accent text-background"
+                  : "text-muted-fg hover:text-white"
+              }`}
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              <span>{s.vgModeNormal}</span>
+            </button>
+          </div>
 
-          {!embedded && effectiveTab === "DAILY" && (
+          {effectiveTab === "DAILY" && (
             <span className="font-mono text-xs uppercase tracking-wider text-muted-fg">
               {language === "pt" ? "Reinicia 00:00 BRT" : "Resets 00:00 BRT"}
             </span>
           )}
 
-          {!embedded && effectiveTab === "FREE" && (
+          {effectiveTab === "FREE" && (
             <Button
               variant="secondary"
               size="sm"
@@ -542,7 +531,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
           )}
         </div>
 
-        {!embedded && effectiveTab === "FREE" && (
+        {effectiveTab === "FREE" && (
           <div className="flex flex-wrap items-center justify-between gap-2.5 border border-border bg-card-alt/60 px-3 py-2.5 clip-badge">
             <div className="flex flex-wrap items-center gap-1.5">
               {FREE_DIFFICULTIES.map((diff) => {
@@ -612,7 +601,7 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {effectiveTab === "DAILY" && !embedded && (
+            {effectiveTab === "DAILY" && (
               <Button variant="primary" size="sm" onClick={handleOpenFreeMode}>
                 <Shuffle className="h-3.5 w-3.5" />
                 {s.vgPlayFreeMode}

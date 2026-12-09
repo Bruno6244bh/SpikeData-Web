@@ -53,7 +53,7 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border-red bg-background">
-      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-1.5 sm:gap-5">
+      <div className="max-w-[1480px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-1.5 sm:gap-5">
         {/* Logo (Home) */}
         <NavLink
           to="/"

@@ -12,7 +12,7 @@ export default function OverviewPage() {
   return (
     <div className="flex-1 flex flex-col">
       <AdSlot placement="mobile-top-banner" />
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[270px_1fr_270px] xl:grid-cols-[300px_1fr_300px] gap-3 sm:gap-4 items-stretch lg:min-h-[560px]">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[230px_1fr_230px] xl:grid-cols-[250px_1fr_250px] 2xl:grid-cols-[265px_1fr_265px] gap-3 sm:gap-4 items-stretch lg:min-h-[560px]">
         {/* Left: Overall Ranking (top) + Mini 16:9 Stream with Hover PiP (bottom) */}
         <div className="order-2 lg:order-1 lg:relative min-w-0">
           <div className="lg:absolute lg:inset-0 flex flex-col gap-3">
@@ -24,11 +24,9 @@ export default function OverviewPage() {
           </div>
         </div>
 
-        {/* Center: Daily Featured Game (rotates daily across the 6 modes) */}
-        <div className="order-1 lg:order-2 lg:relative min-w-0">
-          <div className="lg:absolute lg:inset-0 flex flex-col">
-            <HomeFeaturedGame className="lg:min-h-0 lg:flex-1" />
-          </div>
+        {/* Center: Daily Featured Game (natural height so ValoGrid never clips) */}
+        <div className="order-1 lg:order-2 flex flex-col min-w-0">
+          <HomeFeaturedGame className="flex-1" />
         </div>
 
         {/* Right: Pick'em (top 50%) & Fantasy (bottom 50%) — desktop only (mobile uses tabbed card above) */}

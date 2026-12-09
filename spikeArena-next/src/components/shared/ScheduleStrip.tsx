@@ -128,7 +128,7 @@ export default function ScheduleStrip({ days = 30, tournamentId }: ScheduleStrip
 
   return (
     <div className="border-b border-border-red bg-[#0f1014]">
-      <div className="max-w-[1280px] mx-auto px-3 sm:px-6">
+      <div className="max-w-[1480px] mx-auto px-3 sm:px-6">
         {/* Header row com abas e link Ver Todas as Partidas */}
         <div className="flex items-center justify-between gap-1.5 border-b border-white/4">
           <div className="flex items-center min-w-0 flex-1 overflow-x-auto scrollbar-none">

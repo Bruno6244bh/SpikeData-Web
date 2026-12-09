@@ -31,13 +31,13 @@ const SLOT_CONFIG: Record<
   },
   "desktop-rail-left": {
     wrapper:
-      "hidden 2xl:flex fixed left-4 top-1/2 -translate-y-1/2 z-20 items-center justify-center",
+      "hidden min-[1860px]:flex fixed left-4 top-1/2 -translate-y-1/2 z-20 items-center justify-center",
     box: "w-[160px] h-[600px]",
     dimensions: "160×600",
   },
   "desktop-rail-right": {
     wrapper:
-      "hidden 2xl:flex fixed right-4 top-1/2 -translate-y-1/2 z-20 items-center justify-center",
+      "hidden min-[1860px]:flex fixed right-4 top-1/2 -translate-y-1/2 z-20 items-center justify-center",
     box: "w-[160px] h-[600px]",
     dimensions: "160×600",
   },

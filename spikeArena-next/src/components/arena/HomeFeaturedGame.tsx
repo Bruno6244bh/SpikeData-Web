@@ -69,7 +69,7 @@ export default function HomeFeaturedGame({ className = "" }: { className?: strin
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 min-h-0 overflow-y-visible lg:overflow-y-auto relative p-3 sm:p-4 lg:p-5">
+      <div className="flex-1 min-h-0 overflow-y-visible relative p-3 sm:p-4">
         <Suspense fallback={<SpikeLoader size="md" label={t.common.loading} className="py-16" />}>
           {active.id === "valogrid" && <ValoGridPage embedded />}
           {active.id === "guess-player" && <GuessPlayerPage embedded />}
