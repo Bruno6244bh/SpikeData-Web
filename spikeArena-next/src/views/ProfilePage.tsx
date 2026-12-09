@@ -37,7 +37,7 @@ export default function ProfilePage() {
           <p className="font-mono text-xs text-fg-dim">
             Faça login para ver suas pontuações e streaks nos desafios diários.
           </p>
-          <Button onClick={openAuthModal}>Entrar na conta</Button>
+          <Button onClick={() => openAuthModal()}>Entrar na conta</Button>
         </Card>
       </div>
     );
