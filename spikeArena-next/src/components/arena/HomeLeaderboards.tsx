@@ -305,54 +305,65 @@ export function FantasyHomeLeaderboard({ className = "" }: { className?: string 
   );
 }
 
-type DesktopModeTab = "pickem" | "fantasy" | "minigames";
+type DesktopModeTab = "combined" | "fantasy" | "pickem" | "minigames";
 
 export function DesktopModeHomeLeaderboards({ className = "" }: { className?: string }) {
   const { t, language } = useLanguage();
   const { user } = useAuth();
   const r = t.arena.homeRankings;
-  const [activeTab, setActiveTab] = useState<DesktopModeTab>("pickem");
+  const [activeTab, setActiveTab] = useState<DesktopModeTab>("combined");
   const [fantasyScope, setFantasyScope] = useState<"season" | "week">("season");
   const [dailyScope, setDailyScope] = useState<"week" | "season">("week");
   const currentUserId = user ? Number(user.id) : null;
 
+  const combined = useCombinedLeaderboard();
   const pickem = usePickemLeaderboard(null);
   const fantasy = useFantasyLeaderboard(fantasyScope);
   const daily = useDailyGamesLeaderboard(dailyScope);
 
+  const combinedEntries = combined.entries.slice(0, 10);
   const pickemEntries = (pickem.data?.entries ?? []).slice(0, 10);
   const fantasyEntries = (fantasy.data?.entries ?? []).slice(0, 10);
   const dailyEntries = (daily.data?.entries ?? []).slice(0, 10);
 
   const tabs: { id: DesktopModeTab; label: string; icon: LucideIcon; color: string }[] = [
-    { id: "pickem", label: "Pick'em", icon: ListChecks, color: "#ff4655" },
+    { id: "combined", label: language === "pt" ? "Geral" : "Overall", icon: Trophy, color: "#f5a623" },
     { id: "fantasy", label: "Fantasy", icon: Swords, color: "#00d4aa" },
+    { id: "pickem", label: "Pick'em", icon: ListChecks, color: "#ff4655" },
     { id: "minigames", label: "Minigames", icon: Gamepad2, color: "#38bdf8" },
   ];
 
   const isLoading =
-    activeTab === "pickem"
+    activeTab === "combined"
+      ? combined.isLoading
+      : activeTab === "pickem"
       ? pickem.isLoading
       : activeTab === "fantasy"
       ? fantasy.isLoading
       : daily.isLoading;
 
   const isError =
-    activeTab === "pickem"
+    activeTab === "combined"
+      ? combined.isError
+      : activeTab === "pickem"
       ? pickem.isError
       : activeTab === "fantasy"
       ? fantasy.isError
       : daily.isError;
 
   const isEmpty =
-    activeTab === "pickem"
+    activeTab === "combined"
+      ? combinedEntries.length === 0
+      : activeTab === "pickem"
       ? pickemEntries.length === 0
       : activeTab === "fantasy"
       ? fantasyEntries.length === 0
       : dailyEntries.length === 0;
 
   const emptyText =
-    activeTab === "pickem"
+    activeTab === "combined"
+      ? r.emptyCombined
+      : activeTab === "pickem"
       ? r.emptyPickem
       : activeTab === "fantasy"
       ? r.emptyFantasy
@@ -361,7 +372,8 @@ export function DesktopModeHomeLeaderboards({ className = "" }: { className?: st
       : "No daily challenges scored yet.";
 
   const handleRetry = () => {
-    if (activeTab === "pickem") void pickem.refetch();
+    if (activeTab === "combined") combined.refetch();
+    else if (activeTab === "pickem") void pickem.refetch();
     else if (activeTab === "fantasy") void fantasy.refetch();
     else void daily.refetch();
   };
@@ -371,7 +383,7 @@ export function DesktopModeHomeLeaderboards({ className = "" }: { className?: st
       className={`clip-card bg-card border border-border-red flex flex-col overflow-hidden ${className}`}
     >
       <div className="p-2 border-b border-border bg-card-alt/70 space-y-1.5 flex-shrink-0">
-        <div className="grid grid-cols-3 gap-1 bg-background/60 p-0.5 border border-border">
+        <div className="flex items-stretch gap-1 bg-background/60 p-0.5 border border-border">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -380,7 +392,7 @@ export function DesktopModeHomeLeaderboards({ className = "" }: { className?: st
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`min-h-[30px] px-1.5 py-1 flex items-center justify-center gap-1 font-display text-[11px] font-bold uppercase tracking-[0.05em] cursor-pointer transition-colors ${
+                className={`flex-auto min-w-0 min-h-[30px] px-1.5 py-1 flex items-center justify-center gap-1 font-display text-[11px] font-bold uppercase tracking-[0.04em] cursor-pointer transition-colors ${
                   isActive
                     ? "bg-card-alt text-white border border-border-red shadow-sm"
                     : "text-muted-fg hover:text-fg-dim border border-transparent"
@@ -395,6 +407,14 @@ export function DesktopModeHomeLeaderboards({ className = "" }: { className?: st
             );
           })}
         </div>
+
+        {activeTab === "combined" && (
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-muted-fg truncate">
+              {r.combinedSubtitle}
+            </span>
+          </div>
+        )}
 
         {(activeTab === "fantasy" || activeTab === "minigames") && (
           <div className="flex items-center justify-between gap-2 px-0.5">
@@ -458,7 +478,9 @@ export function DesktopModeHomeLeaderboards({ className = "" }: { className?: st
             <SpikeError
               compact
               title={
-                activeTab === "pickem"
+                activeTab === "combined"
+                  ? r.combinedTitle
+                  : activeTab === "pickem"
                   ? r.pickemTitle
                   : activeTab === "fantasy"
                   ? r.fantasyTitle
@@ -472,6 +494,20 @@ export function DesktopModeHomeLeaderboards({ className = "" }: { className?: st
           <div className="py-8 px-4 text-center font-mono text-xs text-muted-fg">
             {emptyText}
           </div>
+        ) : activeTab === "combined" ? (
+          combinedEntries.map((entry) => (
+            <LeaderboardRow
+              key={entry.userId}
+              rank={entry.rank}
+              nickname={entry.nickname}
+              isCurrentUser={currentUserId === entry.userId}
+              youLabel={r.youBadge}
+              detail={`P ${formatPoints(entry.pickemPoints)} · F ${formatPoints(entry.fantasyPoints)} · M ${formatPoints(entry.dailyPoints)}`}
+              points={entry.totalPoints}
+              pointsUnit={r.ptsShort}
+              pointsColorClass="text-warn"
+            />
+          ))
         ) : activeTab === "pickem" ? (
           pickemEntries.map((entry) => (
             <LeaderboardRow
@@ -543,8 +579,8 @@ export function MobileHomeLeaderboards({ className = "" }: { className?: string 
 
   const tabs: { id: MobileLeaderboardTab; label: string; icon: LucideIcon; color: string }[] = [
     { id: "combined", label: language === "pt" ? "Geral" : "Overall", icon: Trophy, color: "#f5a623" },
-    { id: "pickem", label: "Pick'em", icon: ListChecks, color: "#ff4655" },
     { id: "fantasy", label: "Fantasy", icon: Swords, color: "#00d4aa" },
+    { id: "pickem", label: "Pick'em", icon: ListChecks, color: "#ff4655" },
     { id: "minigames", label: "Games", icon: Gamepad2, color: "#38bdf8" },
   ];
 
