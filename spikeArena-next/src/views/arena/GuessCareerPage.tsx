@@ -492,17 +492,12 @@ function GuessCareerBoard({
         </div>
       )}
 
-      {!isFree && !isAuthenticated ? (
-        authLoading || progressLoading ? (
-          <SpikeLoader label={s.loadingDaily} className="py-12" />
-        ) : (
-          <DailyLoginGate
-            onPlayFree={supportsFreeMode ? onSelectFree : undefined}
-            compact={embedded}
-          />
-        )
-      ) : (
-        <>
+      {!isFree && !isAuthenticated && !authLoading && !progressLoading && (
+        <DailyLoginGate
+          onPlayFree={supportsFreeMode ? onSelectFree : undefined}
+          compact={embedded}
+        />
+      )}
       {/* Career Orgs Timeline */}
       <div className="clip-card border border-border bg-card/80 p-3 sm:p-5 space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between gap-2">
@@ -823,8 +818,6 @@ function GuessCareerBoard({
             ))}
           </ol>
         </div>
-      )}
-        </>
       )}
     </div>
   );

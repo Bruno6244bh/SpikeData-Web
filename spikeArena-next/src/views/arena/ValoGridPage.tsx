@@ -691,14 +691,9 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
         )}
       </div>
 
-      {effectiveTab === "DAILY" && !isAuthenticated ? (
-        authLoading || progressLoading ? (
-          <SpikeLoader label={s.loadingPool} className="py-12" />
-        ) : (
-          <DailyLoginGate onPlayFree={handleOpenFreeMode} compact={embedded} />
-        )
-      ) : (
-        <>
+      {effectiveTab === "DAILY" && !isAuthenticated && !authLoading && !progressLoading && (
+        <DailyLoginGate onPlayFree={handleOpenFreeMode} compact={embedded} />
+      )}
       {gameOver && board && (
         <Card
           variant="accent"
@@ -789,8 +784,6 @@ export default function ValoGridPage({ embedded = false }: { embedded?: boolean 
           orgMap={orgMap}
           onClose={() => setShowAllAnswers(false)}
         />
-      )}
-        </>
       )}
     </div>
   );

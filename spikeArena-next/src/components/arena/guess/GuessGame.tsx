@@ -488,17 +488,12 @@ function GuessBoard({
         </div>
       )}
 
-      {!isFree && !isAuthenticated ? (
-        authLoading ? (
-          <SpikeLoader label={s.loadingDaily} className="py-12" />
-        ) : (
-          <DailyLoginGate
-            onPlayFree={supportsFreeMode ? onSelectFree : undefined}
-            compact={embedded}
-          />
-        )
-      ) : (
-        <>
+      {!isFree && !isAuthenticated && !authLoading && (
+        <DailyLoginGate
+          onPlayFree={supportsFreeMode ? onSelectFree : undefined}
+          compact={embedded}
+        />
+      )}
       {finished && (
         <div
           role="status"
@@ -689,8 +684,6 @@ function GuessBoard({
           </ol>
           <p className="text-center font-mono text-xs text-muted-fg">{s.guessLegend}</p>
         </div>
-      )}
-        </>
       )}
     </div>
   );
