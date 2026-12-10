@@ -12,7 +12,6 @@ import {
   Flame,
   Lock,
   RefreshCw,
-  Search,
   Shuffle,
   Trophy,
   WifiOff,
@@ -33,6 +32,10 @@ import { useLanguage } from "@/context/LanguageContext";
 import DailyLoginGate from "@/components/arena/DailyLoginGate";
 import AssetImage from "@/components/ui/AssetImage";
 import Button from "@/components/ui/Button";
+import EntityThumb from "@/components/ui/EntityThumb";
+import CandidateSearch from "@/components/arena/guess/CandidateSearch";
+import { useArchiveDate, useRecordDailyOnFinish } from "@/api/hooks/useDailyResults";
+import DailyArchive, { ArchiveNotice } from "@/components/arena/DailyArchive";
 import { getAgentIconUrl, getPlayerPhotoUrl, getTeamLogoUrl } from "@/lib/assets";
 import type {
   GuessCandidate,
@@ -68,7 +71,8 @@ function isYesterday(prevDate: string | null, todayDate: string): boolean {
 export default function GuessCareerPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useLanguage();
   const s = t.arena.subpages;
-  const { data: dailyChallenge, isLoading, isError, refetch } = useGuessCareerDaily();
+  const archiveDate = useArchiveDate(embedded);
+  const { data: dailyChallenge, isLoading, isError, refetch } = useGuessCareerDaily(archiveDate);
 
   const supportsFreeMode = !embedded;
   const [activeTab, setActiveTab] = useState<ActiveTab>("DAILY");
@@ -151,6 +155,7 @@ export default function GuessCareerPage({ embedded = false }: { embedded?: boole
     <GuessCareerBoard
       key={`${effectiveTab}:${activeChallenge.challengeId}`}
       challenge={activeChallenge}
+      archiveDate={archiveDate}
       embedded={embedded}
       isFree={effectiveTab === "FREE"}
       supportsFreeMode={supportsFreeMode}
@@ -173,6 +178,7 @@ export default function GuessCareerPage({ embedded = false }: { embedded?: boole
 
 function GuessCareerBoard({
   challenge,
+  archiveDate,
   embedded,
   isFree,
   supportsFreeMode,
@@ -185,6 +191,7 @@ function GuessCareerBoard({
   onReload,
 }: {
   challenge: ResilientGuessCareerDaily;
+  archiveDate: string | null;
   embedded: boolean;
   isFree: boolean;
   supportsFreeMode: boolean;
@@ -214,7 +221,6 @@ function GuessCareerBoard({
     return saved.daily?.challengeId === challenge.challengeId ? saved.daily.results : [];
   });
   const [query, setQuery] = useState("");
-  const [selectedIdx, setSelectedIdx] = useState(0);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [flagError, setFlagError] = useState(false);
 
@@ -231,6 +237,12 @@ function GuessCareerBoard({
     won || results.length >= challenge.maxTries || (!isFree && Boolean(dailyProgress?.completed));
   const answer = results.find((r) => r.revealedAnswer)?.revealedAnswer;
   const earnedPoints = results.find((r) => r.correct)?.pointsAwarded ?? (!isFree ? (dailyProgress?.score ?? 0) : 0);
+  // Free matches never count; the first result of each day does.
+  useRecordDailyOnFinish("guess-career", finished && !isFree, {
+    date: challenge.date,
+    score: earnedPoints,
+    won,
+  });
   const currentPotentialPoints = finished
     ? earnedPoints
     : (POINTS_BY_ATTEMPT[results.length] ?? 25);
@@ -254,27 +266,11 @@ function GuessCareerBoard({
     setFlagError(false);
   }, [unlockedHints.countryCode]);
 
-  const filteredCandidates = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    const triedIds = new Set(results.map((r) => r.guess.id));
-    const rank = (c: GuessCandidate) => (c.name.toLowerCase().startsWith(q) ? 0 : 1);
-    return challenge.candidates
-      .filter(
-        (c) =>
-          !triedIds.has(c.id) &&
-          (c.name.toLowerCase().includes(q) || c.detail?.toLowerCase().includes(q))
-      )
-      .sort((a, b) => rank(a) - rank(b))
-      .slice(0, 15);
-  }, [challenge.candidates, results, query]);
-
   const handlePick = async (candidate: GuessCandidate) => {
     if (finished || submitGuess.isPending || isLoadingFree) return;
     setSubmitError(null);
     const typed = query;
     setQuery("");
-    setSelectedIdx(0);
 
     try {
       const attempt = results.length + 1;
@@ -304,7 +300,7 @@ function GuessCareerBoard({
           },
         };
 
-        if (justFinished && !alreadyCountedToday) {
+        if (justFinished && !alreadyCountedToday && !archiveDate) {
           const nextStreak = res.correct
             ? isYesterday(prev.lastWonDate, challenge.date)
               ? prev.streak + 1
@@ -323,7 +319,7 @@ function GuessCareerBoard({
         saveCareerStorage(nextState);
         setStorage(nextState);
 
-        if (isAuthenticated && !dailyProgress?.completed) {
+        if (isAuthenticated && !archiveDate && !dailyProgress?.completed) {
           const nextWon = nextResults.some((r) => r.correct);
           const awarded = nextResults.find((r) => r.correct)?.pointsAwarded ?? 0;
           saveDailyProgress.mutate({
@@ -362,6 +358,8 @@ function GuessCareerBoard({
         </div>
       )}
 
+      {archiveDate && <ArchiveNotice game="guess-career" date={archiveDate} />}
+
       {/* Header */}
       <div className={`flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 border-b border-border ${embedded ? "pb-2.5 sm:pb-3" : "pb-3.5 sm:pb-4"}`}>
         <div className="flex items-center gap-3 min-w-0">
@@ -399,6 +397,7 @@ function GuessCareerBoard({
               {results.length}/{challenge.maxTries}
             </span>
           </div>
+          {!embedded && !isFree && <DailyArchive game="guess-career" selected={archiveDate} />}
           {!isFree && (
             <div className="hidden sm:block border border-border bg-card px-3 py-1.5 text-muted-fg whitespace-nowrap">
               {s.guessCareerTotalScore}:{" "}
@@ -712,65 +711,17 @@ function GuessCareerBoard({
             </div>
           )}
 
-          <div className="relative">
-            <Search className="w-4 h-4 text-muted-fg absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              disabled={isLoadingFree}
-              aria-label={s.guessPlayerSearch}
-              autoComplete="off"
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setSelectedIdx(0);
-              }}
-              onKeyDown={(e) => {
-                const total = filteredCandidates.length;
-                if (e.key === "Escape") {
-                  setQuery("");
-                } else if (total === 0) {
-                  return;
-                } else if (e.key === "ArrowDown") {
-                  e.preventDefault();
-                  setSelectedIdx((prev) => (prev + 1) % total);
-                } else if (e.key === "ArrowUp") {
-                  e.preventDefault();
-                  setSelectedIdx((prev) => (prev - 1 + total) % total);
-                } else if (e.key === "Enter") {
-                  e.preventDefault();
-                  handlePick(filteredCandidates[selectedIdx] ?? filteredCandidates[0]);
-                }
-              }}
-              placeholder={language === "pt" ? "Digite o nick do jogador..." : "Type player IGN..."}
-              className="w-full border border-border bg-card py-2.5 sm:py-3 pl-9 sm:pl-10 pr-3 sm:pr-4 font-mono text-base sm:text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
-            />
-          </div>
-
-          {query.trim() !== "" && (
-            <div className="max-h-56 overflow-y-auto divide-y divide-border/60 border border-border bg-background/60">
-              {filteredCandidates.length === 0 && (
-                <div className="px-3.5 py-2.5 font-mono text-xs text-muted-fg">
-                  {s.guessNoResults}
-                </div>
-              )}
-              {filteredCandidates.map((cand, idx) => (
-                <button
-                  key={cand.id}
-                  type="button"
-                  disabled={submitGuess.isPending}
-                  onClick={() => handlePick(cand)}
-                  className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                    idx === selectedIdx ? "bg-primary/15 text-white" : "hover:bg-white/[0.04]"
-                  }`}
-                >
-                  <span className="font-display text-sm font-bold text-white uppercase">
-                    {cand.name}
-                  </span>
-                  <span className="font-mono text-xs text-muted-fg">{cand.detail ?? ""}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          <CandidateSearch
+            kind="player"
+            candidates={challenge.candidates}
+            excludeIds={results.map((r) => r.guess.id)}
+            query={query}
+            onQueryChange={setQuery}
+            onPick={handlePick}
+            busy={submitGuess.isPending || isLoadingFree}
+            placeholder={s.guessPlayerSearch}
+            emptyText={s.guessNoResults}
+          />
 
           <div className="text-center font-mono text-xs text-muted-fg">
             {s.guessRemaining.replace("{n}", String(challenge.maxTries - results.length))}
@@ -802,6 +753,11 @@ function GuessCareerBoard({
                   ) : (
                     <XCircle className="w-4 h-4 text-primary shrink-0" />
                   )}
+                  <EntityThumb
+                    kind="player"
+                    src={challenge.candidates.find((c) => c.id === r.guess.id)?.imageUrl}
+                    name={r.guess.name}
+                  />
                   <span className="font-display text-sm font-bold text-white uppercase">
                     {r.guess.name}
                   </span>

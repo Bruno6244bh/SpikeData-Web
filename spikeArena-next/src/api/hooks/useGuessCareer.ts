@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 import api from "@/api/client";
+import { todayBrt } from "@/lib/daily";
 import { FALLBACK_VALOGRID_POOL } from "@/api/hooks/useArena";
 import type {
   GuessCandidate,
@@ -19,8 +20,7 @@ const OFFLINE_PREFIX = "offline-career-";
 const OFFLINE_FREE_PREFIX = "offline-career-free-";
 const POINTS_BY_ATTEMPT: Record<number, number> = { 1: 100, 2: 75, 3: 50, 4: 25 };
 
-function getDailySeedIndex(length: number): number {
-  const dateStr = new Date().toISOString().slice(0, 10);
+function getDailySeedIndex(length: number, dateStr: string): number {
   let hash = 0;
   for (let i = 0; i < dateStr.length; i++) {
     hash = (hash * 31 + dateStr.charCodeAt(i)) >>> 0;
@@ -51,9 +51,9 @@ function resolveOfflineOrgs(player: ValoGridPlayer): GuessCareerOrg[] {
 }
 
 function buildOfflineChallenge(): ResilientGuessCareerDaily {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayBrt();
   const eligible = getOfflineEligiblePlayers();
-  const target = eligible[getDailySeedIndex(eligible.length)] ?? FALLBACK_VALOGRID_POOL.players[0];
+  const target = eligible[getDailySeedIndex(eligible.length, today)] ?? FALLBACK_VALOGRID_POOL.players[0];
 
   return {
     challengeId: `${OFFLINE_PREFIX}${today}`,
@@ -65,6 +65,7 @@ function buildOfflineChallenge(): ResilientGuessCareerDaily {
       id: idx + 1,
       name: p.handle,
       detail: p.realName,
+      imageUrl: p.photoUrl,
     })),
   };
 }
@@ -114,12 +115,16 @@ function buildOfflineFreeChallenge(
 function evaluateOfflineGuess(
   guessId: number,
   attempt: number,
-  challengeId?: string
+  challengeId: string
 ): GuessCareerResultResponse {
   const pool = FALLBACK_VALOGRID_POOL.players;
   const eligible = getOfflineEligiblePlayers();
-  let target = eligible[getDailySeedIndex(eligible.length)] ?? pool[0];
-  if (challengeId?.startsWith(OFFLINE_FREE_PREFIX)) {
+  // The daily challenge id carries its own date, so archive days stay deterministic.
+  const date = challengeId.startsWith(OFFLINE_PREFIX)
+    ? challengeId.slice(OFFLINE_PREFIX.length)
+    : todayBrt();
+  let target = eligible[getDailySeedIndex(eligible.length, date)] ?? pool[0];
+  if (challengeId.startsWith(OFFLINE_FREE_PREFIX)) {
     const parsed = Number(challengeId.slice(OFFLINE_FREE_PREFIX.length).split("-")[0]);
     if (Number.isInteger(parsed) && parsed >= 0 && parsed < pool.length) {
       target = pool[parsed];
@@ -170,24 +175,37 @@ function evaluateOfflineGuess(
   };
 }
 
-export const guessCareerDailyQuery = queryOptions<ResilientGuessCareerDaily>({
-  queryKey: ["arena", "guess-career", "daily"],
-  queryFn: async () => {
-    try {
-      const res = await api.get<GuessCareerDailyResponse>("/api/v1/arena/guess-career/daily");
-      if (res.data?.challengeId && res.data.maxTries && Array.isArray(res.data.orgs)) {
-        return res.data;
+/** `date` picks a past challenge from the archive; null means today's. */
+export function guessCareerDailyQuery(date: string | null = null) {
+  return queryOptions<ResilientGuessCareerDaily>({
+    queryKey: ["arena", "guess-career", "daily", date ?? "today"],
+    queryFn: async () => {
+      try {
+        const res = await api.get<GuessCareerDailyResponse>("/api/v1/arena/guess-career/daily", {
+          params: date ? { date } : undefined,
+        });
+        const { data } = res;
+        if (
+          data?.challengeId &&
+          data.maxTries &&
+          Array.isArray(data.orgs) &&
+          (!date || data.date === date)
+        ) {
+          return data;
+        }
+        throw new Error("Unsupported daily career challenge response");
+      } catch (error) {
+        // There is no offline archive: it would not be the challenge of that day.
+        if (date) throw error;
+        return buildOfflineChallenge();
       }
-      throw new Error("Unsupported daily career challenge response");
-    } catch {
-      return buildOfflineChallenge();
-    }
-  },
-  retry: 1,
-  staleTime: 1000 * 60 * 5,
-  refetchOnWindowFocus: false,
-  refetchOnReconnect: false,
-});
+    },
+    retry: 1,
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
 
 export const CAREER_STORAGE_KEY = "spikedata_guess_career_v1";
 
@@ -224,8 +242,8 @@ export function readCareerStorage(): CareerStorageState {
   }
 }
 
-export function useGuessCareerDaily() {
-  return useQuery(guessCareerDailyQuery);
+export function useGuessCareerDaily(date: string | null = null) {
+  return useQuery(guessCareerDailyQuery(date));
 }
 
 export async function fetchGuessCareerFree(
